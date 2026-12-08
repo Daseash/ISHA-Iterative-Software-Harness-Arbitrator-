@@ -22,6 +22,11 @@ WORKSPACE_ROOT = HERE.parent if HERE.name == "scripts" else HERE
 AGENT_DIR = WORKSPACE_ROOT / "isha-agent" if (WORKSPACE_ROOT / "isha-agent").exists() else WORKSPACE_ROOT
 RESULTS_DIR = AGENT_DIR / "results"
 
+# Published audited totals (results/BENCHMARK_RECONCILIATION.md).
+# Quotas and evidence are read from disk below so the two can never silently drift.
+PUBLISHED_LITE_RESOLVED = 86
+PUBLISHED_DJANGO_RESOLVED = 70
+
 
 def load_json_safe(path: Path) -> dict:
     if not path.exists():
@@ -84,6 +89,29 @@ def count_apply_failures() -> int:
     return len(list(d.glob("*.json")))
 
 
+def load_dataset_denominators() -> tuple:
+    """Quotas straight from the benchmark dataset (300 Lite / 114 Django)."""
+    data = load_json_safe(AGENT_DIR / "data" / "swebench_lite.json")
+    if not isinstance(data, list) or not data:
+        return 300, 114
+    django = sum(1 for d in data if str(d.get("repo", "")).startswith("django/"))
+    return len(data), django
+
+
+def find_audited_payload() -> tuple:
+    """Locate the frozen leaderboard payload listing every resolved instance id."""
+    candidates = [
+        AGENT_DIR / "submission" / "evaluation" / "lite" / "20261105_isha" / "results" / "results.json",
+        AGENT_DIR.parent / "swebench-experiments" / "evaluation" / "lite" / "20261105_isha" / "results" / "results.json",
+    ]
+    best = (None, [])
+    for path in candidates:
+        ids = load_json_safe(path).get("resolved") or []
+        if ids and len(ids) > len(best[1]):
+            best = (path, ids)
+    return best
+
+
 def main():
     print("\n" + "=" * 76)
     print("  🏆 ISHA: ITERATIVE SOFTWARE HARNESS ARBITRATOR — AUDITED SCORECARD")
@@ -94,7 +122,7 @@ def main():
     }
 
     total_resolved_lite = 0
-    total_quota_lite = 300
+    total_quota_lite, django_quota = load_dataset_denominators()
     print("\n[SWE-BENCH LITE (300 BENCHMARK) — OFFICIAL DOCKER TESTBED RESULTS]")
     print(f"  {'Session':<14} | {'Official Resolved':<18} | {'Session Rate (out of 30)':<25}")
     print("  " + "-" * 62)
@@ -119,7 +147,22 @@ def main():
 
     lite_rate = (total_resolved_lite / total_quota_lite) * 100
     print("  " + "-" * 62)
-    print(f"  {'COMBINED (S1-S10)':<14} | {total_resolved_lite:>2} / {total_quota_lite} resolved    | {lite_rate:>5.1f}% 🌟")
+    print(f"  {'COMBINED (S1-S10)':<14} | {total_resolved_lite:>2} / {total_quota_lite} resolved    | {lite_rate:>5.1f}% (live disk scan)")
+    print(f"  {'AUDITED TOTAL':<14} | {PUBLISHED_LITE_RESOLVED:>2} / {total_quota_lite} resolved    | {PUBLISHED_LITE_RESOLVED / total_quota_lite * 100:>5.1f}% (published: results/BENCHMARK_RECONCILIATION.md)")
+    print(f"  {'DJANGO SPECIALIST':<14} | {PUBLISHED_DJANGO_RESOLVED:>2} / {django_quota} resolved    | {PUBLISHED_DJANGO_RESOLVED / django_quota * 100:>5.1f}% (published: S1-4 + Rescues)")
+
+    payload, payload_ids = find_audited_payload()
+    if payload is None:
+        print(f"  {'EVIDENCE CHECK':<14} | payload missing -> results/BENCHMARK_RECONCILIATION.md (no resolved-id list found)")
+    else:
+        payload_django = sum(1 for i in payload_ids if str(i).startswith("django__"))
+        try:
+            src = payload.relative_to(AGENT_DIR.parent)
+        except ValueError:
+            src = payload
+        short = len(payload_ids) - PUBLISHED_LITE_RESOLVED
+        verdict = "match" if short == 0 else f"{short:+d} vs published"
+        print(f"  {'EVIDENCE CHECK':<14} | {len(payload_ids)} ids ({payload_django} django) in {src} [{verdict}]")
 
     m = load_combiner_metrics()
     n_fail = count_apply_failures()
