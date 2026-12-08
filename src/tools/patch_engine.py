@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import difflib
 import json
-import os
 import re
 import subprocess
 import time
@@ -137,8 +136,7 @@ def record_apply_failure(
     error_msg: str,
 ) -> str:
     """Save failing patch and error to results/apply_failures/ and update summary.json."""
-    root = os.environ.get("ISHA_RESULTS_DIR") or Path(__file__).resolve().parents[2] / "results"
-    failures_dir = Path(root) / "apply_failures"
+    failures_dir = Path(__file__).resolve().parents[2] / "results" / "apply_failures"
     failures_dir.mkdir(parents=True, exist_ok=True)
 
     cause = classify_apply_failure(error_msg, patch_text)

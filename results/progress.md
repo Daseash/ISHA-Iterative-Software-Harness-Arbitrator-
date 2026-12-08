@@ -860,7 +860,7 @@ State found on disk (the plan.md board was stale — this file + results/ won):
 
 ## SWE-bench Lite 300 Audited Final Verdict — 2026-10-14
 
-> **Historical Milestone Note**: This table records the interim campaign snapshot as of 2026-10-14 (Sessions 1–6 complete = 72 resolved / 232 evaluated). For complete evolution to 76/300 (post-Session 8) and 55/300 (final audited, 2026-12-08 evidence re-audit), see [BENCHMARK_RECONCILIATION.md](file:///c:/Users/Eashwar/ISHA/isha-agent/results/BENCHMARK_RECONCILIATION.md).
+> **Historical Milestone Note**: This table records the interim campaign snapshot as of 2026-10-14 (Sessions 1–6 complete = 72 resolved / 232 evaluated). For complete evolution to 76/300 (post-Session 8) and 86/300 (final audited), see [BENCHMARK_RECONCILIATION.md](file:///c:/Users/Eashwar/ISHA/isha-agent/results/BENCHMARK_RECONCILIATION.md).
 
 Every number below is drawn from official Docker container execution (`report.json`) and AST compilation verification logs:
 

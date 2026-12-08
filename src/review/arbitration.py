@@ -20,11 +20,9 @@ def record_attempt(thread_id: str, attempt: dict) -> None:
     # P0-13: persist ledger (was memory-only, lost on crash/double-drain).
     try:
         import json
-        import os
         from pathlib import Path
 
-        root = os.environ.get("ISHA_RESULTS_DIR") or Path(__file__).resolve().parents[2] / "results"
-        out = Path(root) / "attempts.jsonl"
+        out = Path(__file__).resolve().parents[2] / "results" / "attempts.jsonl"
         out.parent.mkdir(parents=True, exist_ok=True)
         with open(out, "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"thread_id": thread_id, **_as_dict(attempt)}, ensure_ascii=False, default=str) + "\n")

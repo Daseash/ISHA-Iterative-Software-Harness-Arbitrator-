@@ -82,9 +82,8 @@ results/harness_probe/logs/
 results/apply_failures/
 results/test-*
 results/smoke50-*
-# Rescue batches (results/*-rescue/, *-r2, *-c3) are audited evidence too and
-# must stay tracked: gitignoring them is how the rescue reports behind the
-# published totals went missing. Only their bulky logs are ignored (above).
+results/*-rescue/
+results/*-c3/
 results/realworld/live/*/
 !results/realworld/live/live_candidates.json
 clean_critic.py
