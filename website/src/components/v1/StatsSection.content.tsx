@@ -30,10 +30,10 @@ export const StatsSection: React.FC = () => {
   // 6 Real audited metrics from isha-agent/results/REPORT.md & README.md
   const statsMetrics = [
     {
-      value: "70.0%",
-      delta: "21/30 DOCKER VERIFIED",
+      value: "50.0%",
+      delta: "15/30 DOCKER VERIFIED",
       label: "SWE-BENCH LITE (SESSION 4)",
-      detail: "70/120 combined across S1-S4 + Rescues (58.3% official resolution rate)",
+      detail: "38/120 combined across S1-S4 (31.7% official resolution rate)",
       icon: TrendingUp,
     },
     {

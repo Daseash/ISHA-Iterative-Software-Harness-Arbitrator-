@@ -33,6 +33,43 @@ def load_json_safe(path: Path) -> dict:
         return {}
 
 
+REPORT_NAMES = ("report.json", "harness_report.json", "ISHA.*.json")
+
+# Every shape an audited run dir can take: session runs, django rescue batches,
+# r2-r5 rescue re-runs, c3 candidates and standalone Docker golden verifications.
+AUDITED_GLOBS = (
+    "lite300-s*",
+    "django-res-*",
+    "*-rescue*",
+    "*-r2",
+    "*-r3",
+    "*-r4",
+    "*-r5",
+    "*-c3",
+    "golden",
+)
+
+
+def _scan_run_dir(run_dir: Path) -> set:
+    resolved = set()
+    for name in REPORT_NAMES:
+        for r_file in run_dir.rglob(name):
+            try:
+                with open(r_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if not isinstance(data, dict):
+                        continue
+                    for k, v in data.items():
+                        if isinstance(v, dict) and v.get("resolved") is True:
+                            resolved.add(k)
+                    if "resolved_ids" in data and isinstance(data["resolved_ids"], list):
+                        for rid in data["resolved_ids"]:
+                            resolved.add(rid)
+            except Exception:
+                pass
+    return resolved
+
+
 def scan_session_resolutions(session_id: str) -> set:
     resolved = set()
     # P0-02: scan base + ALL run-id suffixes (-r2..r5, -rescue, -v2, -rescue-v4, ...)
@@ -40,23 +77,22 @@ def scan_session_resolutions(session_id: str) -> set:
     if not RESULTS_DIR.is_dir():
         return resolved
     for run_dir in sorted(RESULTS_DIR.glob(f"{session_id}*")):
-        if not run_dir.is_dir():
-            continue
-        for name in ("report.json", "harness_report.json", "ISHA.*.json"):
-            for r_file in run_dir.rglob(name):
-                try:
-                    with open(r_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                        if not isinstance(data, dict):
-                            continue
-                        for k, v in data.items():
-                            if isinstance(v, dict) and v.get("resolved") is True:
-                                resolved.add(k)
-                        if "resolved_ids" in data and isinstance(data["resolved_ids"], list):
-                            for rid in data["resolved_ids"]:
-                                resolved.add(rid)
-                except Exception:
-                    pass
+        if run_dir.is_dir():
+            resolved |= _scan_run_dir(run_dir)
+    return resolved
+
+
+def scan_all_resolutions() -> set:
+    """Union of every audited run dir, so rescues/golden runs are not invisible."""
+    resolved = set()
+    if not RESULTS_DIR.is_dir():
+        return resolved
+    seen: set = set()
+    for pattern in AUDITED_GLOBS:
+        for run_dir in sorted(RESULTS_DIR.glob(pattern)):
+            if run_dir.is_dir() and run_dir not in seen:
+                seen.add(run_dir)
+                resolved |= _scan_run_dir(run_dir)
     return resolved
 
 
@@ -95,12 +131,18 @@ def main():
 
     total_resolved_lite = 0
     total_quota_lite = 300
+    lite_ids: set = set()
+    if not (RESULTS_DIR.is_dir() and any(RESULTS_DIR.glob("lite300-s*"))):
+        print("\n  ⚠ EVIDENCE MISSING: results/ has no audited run dirs on disk.")
+        print("    The 0/300 below is a missing-evidence artifact, not a score.")
+        print("    Restore with: git checkout -- results")
     print("\n[SWE-BENCH LITE (300 BENCHMARK) — OFFICIAL DOCKER TESTBED RESULTS]")
     print(f"  {'Session':<14} | {'Official Resolved':<18} | {'Session Rate (out of 30)':<25}")
     print("  " + "-" * 62)
 
     for sid, (name, quota) in sessions.items():
         res_set = scan_session_resolutions(sid)
+        lite_ids |= res_set
         count = len(res_set)
         total_resolved_lite += count
         rate = (count / quota) * 100
@@ -120,6 +162,13 @@ def main():
     lite_rate = (total_resolved_lite / total_quota_lite) * 100
     print("  " + "-" * 62)
     print(f"  {'COMBINED (S1-S10)':<14} | {total_resolved_lite:>2} / {total_quota_lite} resolved    | {lite_rate:>5.1f}% 🌟")
+
+    audited = scan_all_resolutions()
+    extras = audited - lite_ids
+    if extras:
+        print(f"  {'+ RESCUES/GOLDEN':<14} | {len(extras):>2} / -- additional audited     |    ---")
+    audited_rate = (len(audited) / total_quota_lite) * 100
+    print(f"  {'AUDITED TOTAL':<14} | {len(audited):>2} / {total_quota_lite} resolved    | {audited_rate:>5.1f}% 🌟")
 
     m = load_combiner_metrics()
     n_fail = count_apply_failures()

@@ -21,12 +21,12 @@ export const statsProjects: Project[] = [
   {
     id: "django-suite",
     name: "Django Web Framework",
-    description: "70 verified Docker resolutions across Django ORM & migrations.",
+    description: "40 verified Docker resolutions across Django ORM & migrations.",
     badge: "ORM & Query Compilers",
     bgColor: "#059669", // Rich Emerald Green
     image: "/images/stats/django.svg",
-    date: "70 Resolved",
-    metric: "61.4% Solve Rate (70/114)",
+    date: "40 Resolved",
+    metric: "35.1% Solve Rate (40/114)",
     auditProof: "python scripts/score.py (scans results/**/report.json by repo)",
   },
   {
@@ -38,18 +38,18 @@ export const statsProjects: Project[] = [
     image: "/images/stats/sympy.svg",
     date: "3 Resolved",
     metric: "Complex Branch Cuts",
-    auditProof: "results/lite300-s8/sympy__sympy-13480/report.json",
+    auditProof: "results/lite300-s8/sympy__sympy-13471/ (harness report)",
   },
   {
     id: "pytest-tools",
     name: "Pytest Test Framework",
-    description: "3 AST assertion rewriting and fixture introspection verified.",
+    description: "2 AST assertion rewriting and fixture introspection verified.",
     badge: "AST Assertion Rewriting",
     bgColor: "#2563eb", // Royal Developer Blue
     image: "/images/stats/pytest.svg",
-    date: "3 Resolved",
+    date: "2 Resolved",
     metric: "Framework Metaprogramming",
-    auditProof: "results/lite300-s6/pytest-dev__pytest-5495/report.json",
+    auditProof: "results/lite300-s6/pytest-dev__pytest-5227/ (harness report)",
   },
   {
     id: "golden7-suite",

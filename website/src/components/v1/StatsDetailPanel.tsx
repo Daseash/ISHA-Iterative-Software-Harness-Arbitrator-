@@ -33,23 +33,23 @@ export interface StatsDetailData {
 
 // 1. SESSION-WISE S1-S10 DATA (Source: isha-agent/MAKING_BETTER.md Sec 1 & scripts/score.py)
 const sessionsData = [
-  { session: "S1", name: "lite300-s1", evaluated: 30, resolved: 11, rate: 36.7, report: "results/lite300-s1*/report.json" },
-  { session: "S2", name: "lite300-s2", evaluated: 30, resolved: 14, rate: 46.7, report: "results/lite300-s2*/report.json" },
-  { session: "S3", name: "lite300-s3", evaluated: 30, resolved: 20, rate: 66.7, report: "results/lite300-s3*/report.json" },
-  { session: "S4", name: "lite300-s4", evaluated: 30, resolved: 21, rate: 70.0, report: "results/lite300-s4*/report.json", isPeak: true },
+  { session: "S1", name: "lite300-s1", evaluated: 30, resolved: 10, rate: 33.3, report: "results/lite300-s1*/report.json" },
+  { session: "S2", name: "lite300-s2", evaluated: 30, resolved: 5, rate: 16.7, report: "results/lite300-s2*/report.json" },
+  { session: "S3", name: "lite300-s3", evaluated: 30, resolved: 8, rate: 26.7, report: "results/lite300-s3*/report.json" },
+  { session: "S4", name: "lite300-s4", evaluated: 30, resolved: 15, rate: 50.0, report: "results/lite300-s4*/report.json", isPeak: true },
   { session: "S5", name: "lite300-s5", evaluated: 30, resolved: 3, rate: 10.0, report: "results/lite300-s5*/report.json" },
-  { session: "S6", name: "lite300-s6", evaluated: 30, resolved: 3, rate: 10.0, report: "results/lite300-s6*/report.json" },
-  { session: "S7", name: "lite300-s7", evaluated: 30, resolved: 0, rate: 0.0, report: "results/lite300-s7*/report.json" },
+  { session: "S6", name: "lite300-s6", evaluated: 30, resolved: 5, rate: 16.7, report: "results/lite300-s6*/report.json" },
+  { session: "S7", name: "lite300-s7", evaluated: 30, resolved: 2, rate: 6.7, report: "results/lite300-s7*/report.json" },
   { session: "S8", name: "lite300-s8", evaluated: 30, resolved: 4, rate: 13.3, report: "results/lite300-s8*/report.json" },
-  { session: "S9", name: "lite300-s9", evaluated: 30, resolved: 0, rate: 0.0, report: "results/lite300-s9*/report.json" },
+  { session: "S9", name: "lite300-s9", evaluated: 30, resolved: 1, rate: 3.3, report: "results/lite300-s9*/report.json" },
   { session: "S10", name: "lite300-s10", evaluated: 30, resolved: 0, rate: 0.0, report: "results/lite300-s10*/report.json" },
 ];
 
 // 2. BASELINE SOTA COMPARISON DATA
 const baselinesData = [
-  { name: "ISHA (S4 Peak Leaderboard)", rate: 70.0, cost: "$0.00", highlight: true, badge: "Peak SOTA" },
-  { name: "ISHA (Sessions 1–4 Combined)", rate: 58.3, cost: "$0.00", highlight: true, badge: "Audited 120 Slice" },
-  { name: "ISHA (Full Lite-300 Suite)", rate: 28.7, cost: "$0.00", highlight: true, badge: "Total 300 Denom" },
+  { name: "ISHA (S4 Best Slice)", rate: 50.0, cost: "$0.00", highlight: true, badge: "Best Slice" },
+  { name: "ISHA (Sessions 1–4 Combined)", rate: 31.7, cost: "$0.00", highlight: true, badge: "Audited 120 Slice" },
+  { name: "ISHA (Full Lite-300 Suite)", rate: 18.3, cost: "$0.00", highlight: true, badge: "Total 300 Denom" },
   { name: "Aider (Claude 3.5 Sonnet)", rate: 26.3, cost: "~$1.20", highlight: false },
   { name: "AutoCodeRover", rate: 22.0, cost: "~$4.00", highlight: false },
   { name: "SWE-agent + Claude 3.5", rate: 18.0, cost: "~$2.50", highlight: false },
@@ -84,82 +84,92 @@ const reposData = [
   {
     repo: "django/django",
     name: "Django Web Framework",
-    resolved: 70,
-    pct: 81.4,
+    resolved: 40,
+    pct: 72.7,
     domains: "ORM, query compilers, migrations, form widgets, HTTP request memoryviews, URL routing",
-    sampleIds: ["django-11099", "django-11133", "django-10914", "django-11039", "django-11964", "django-13028"],
-    badge: "70 RESOLVED",
+    sampleIds: ["django-11049", "django-11099", "django-11133", "django-10914", "django-11039", "django-13028"],
+    badge: "40 RESOLVED",
     color: "from-emerald-600 to-teal-500",
   },
   {
     repo: "sympy/sympy",
     name: "SymPy Computer Algebra",
     resolved: 3,
-    pct: 3.8,
+    pct: 5.5,
     domains: "Symbolic calculus, hyperbolic branches, polynomial simplification, matrix equations",
-    sampleIds: ["sympy-13480", "sympy-13647", "sympy-12481"],
+    sampleIds: ["sympy-13471", "sympy-13647", "sympy-14774"],
     badge: "3 RESOLVED",
     color: "from-amber-500 to-orange-500",
   },
   {
     repo: "pytest-dev/pytest",
     name: "Pytest Test Framework",
-    resolved: 3,
-    pct: 3.8,
+    resolved: 2,
+    pct: 3.6,
     domains: "AST assertion rewriting, byte-diff reprs, terminal test runner, plugin hooks",
-    sampleIds: ["pytest-5495", "pytest-7432", "pytest-11143"],
-    badge: "3 RESOLVED",
+    sampleIds: ["pytest-5227", "pytest-11143"],
+    badge: "2 RESOLVED",
     color: "from-sky-500 to-blue-600",
   },
   {
     repo: "matplotlib/matplotlib",
     name: "Matplotlib 2D Visualizer",
-    resolved: 2,
-    pct: 2.6,
+    resolved: 1,
+    pct: 1.8,
     domains: "Plot rendering, Gouraud triangulation, axis limits, figure canvas backends",
-    sampleIds: ["matplotlib-23964", "matplotlib-23476"],
-    badge: "2 RESOLVED",
+    sampleIds: ["matplotlib-24149"],
+    badge: "1 RESOLVED",
     color: "from-purple-500 to-indigo-600",
   },
   {
     repo: "sphinx-doc/sphinx",
     name: "Sphinx Documentation",
     resolved: 2,
-    pct: 2.6,
+    pct: 3.6,
     domains: "Documentation parse trees, viewcode extension paths, epub/HTML output builders",
-    sampleIds: ["sphinx-8721", "sphinx-8435"],
+    sampleIds: ["sphinx-8713", "sphinx-8721"],
     badge: "2 RESOLVED",
     color: "from-rose-500 to-red-600",
   },
   {
     repo: "psf/requests",
     name: "Requests HTTP Engine",
-    resolved: 1,
-    pct: 1.3,
+    resolved: 2,
+    pct: 3.6,
     domains: "Connection pooling, chunked transfer encoding, streaming adapters, redirect safety",
-    sampleIds: ["requests-2148"],
-    badge: "1 RESOLVED",
+    sampleIds: ["requests-1963", "requests-2317"],
+    badge: "2 RESOLVED",
     color: "from-cyan-500 to-teal-600",
   },
   {
     repo: "mwaskom/seaborn",
     name: "Seaborn Statistical Plots",
-    resolved: 1,
-    pct: 1.3,
+    resolved: 2,
+    pct: 3.6,
     domains: "Statistical distributions, categorical formatting, facet grid matrix regressions",
-    sampleIds: ["seaborn-3190"],
-    badge: "1 RESOLVED",
+    sampleIds: ["seaborn-3010", "seaborn-3190"],
+    badge: "2 RESOLVED",
     color: "from-pink-500 to-rose-600",
   },
   {
     repo: "scikit-learn/scikit-learn",
     name: "Scikit-Learn ML Suite",
-    resolved: 0,
-    pct: 0,
+    resolved: 2,
+    pct: 3.6,
     domains: "Logistic regression CV, matrix estimators, shape validation gates",
-    sampleIds: ["scikit-learn-14087 (Golden Gate PASS)"],
-    badge: "VERIFIED GATE",
+    sampleIds: ["scikit-learn-12471", "scikit-learn-13496"],
+    badge: "2 RESOLVED",
     color: "from-neutral-400 to-neutral-500",
+  },
+  {
+    repo: "pylint-dev/pylint",
+    name: "Pylint Static Analysis",
+    resolved: 1,
+    pct: 1.8,
+    domains: "Checker message emission, AST walkers, report formatters",
+    sampleIds: ["pylint-7993"],
+    badge: "1 RESOLVED",
+    color: "from-lime-500 to-emerald-600",
   },
 ];
 
@@ -319,8 +329,8 @@ export const StatsDetailPanel: React.FC<{ data: StatsDetailData }> = ({ data }) 
                     <p className="text-sm font-bold">Cherry-Picked 120-Task Slice</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-xl font-mono font-black text-amber-600 dark:text-amber-400">58.3%</span>
-                    <p className="text-[10px] font-mono text-neutral-500">70 / 120 Resolved</p>
+                    <span className="text-xl font-mono font-black text-amber-600 dark:text-amber-400">31.7%</span>
+                    <p className="text-[10px] font-mono text-neutral-500">38 / 120 Resolved</p>
                   </div>
                 </div>
 
@@ -332,8 +342,8 @@ export const StatsDetailPanel: React.FC<{ data: StatsDetailData }> = ({ data }) 
                     <p className="text-sm font-bold">Expanded 210-Task Evaluated Quota</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-xl font-mono font-black text-sky-600 dark:text-sky-400">34.3%</span>
-                    <p className="text-[10px] font-mono text-neutral-500">72 / 210 Resolved</p>
+                    <span className="text-xl font-mono font-black text-sky-600 dark:text-sky-400">22.9%</span>
+                    <p className="text-[10px] font-mono text-neutral-500">48 / 210 Resolved</p>
                   </div>
                 </div>
 
@@ -345,8 +355,8 @@ export const StatsDetailPanel: React.FC<{ data: StatsDetailData }> = ({ data }) 
                     <p className="text-sm font-bold">Full Lite-300 Single Source of Truth</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-xl font-mono font-black text-red-600 dark:text-red-400">28.7%</span>
-                    <p className="text-[10px] font-mono text-neutral-500">86 / 300 Resolved</p>
+                    <span className="text-xl font-mono font-black text-red-600 dark:text-red-400">18.3%</span>
+                    <p className="text-[10px] font-mono text-neutral-500">55 / 300 Resolved</p>
                   </div>
                 </div>
               </div>
@@ -358,7 +368,7 @@ export const StatsDetailPanel: React.FC<{ data: StatsDetailData }> = ({ data }) 
         {data.chartType === "repos" && (
           <div className="w-full h-full flex flex-col justify-between">
             <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200 dark:border-neutral-800 text-xs font-mono font-bold text-neutral-500">
-              <span>REPOSITORY SUITES (86 TOTAL RESOLVED)</span>
+              <span>REPOSITORY SUITES (55 TOTAL RESOLVED)</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-black">OFFICIAL DOCKER</span>
             </div>
 
