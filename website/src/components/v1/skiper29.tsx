@@ -52,20 +52,6 @@ export function Skiper29() {
   // Photo 1 parallax layer
   const yBg1 = useTransform(scrollYProgress, [0, 0.4], ["0%", "-20%"]);
 
-  // Photo 2 (Eyes banner) - Authentic Skiper29 Dolly Zoom (Vertigo effect)
-  // Dedicated useScroll directly tracking this section's viewport progress
-  const photo2SectionRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress: photo2Scroll } = useScroll({
-    target: photo2SectionRef,
-    offset: ["start end", "end start"],
-  });
-
-  // Authentic Skiper29: Container zooms out from 1 to 0.72 while inner image zooms in from 1 to 1.35
-  const photo2Scale = useTransform(photo2Scroll, [0, 1], [1, 0.72]);
-  const photo2InnerScale = useTransform(photo2Scroll, [0, 1], [1, 1.35]);
-  const photo2Radius = useTransform(photo2Scroll, [0, 1], ["24px", "40px"]);
-  const photo2ImageY = useTransform(photo2Scroll, [0, 1], ["-6%", "6%"]);
-
   const eyesGallery = [
     {
       src: "/eyes.jpg",
@@ -240,36 +226,6 @@ export function Skiper29() {
                 <span>LIVE BENCHMARKS</span>
               </a>
             </div>
-          </motion.div>
-        </section>
-
-        {/* ================= PHOTO 2: DOWN OF ISHA (AUTHENTIC SKIPER29 SCROLL ZOOM OUT & ZOOM IN) ================= */}
-        <section
-          ref={photo2SectionRef}
-          className="relative z-10 min-h-[70vh] sm:min-h-[85vh] w-full flex flex-col items-center justify-center py-16 sm:py-24 px-4 sm:px-8 overflow-hidden bg-transparent"
-        >
-          <motion.div
-            style={{
-              scale: photo2Scale,
-              borderRadius: photo2Radius,
-            }}
-            className="relative w-full max-w-7xl h-[50vh] sm:h-[65vh] md:h-[72vh] mx-auto overflow-hidden rounded-3xl shadow-2xl shadow-neutral-900/25 dark:shadow-black/85 bg-neutral-950 transform-gpu will-change-transform"
-          >
-            {/* Background Parallax Layer with Inner Zoom In */}
-            <motion.div
-              style={{
-                scale: photo2InnerScale,
-                y: photo2ImageY,
-              }}
-              className="absolute inset-0 w-full h-full transform-gpu will-change-transform"
-            >
-              <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent z-10 pointer-events-none" />
-              <img
-                src="/eyes.jpg"
-                alt="Neural AST Processing Unit"
-                className="w-full h-full object-cover filter brightness-90 contrast-110"
-              />
-            </motion.div>
           </motion.div>
         </section>
 
