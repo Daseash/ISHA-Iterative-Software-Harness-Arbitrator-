@@ -42,7 +42,7 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
         </ScrollHighlight>{" "}
         on SWE-bench Lite &amp;{" "}
         <ScrollHighlight variant="underline" color="sun" delay={0.2}>
-          70/114 (61.4%)
+          69/114 (60.5%)
         </ScrollHighlight>{" "}
         on Django in Docker (up from{" "}
         <span className="font-black text-neutral-950 dark:text-white">
@@ -131,7 +131,7 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
         <span className="text-neutral-950 dark:text-white font-black">
           LiteLLM router
         </span>{" "}
-        + rotating key pools across free Gemini, Groq LPU (500+ tok/s), Mistral, and INT8 ONNX models.
+        + rotating key pools across free Gemini, Groq LPU (500+ tok/s), Cerebras, OpenRouter, and INT8 ONNX models.
       </>
     ),
   },
@@ -156,7 +156,7 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
         <span className="text-neutral-950 dark:text-white font-black">
           FastMCP stdio server
         </span>{" "}
-        plus CLI, FastAPI, Streamlit Studio, and React web portals.
+        plus CLI, Starlette HTTP server, Streamlit Studio, and React web portals.
       </>
     ),
   },
@@ -252,12 +252,9 @@ export const AboutSection: React.FC = () => {
               , which penalizes code churn exponentially, enforces 8 container negative invariants (class anchoring, guard completeness, immutable hashability, and qualname hierarchy), verifies against historical failures in the SQLite semantic ledger, and exports an audited, minimal pull request.
             </p>
 
-            {/* Verified Impact Breakdown (Accomplished X · Measured by Y · By doing Z) */}
+            {/* Verified Impact Breakdown */}
             <div className="pt-4 space-y-5 max-w-3xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-300/80 dark:border-neutral-800 pb-3">
-                <span className="text-xs font-mono uppercase tracking-[0.25em] text-neutral-600 dark:text-neutral-400 font-black">
-                  AUDITED IMPACT · ACCOMPLISHED (X) · MEASURED BY (Y) · BY DOING (Z)
-                </span>
+              <div className="flex flex-wrap items-center gap-2 border-b border-neutral-300/80 dark:border-neutral-800 pb-3">
                 <span className="text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full bg-red-600/10 text-red-700 dark:text-red-400 uppercase tracking-wider">
                   546 LABELED RUNS · 300 DOCKER BENCHMARKS
                 </span>
