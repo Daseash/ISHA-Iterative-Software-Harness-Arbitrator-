@@ -42,7 +42,7 @@ AGENT_NAME = os.getenv("AGENT_NAME", "ISHA")
 # Target repository — point at any real checkout via .env / environment.
 # Every consumer (parser, indexer, sandbox, git manager) already takes the
 # path as an argument; this is the single default they share.
-TARGET_REPO_PATH = os.getenv("TARGET_REPO_PATH", "tests/dummy_repo")
+TARGET_REPO_PATH = os.getenv("TARGET_REPO_PATH", ".")
 
 
 # ── Runtime Mode ───────────────────────────────────────────────────────────

@@ -470,8 +470,10 @@ def generate_candidates(
                 break
     if parallel and len(jobs) > 1:
         import sys
+        from src.gateway.model_router import MAX_IN_FLIGHT_CANDIDATES
 
-        with ThreadPoolExecutor(max_workers=len(jobs), thread_name_prefix="isha-cand") as pool:
+        max_workers = max(1, min(len(jobs), MAX_IN_FLIGHT_CANDIDATES))
+        with ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="isha-cand") as pool:
             futures = []
             # P0-08: no sleep-serialization (was sleep(3.0)); submit all at once.
             for index, (name, temperature, notes, use_seed) in enumerate(jobs, start=1):

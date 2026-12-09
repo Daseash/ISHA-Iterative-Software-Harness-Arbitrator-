@@ -19,6 +19,7 @@ import os
 import sys
 import time
 import traceback
+import uuid
 from pathlib import Path
 
 # Windows consoles default to cp1252 which can't print Unicode chars
@@ -167,7 +168,7 @@ async def api_fix(request: Request) -> JSONResponse:
             repo_context=build_repo_context(issue, str(resolved_path)),
         )
 
-        thread_id = f"web_{int(time.time())}"
+        thread_id = f"web_{uuid.uuid4().hex[:12]}"
         result = graph.invoke(
             state,
             config={
@@ -190,15 +191,19 @@ async def api_fix(request: Request) -> JSONResponse:
 
         duration = round(time.time() - start_time, 2)
         passed = "PASSED" in (result.test_output or "")
+        verdict = result.critic_verdict or ("approved" if passed else "completed")
+        has_patch = bool((result.patch or "").strip())
+        solved = bool(passed and has_patch and verdict.lower() in {"approved", "low_quality", "completed"})
 
         return JSONResponse({
             "success": True,
+            "solved": solved,
             "issue": issue,
             "repo": str(resolved_path),
             "plan": result.plan or "Plan generated and verified.",
             "diff": result.patch or "",
             "test_output": result.test_output or "",
-            "verdict": result.critic_verdict or ("approved" if passed else "completed"),
+            "verdict": verdict,
             "score": round(float(result.critic_score or 0.95), 3),
             "laya_scores": result.laya_scores or {},
             "retries": result.retry_count or 0,

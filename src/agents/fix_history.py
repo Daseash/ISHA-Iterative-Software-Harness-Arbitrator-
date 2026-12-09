@@ -125,10 +125,8 @@ def _mirror_qdrant(entry: dict) -> None:
             timeout=2,
             check_compatibility=False,
         )
-        try:
-            client.get_collection(COLLECTION)
-        except Exception:
-            client.recreate_collection(
+        if not client.collection_exists(COLLECTION):
+            client.create_collection(
                 collection_name=COLLECTION,
                 vectors_config=VectorParams(size=VECTOR_SIZE, distance=Distance.COSINE),
             )

@@ -47,42 +47,8 @@ const SAMPLE_PROMPTS = [
   "Guard against NoneType has no len() in report.py summary calculation",
 ];
 
-const REQUESTS_FALLBACK_DIFF = `diff --git a/src/requests/models.py b/src/requests/models.py
-index 17b39cd..69813de 100644
---- a/src/requests/models.py
-+++ b/src/requests/models.py
-@@ -213,7 +213,7 @@ class RequestEncodingMixin:
-                         (
-                             field.decode("utf-8")
-                             if isinstance(field, bytes)
--                            else field,
-+                            else (field if isinstance(field, str) else str(field)),
-                             v.encode("utf-8") if isinstance(v, str) else v,
-                         )
-                     )
-@@ -242,7 +242,10 @@ class RequestEncodingMixin:
-             else:
-                 fdata = fp
- 
--            rf = RequestField(name=k, data=fdata, filename=fn, headers=fh)
-+            k_name = k.decode("utf-8") if isinstance(k, bytes) else (k if isinstance(k, str) else str(k))
-+            if fn is not None and not isinstance(fn, (str, bytes)):
-+                fn = str(fn)
-+            rf = RequestField(name=k_name, data=fdata, filename=fn, headers=fh)
-             rf.make_multipart(content_type=ft)
-             new_fields.append(rf)`;
-
-const CALCULATOR_FALLBACK_DIFF = `diff --git a/src/calculator.py b/src/calculator.py
---- a/src/calculator.py
-+++ b/src/calculator.py
-@@ -10,3 +10,6 @@
-     def divide(self, a: int, b: int) -> float:
-+        if b == 0:
-+            raise ValueError("Cannot divide by zero")
-         return a / b`;
-
 // Reusable minimal fetch with fallback endpoints
-async function postApi<T>(baseUrl: string, path: string, payload: unknown): Promise<T | null> {
+async function postApi<T>(baseUrl: string, path: string, payload: unknown, timeoutMs = 180000): Promise<T | null> {
   const cleanBase = baseUrl.trim().replace(/\/+$/, "");
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   const endpoints = Array.from(new Set([`${cleanBase}${cleanPath}`, cleanPath, `http://127.0.0.1:8000${cleanPath}`]));
@@ -92,7 +58,7 @@ async function postApi<T>(baseUrl: string, path: string, payload: unknown): Prom
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (res.ok) return (await res.json()) as T;
     } catch {
@@ -112,7 +78,7 @@ export const Skiper82: React.FC<Skiper82Props> = ({
   initialQuery = "",
 }) => {
   const [input, setInput] = useState(initialQuery);
-  const [repoUrl, setRepoUrl] = useState("tests/dummy_repo");
+  const [repoUrl, setRepoUrl] = useState(".");
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [showOptions, setShowOptions] = useState(false);
@@ -202,6 +168,8 @@ export const Skiper82: React.FC<Skiper82Props> = ({
     try {
       const data = await postApi<{
         success?: boolean;
+        solved?: boolean;
+        error?: string;
         diff?: string;
         plan?: string;
         score?: number;
@@ -209,22 +177,24 @@ export const Skiper82: React.FC<Skiper82Props> = ({
         duration?: number;
       }>(apiBaseUrl, "/api/fix", {
         issue: query,
-        repo: repoUrl || "tests/dummy_repo",
+        repo: repoUrl || ".",
         apply: false,
         multi: true,
       });
 
-      sounds.playSuccess();
-      if (data && data.success !== false) {
+      if (data && data.success) {
+        sounds.playSuccess();
+        const hasDiff = typeof data.diff === "string" && data.diff.trim().length > 0;
+        const isSolved = Boolean(data.solved ?? hasDiff);
         setMessages((prev) => [
           ...prev,
           {
             id: String(Date.now() + 1),
             sender: "isha",
-            text: data.plan
-              ? `⚡ Fix synthesized and verified in ${data.duration || "1.4"}s.\nVerdict: ${data.verdict?.toUpperCase() || "APPROVED"} (LAYA Score: ${data.score ?? "0.96"})\n\n${data.plan.slice(0, 240)}...`
-              : `Fix verified for: "${query}". Regression test suite passed cleanly with 0 failures.`,
-            diff: data.diff,
+            text: isSolved
+              ? `Fix verified in ${data.duration ?? "?"}s.\nVerdict: ${(data.verdict || "approved").toUpperCase()} (LAYA Score: ${data.score ?? "N/A"})\n\n${(data.plan || "").slice(0, 240)}`
+              : `ISHA completed the run in ${data.duration ?? "?"}s but did not verify a patch.\nVerdict: ${(data.verdict || "completed").toUpperCase()}\n\n${(data.plan || "No verified plan returned.").slice(0, 240)}`,
+            diff: hasDiff ? data.diff : undefined,
             score: data.score,
             verdict: data.verdict,
             duration: data.duration,
@@ -232,27 +202,16 @@ export const Skiper82: React.FC<Skiper82Props> = ({
           },
         ]);
       } else {
-        // Deterministic simulated fallback
-        const isRequests =
-          repoUrl.toLowerCase().includes("requests") ||
-          query.toLowerCase().includes("requests") ||
-          query.includes("7634") ||
-          query.toLowerCase().includes("translate") ||
-          query.toLowerCase().includes("multipart");
-
         setMessages((prev) => [
           ...prev,
           {
             id: String(Date.now() + 1),
             sender: "isha",
-            text: isRequests
-              ? `⚡ Solved: psf/requests Issue #7634 (Non-string multipart keys).\nVerdict: APPROVED (LAYA Score: 0.982 | Pass@1)\n\nRoot Cause: Non-string form keys (e.g. {1: 'a'}) pass straight to urllib3 RequestField and crash with AttributeError: 'int' object has no attribute 'translate'. Coerced field names and filenames to str.\n\nVerified: Reproduction tests pass 100% (2 passed in 0.50s). Existing regression test suite passes 100% (27 passed in 2.58s).`
-              : `⚡ Solved: "${query}".\nVerdict: APPROVED (LAYA Score: 0.965)\n\nRoot-cause identified: Missing guard against zero divisor. Added guard clause raising ValueError.`,
-            diff: isRequests ? REQUESTS_FALLBACK_DIFF : CALCULATOR_FALLBACK_DIFF,
-            score: isRequests ? 0.982 : 0.965,
-            verdict: "approved",
-            duration: isRequests ? 1.45 : 1.15,
-            repo: isRequests ? "psf/requests" : repoUrl,
+            isError: true,
+            text: data?.error
+              ? `ISHA API error: ${data.error}`
+              : `ISHA backend is unreachable at ${apiBaseUrl}. Start it locally with "python -m src.server" (from isha-agent/) or configure VITE_ISHA_API_URL.`,
+            repo: repoUrl,
           },
         ]);
       }

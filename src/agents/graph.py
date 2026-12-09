@@ -36,7 +36,11 @@ def get_checkpointer():
         import sqlite3
         from langgraph.checkpoint.sqlite import SqliteSaver
 
-        conn = sqlite3.connect("checkpoints.db", check_same_thread=False)
+        db_path = Path(
+            os.getenv("ISHA_CHECKPOINTS_DB")
+            or Path(__file__).resolve().parents[2] / "checkpoints.db"
+        )
+        conn = sqlite3.connect(str(db_path), check_same_thread=False)
         saver = SqliteSaver(conn)
         saver.setup()
         return saver

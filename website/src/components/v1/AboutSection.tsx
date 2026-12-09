@@ -143,9 +143,9 @@ export const AboutSection: React.FC = () => {
               <p className="text-base font-extrabold leading-snug tracking-tight text-neutral-900">
                 86 / 300 official Docker resolved.
                 <br />
-                88.8% clean AST yield.
+                227 / 227 schema-clean predictions.
                 <br />
-                0.0% patch abort rate.
+                0.0% DEV patch abort rate.
               </p>
               <div className="mt-4 pt-3 border-t border-neutral-900/10 text-[10px] font-mono uppercase tracking-widest text-neutral-600 font-black">
                 CONTAINER-GRADED HARNESS
@@ -241,7 +241,7 @@ export const AboutSection: React.FC = () => {
                 <br />
                 Gemini Flash reasoning.
                 <br />
-                LAYA ECE 0.0010.
+                LAYA ECE 0.0214.
               </p>
               <div className="flex items-center gap-1.5">
                 <span className="px-2 py-0.5 rounded bg-[#F05A28] text-white font-black text-[10px] tracking-tight">

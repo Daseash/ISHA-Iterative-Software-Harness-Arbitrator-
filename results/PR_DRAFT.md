@@ -22,7 +22,7 @@ Base: `main` | Branch: `main` (single-branch repo — review before head)
 - Full offline suite: **168 passed, 0 failed** (`ISHA_FORCE_OFFLINE=1`)
 
 ### Score (Docker `report.json` ground truth only)
-- Official audited: **86/300 (28.7%)** — Django 70/114 (61.4%). Frozen submission milestone was 76/300: S1-S4 66/120, S5-S7 +24, S8 4/30 (sphinx-8713/8721, sympy-13471/13647).
+- Official audited: **86/300 (28.7%)** — Django 69/114 (60.5%). Frozen submission milestone was 76/300: S1-S4 66/120, S5-S7 +24, S8 4/30 (sphinx-8713/8721, sympy-13471/13647).
 - Improving in flight (NOT yet counted): s8 rescue + S9/S10 lanes
 
 ### Submit

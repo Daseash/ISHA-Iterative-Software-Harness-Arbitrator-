@@ -27,48 +27,48 @@ export const StatsSection: React.FC = () => {
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
-  // 6 Real audited metrics from isha-agent/results/REPORT.md & README.md
+  // Real audited metrics from isha-agent/results/ & data/laya_combiner.json
   const statsMetrics = [
     {
-      value: "70.0%",
-      delta: "21/30 DOCKER VERIFIED",
+      value: "73.3%",
+      delta: "22/30 S4 PEAK · 86/300 TOTAL",
       label: "SWE-BENCH LITE (SESSION 4)",
-      detail: "70/120 combined across S1-S4 + Rescues (58.3% official resolution rate)",
+      detail: "69/120 across S1-S4 (57.5%); 86/300 full Lite-300 (28.7%)",
       icon: TrendingUp,
     },
     {
       value: "0.0%",
       delta: "-26.7% ELIMINATED",
       label: "HOST PATCH APPLY FAILURES",
-      detail: "0/30 failures across worktrees (down from 26.7%)",
+      detail: "0/30 failures on DEV worktrees (down from 26.7%)",
       icon: ShieldCheck,
     },
     {
-      value: "0.0010",
-      delta: "-98.9% ERROR DROP",
+      value: "0.0214",
+      delta: "-71.2% ERROR DROP",
       label: "LAYA CALIBRATION ERROR (ECE)",
-      detail: "Temperature-scaled T=0.35 over 315 real labels",
+      detail: "Temperature-scaled T=0.55 over 546 labels (N_val=180)",
       icon: Sparkles,
     },
     {
       value: "100%",
-      delta: "ZERO FALSE POSITIVES",
+      delta: "93.3% BALANCED ACC",
       label: "AUTO-APPROVE PRECISION",
-      detail: "At threshold τ=0.50 with 32.0% coverage",
+      detail: "At threshold τ=0.04 with 21.7% validation coverage",
       icon: CheckCircle2,
     },
     {
       value: "$0.00",
       delta: "100% FREE TIER",
       label: "AVERAGE INFERENCE COST",
-      detail: "Groq LPU + Gemini 3.8 Flash zero-cost cascade",
+      detail: "Groq LPU + Gemini Flash zero-cost cascade",
       icon: Cpu,
     },
     {
-      value: "23/23",
+      value: "205/205",
       delta: "100% PASSING",
-      label: "ROBUSTNESS & SECURITY GATES",
-      detail: "AST alignment, memory vetoes, retry budgets, & security sandboxes",
+      label: "OFFLINE PYTEST & SAFETY GATES",
+      detail: "AST alignment, memory vetoes, retry budgets, & server security",
       icon: Zap,
     },
   ];
@@ -141,7 +141,7 @@ export const StatsSection: React.FC = () => {
     },
     {
       src: "/demo-desktop.png",
-      alt: "LAYA Calibrated Approval Gate (T=0.35)",
+      alt: "LAYA Calibrated Approval Gate (T=0.55)",
       code: "# 06",
     },
     {

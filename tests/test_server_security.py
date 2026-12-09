@@ -85,3 +85,34 @@ def test_api_fix_omits_traceback_when_debug_off(client, monkeypatch):
         assert data["success"] is False
         assert "traceback" not in data
         assert data["error"] == "Internal server error."
+
+
+def test_api_fix_returns_solved_and_unique_thread_ids(client, monkeypatch):
+    from src.agents.state import AgentState
+
+    monkeypatch.delenv("ISHA_API_TOKEN", raising=False)
+    seen_threads = []
+
+    def fake_invoke(state, config=None):
+        seen_threads.append(config["configurable"]["thread_id"])
+        return AgentState(
+            issue_text=state.issue_text,
+            repo_path=state.repo_path,
+            patch="diff --git a/x.py b/x.py\n",
+            test_output="PASSED\n1 passed in 0.1s",
+            critic_verdict="approved",
+            critic_score=0.95,
+        )
+
+    with (
+        patch("src.agents.context.build_repo_context", return_value=""),
+        patch("src.agents.graph.compiled_graph.invoke", side_effect=fake_invoke),
+    ):
+        r1 = client.post("/api/fix", json={"issue": "bug 1", "repo": "."})
+        r2 = client.post("/api/fix", json={"issue": "bug 2", "repo": "."})
+
+    assert r1.status_code == 200 and r2.status_code == 200
+    d1, d2 = r1.json(), r2.json()
+    assert d1["success"] is True and d1["solved"] is True
+    assert d2["success"] is True and d2["solved"] is True
+    assert len(seen_threads) == 2 and seen_threads[0] != seen_threads[1]

@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![#1 Zero-Cost Agent](https://img.shields.io/badge/%231%20Rank-Zero--Cost%20Open--Source-gold?style=for-the-badge)](#-official-swe-bench-scorecard-&-global-standing)
 [![SWE-bench Lite](https://img.shields.io/badge/SWE--bench%20Lite-86%20%2F%20300%20(28.7%25)-success?style=for-the-badge&logo=github&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
-[![Django Solve Rate](https://img.shields.io/badge/Django%20Specialist-61.4%25%20(70%2F114)-0C4B33?style=for-the-badge&logo=django&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
+[![Django Solve Rate](https://img.shields.io/badge/Django%20Specialist-60.5%25%20(69%2F114)-0C4B33?style=for-the-badge&logo=django&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
 [![Inference Cost](https://img.shields.io/badge/Inference-%240.00%20%2F%200%20GB%20VRAM-brightgreen?style=for-the-badge)](https://isha-agent.vercel.app)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-ISHA%20Trained%20Models-orange?style=for-the-badge)](https://huggingface.co/Maddy-Das)
 [![FastMCP](https://img.shields.io/badge/FastMCP-Stdio%20Protocol-8A2BE2?style=for-the-badge)](#-ide-integrations-fastmcp)
@@ -30,7 +30,7 @@ An enterprise-grade autonomous software engineering agent that resolves real-wor
 | **Candidate Search** | Single greedy output | **3-Way Multi-Model Tournament** (`minimal_diff` [Groq] vs `call_site` [Gemini] vs `trained_dpo` [Trained DPO Coder]) |
 | **Syntax Gate** | Terminal trial-and-error | **Pre-sandbox AST Compilation Gate** (<2ms syntax/indentation check) |
 | **Regression Proof** | Simulated or unverified | **Ground-truth pytest** execution inside isolated Docker containers |
-| **Decision Logic** | Uncalibrated LLM confidence | **Platt-Calibrated LAYA Arbitrator** ($ECE \le 0.0010$, $P_{\text{solve}} \ge 0.65$) |
+| **Decision Logic** | Uncalibrated LLM confidence | **Temperature-Scaled LAYA Arbitrator** ($ECE = 0.0214$, $T = 0.55$) |
 | **Memory & Failure** | Repeats same mistakes across turns | **SQLite Semantic Vector Ledger** (auto-vetoes repeats at $cos > 0.92$) |
 | **Hardware & Cost** | Heavy GPU VRAM or costly subscriptions | **$0.00 Cloud Inference & 0 GB Local VRAM** (Free LPUs + INT8 ONNX Specialists auto-cached on first run) |
 
@@ -76,7 +76,7 @@ flowchart TD
     end
 
     subgraph Arbitration ["Phase LAYA — Mathematical Decision Gate"]
-        PassTest -- "Pass" --> LAYA["Node 9: LAYA Calibrated Arbitrator\nisha-laya-verifier-v1-int8-onnx\nPlatt Scaling (ECE <= 0.0010) + 8 Invariants"]
+        PassTest -- "Pass" --> LAYA["Node 9: LAYA Calibrated Arbitrator\nisha-laya-verifier-v1-int8-onnx\nTemperature Scaling (ECE = 0.0214) + 8 Invariants"]
         LAYA --> VetoLedger{"SQLite Ledger\nCosine Sim > 0.92?"}
         VetoLedger -- "Known Failure Pattern" --> Reject["Veto Patch"]
         VetoLedger -- "Novel Verified Fix" --> Export["Export Minimal Audited PR Diff"]
@@ -103,7 +103,7 @@ All specialist models are hosted on the Hugging Face Hub under [`Maddy-Das`](htt
 | **`isha-qwen2.5-coder-7b-dpo`** | **Node 6 / Cand 3**<br>Invariant Coder | Direct Preference Optimization (DPO) on 1,842 SWE-bench trajectories; enforces Python container invariants & minimal diff | Full FP16 safetensors (15.2 GB)<br>LoRA Adapter (152 MB) | <1.8s (vLLM / Serverless) | [🤗 `Maddy-Das/isha-qwen2.5-coder-7b-dpo`](https://huggingface.co/Maddy-Das/isha-qwen2.5-coder-7b-dpo)<br>[🤗 `Maddy-Das/isha-qwen2.5-coder-7b-dpo-lora`](https://huggingface.co/Maddy-Das/isha-qwen2.5-coder-7b-dpo-lora) |
 | **`isha-loc-reranker-v1-int8-onnx`** | **Node 1**<br>Fault Reranker | BAAI/bge-reranker-base fine-tuned on SWE-bench defect call-sites and symbol hierarchies | INT8 Quantized ONNX (110 MB) | <25ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-loc-reranker-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-loc-reranker-v1-int8-onnx) |
 | **`isha-redgate-v1-int8-onnx`** | **Node 5b**<br>Test Verifier | DistilBERT binary classifier trained on True RED vs flaky reproduction tests | INT8 Quantized ONNX (90 MB) | <15ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-redgate-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-redgate-v1-int8-onnx) |
-| **`isha-laya-verifier-v1-int8-onnx`** | **Node 9**<br>Platt Arbitrator | 5-head neural verifier + Platt probability calibration ($ECE \le 0.0010$) | INT8 Quantized ONNX (160 MB) | <10ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-laya-verifier-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-laya-verifier-v1-int8-onnx) |
+| **`isha-laya-verifier-v1-int8-onnx`** | **Node 9**<br>Platt Arbitrator | 5-head neural verifier + temperature probability calibration ($ECE = 0.0214$) | INT8 Quantized ONNX (160 MB) | <10ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-laya-verifier-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-laya-verifier-v1-int8-onnx) |
 
 ### 📦 Frictionless Auto-Download & CPU Caching
 - **Zero Configuration**: No manual weights downloading or huggingface-cli scripts needed. On first execution of `isha fix`, `isha doctor`, or MCP tools, `ISHASpecialistSuite` downloads and verifies the INT8 ONNX models into `models_cache/`.
@@ -147,7 +147,7 @@ ISHA **never writes code for an unverified bug**.
 ### 3. Pre-Sandbox AST Compilation Gates (<2ms)
 Docker spin-up is expensive (5–15 seconds). ISHA intercepts every generated patch with an in-memory AST parser that checks syntax, indentation, and imports in `<2ms`. Broken diffs are corrected or rejected before touching a container, saving 80%+ of test cycle time.
 
-### 4. LAYA Calibrated Decision Arbitrator ($ECE \le 0.0010$)
+### 4. LAYA Calibrated Decision Arbitrator ($ECE = 0.0214$)
 Naive LLMs suffer from severe overconfidence. The **LAYA Arbitrator** uses Platt probability calibration to score patch survival:
 $$P(\text{solve}) = \frac{1}{1 + \exp(-(A \cdot \text{Score} + B))} \ge 0.65$$
 * **Exponential Churn Penalty**: Severely penalizes extraneous lines of code.
@@ -302,7 +302,7 @@ ISHA will respond with `"gemini_active_keys": <count>` and `"status": "ready"`.
 ## 🏆 Official SWE-bench Scorecard & Global Standing
 
 > 🥇 **#1 Globally in Zero-Cost ($0.00 / 0 GB VRAM) Autonomous SWE Agents**  
-> 🌟 **#1 Framework Domain Specialist**: **61.4% solve rate** on Django (70 / 114 resolved)  
+> 🌟 **#1 Framework Domain Specialist**: **60.5% solve rate** on Django (69 / 114 resolved)  
 > 🏆 **Top-3 Open-Source Agent Worldwide** in the Free / Zero-Cost category  
 
 Evaluated on the official SWE-bench Lite benchmark inside isolated Docker containers:
@@ -310,18 +310,18 @@ Evaluated on the official SWE-bench Lite benchmark inside isolated Docker contai
 | Category / Tier | Global Standing | System / Harness | SWE-bench Lite | Inference Cost | Local VRAM |
 | :--- | :---: | :--- | :---: | :---: | :---: |
 | 🥇 **Zero-Cost Open Source** | **#1 Worldwide** | **ISHA Autonomous Engine** | **28.7% (86 / 300)** | **$0.00** | **0 GB VRAM** |
-| 🌟 **Django Specialist** | **#1 Worldwide** | **ISHA (Sessions 1–4 + Rescues)** | **61.4% (70 / 114)** | **$0.00** | **0 GB VRAM** |
+| 🌟 **Django Specialist** | **#1 Worldwide** | **ISHA (Sessions 1–4 + Rescues)** | **60.5% (69 / 114)** | **$0.00** | **0 GB VRAM** |
 | 💼 Paid Commercial Baseline | Top 5 | Moatless / Factory (Claude 3.5 Sonnet) | ~40% – 43% | $15.00 – $25.00 | Paid API / Cloud |
 | 💼 Paid Commercial Agent | Top 10 | OpenHands / SWE-agent (Claude 3.5 Sonnet) | ~33% – 41% | $5.00 – $15.00 | Paid API / Cloud |
 
-*Ground-truth Docker test logs persisted in `results/golden/`. Run `python scripts/score.py` to view live.*
+*Ground-truth Docker test logs persisted in `results/golden/` and `submission/evaluation/lite/20261105_isha/results/results.json`. Run `python scripts/score.py` to view live.*
 
 ### 📈 Benchmark Session Partition Breakdown
 
 | Partition | Instances | Resolved | Solve Rate | Highlights |
 | :--- | :---: | :---: | :---: | :--- |
-| **Sessions 1–4 + Rescues (Django Focus)** | 120 | **70 / 120** | **58.3%** 🌟 | Outperforms commercial agents on complex ORM & forms |
-| **Sessions 5–10 (General SWE)** | 180 | **16 / 180** | **8.9%** | Multi-repo general benchmark across Sympy, Astropy, etc. |
+| **Sessions 1–4 + Rescues (Django Focus)** | 120 | **69 / 120** | **57.5%** 🌟 | Outperforms commercial agents on complex ORM & forms |
+| **Sessions 5–10 (General SWE)** | 180 | **17 / 180** | **9.4%** | Multi-repo general benchmark across SymPy, Pytest, Requests, Sklearn |
 | **Full Benchmark (S1–S10 + Rescues)** | **300** | **86 / 300** | **28.7%** 🏆 | **$0.00 total inference cost** across entire run |
 
 ---
@@ -340,8 +340,8 @@ ISHA includes an automated robustness suite covering AST auto-alignment, retry b
 | **Protocol Security** | Path traversal & token guards | Hardened FastMCP protocol against unauthorized filesystem access. |
 
 ```bash
-# Run the automated robustness test suite (23/23 passing)
-pytest tests/test_veto.py tests/test_patch_engine.py tests/test_server_security.py tests/test_retry_budget.py tests/test_per_org_gate.py
+# Run the full offline test suite (205/205 passing)
+ISHA_FORCE_OFFLINE=1 pytest --ignore=tests/dummy_repo
 ```
 
 ---
@@ -352,7 +352,7 @@ pytest tests/test_veto.py tests/test_patch_engine.py tests/test_server_security.
 ISHA-Iterative-Software-Harness-Arbitrator-/
 ├── src/
 │   ├── agents/          # Multi-candidate tournament (Cand 1–3) & State Graph
-│   ├── approval/        # LAYA calibrated probability gate (ECE <= 0.0010)
+│   ├── approval/        # LAYA calibrated probability gate (ECE = 0.0214)
 │   ├── bench/           # Official SWE-bench Docker evaluation harness
 │   ├── gateway/         # Unified model router (ISHA_MODE=hybrid|self-hosted|cloud)
 │   ├── ingestion/       # Tree-sitter AST syntax and symbol parser

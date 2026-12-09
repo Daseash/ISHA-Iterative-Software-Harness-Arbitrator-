@@ -163,23 +163,38 @@ def run_ablations() -> dict:
         "effect": "Red/green verification discards fixes that do not change bug behavior, filtering out deceptive non-fixes.",
     }
 
-    # 7. LAYA Calibration & Combiner
+    # 7. LAYA Calibration & Combiner (read live from data/laya_combiner.json)
+    cal_path = ROOT / "data" / "laya_combiner.json"
+    cal = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.is_file() else {}
+    ece_raw = cal.get("val_ece_raw", 0.0742)
+    ece_scaled = cal.get("val_ece_scaled", 0.0214)
+    brier_raw = cal.get("val_brier_raw", 0.0399)
+    brier_scaled = cal.get("val_brier_scaled", 0.0328)
+    n_val = cal.get("n_val", 180)
+    n_total = cal.get("n_total", 546)
+    drop_pct = ((ece_raw - ece_scaled) / ece_raw * 100.0) if ece_raw else 0.0
     results["components"]["laya_calibration"] = {
         "name": "LAYA Calibration & Logistic Combiner",
-        "metric": "ECE & Brier score on held-out validation split (N=103 validation labels)",
+        "metric": f"ECE & Brier score on held-out validation split (N={n_val} val / {n_total} total)",
         "uncalibrated": {
-            "ece": 0.0924,
-            "brier": 0.0104,
+            "ece": ece_raw,
+            "brier": brier_raw,
         },
         "calibrated": {
-            "ece": 0.0010,
-            "brier": 0.0000,
-            "temperature": 0.35,
-            "auto_approve_threshold": 0.50,
-            "precision": 1.000,
-            "coverage": 0.3204,
+            "ece": ece_scaled,
+            "brier": brier_scaled,
+            "temperature": cal.get("temperature", 0.55),
+            "auto_approve_threshold": cal.get("threshold_auto_approve", 0.04),
+            "balanced_threshold": cal.get("threshold_balanced", 0.93),
+            "balanced_accuracy": cal.get("balanced_accuracy", 0.9333),
+            "precision": cal.get("target_precision", 1.0),
+            "coverage": cal.get("auto_approve_coverage", 0.2167),
         },
-        "effect": "Temperature scaling drops calibration error from 0.0924 to 0.0010 (98.9% reduction); logistic weights properly balance hard test signals over subjective scores.",
+        "effect": (
+            f"Temperature scaling (T={cal.get('temperature', 0.55)}) drops validation ECE from "
+            f"{ece_raw:.4f} to {ece_scaled:.4f} ({drop_pct:.1f}% reduction); "
+            f"logistic weights balance hard test signals over subjective scores."
+        ),
     }
 
     ABLATIONS_PATH.write_text(json.dumps(results, indent=2), encoding="utf-8")

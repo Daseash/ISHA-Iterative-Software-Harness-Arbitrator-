@@ -22,10 +22,19 @@ WORKSPACE_ROOT = HERE.parent if HERE.name == "scripts" else HERE
 AGENT_DIR = WORKSPACE_ROOT / "isha-agent" if (WORKSPACE_ROOT / "isha-agent").exists() else WORKSPACE_ROOT
 RESULTS_DIR = AGENT_DIR / "results"
 
-# Published audited totals (results/BENCHMARK_RECONCILIATION.md).
-# Quotas and evidence are read from disk below so the two can never silently drift.
-PUBLISHED_LITE_RESOLVED = 86
-PUBLISHED_DJANGO_RESOLVED = 70
+# Fallback counts only used if data/swebench_lite.json or submission payload is absent.
+REPORT_NAMES = ("report.json", "harness_report.json", "ISHA.*.json")
+AUDITED_GLOBS = (
+    "lite300-s*",
+    "django-res-*",
+    "*-rescue*",
+    "*-r2",
+    "*-r3",
+    "*-r4",
+    "*-r5",
+    "*-c3",
+    "golden",
+)
 
 
 def load_json_safe(path: Path) -> dict:
@@ -38,6 +47,26 @@ def load_json_safe(path: Path) -> dict:
         return {}
 
 
+def _scan_run_dir(run_dir: Path) -> set:
+    resolved = set()
+    for name in REPORT_NAMES:
+        for r_file in run_dir.rglob(name):
+            try:
+                with open(r_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if not isinstance(data, dict):
+                        continue
+                    for k, v in data.items():
+                        if isinstance(v, dict) and v.get("resolved") is True:
+                            resolved.add(k)
+                    if "resolved_ids" in data and isinstance(data["resolved_ids"], list):
+                        for rid in data["resolved_ids"]:
+                            resolved.add(rid)
+            except Exception:
+                pass
+    return resolved
+
+
 def scan_session_resolutions(session_id: str) -> set:
     resolved = set()
     # P0-02: scan base + ALL run-id suffixes (-r2..r5, -rescue, -v2, -rescue-v4, ...)
@@ -45,23 +74,22 @@ def scan_session_resolutions(session_id: str) -> set:
     if not RESULTS_DIR.is_dir():
         return resolved
     for run_dir in sorted(RESULTS_DIR.glob(f"{session_id}*")):
-        if not run_dir.is_dir():
-            continue
-        for name in ("report.json", "harness_report.json", "ISHA.*.json"):
-            for r_file in run_dir.rglob(name):
-                try:
-                    with open(r_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                        if not isinstance(data, dict):
-                            continue
-                        for k, v in data.items():
-                            if isinstance(v, dict) and v.get("resolved") is True:
-                                resolved.add(k)
-                        if "resolved_ids" in data and isinstance(data["resolved_ids"], list):
-                            for rid in data["resolved_ids"]:
-                                resolved.add(rid)
-                except Exception:
-                    pass
+        if run_dir.is_dir():
+            resolved |= _scan_run_dir(run_dir)
+    return resolved
+
+
+def scan_all_resolutions() -> set:
+    """Union of every audited run dir on disk (sessions + rescues + golden)."""
+    resolved = set()
+    if not RESULTS_DIR.is_dir():
+        return resolved
+    seen: set = set()
+    for pattern in AUDITED_GLOBS:
+        for run_dir in sorted(RESULTS_DIR.glob(pattern)):
+            if run_dir.is_dir() and run_dir not in seen:
+                seen.add(run_dir)
+                resolved |= _scan_run_dir(run_dir)
     return resolved
 
 
@@ -71,9 +99,9 @@ def load_combiner_metrics() -> dict:
     info = load_json_safe(combiner_path)
     if not info:
         return {"label": "combiner missing", "ece_raw": "?", "ece_scaled": "?", "brier": "?", "coverage": "?"}
-    ece_raw = info.get("ece_raw", info.get("val_ece_raw", "?"))
-    ece_scaled = info.get("ece_scaled", info.get("val_ece_scaled", "?"))
-    brier = info.get("brier_raw", info.get("val_brier_raw", "?"))
+    ece_raw = info.get("val_ece_raw", info.get("ece_raw", "?"))
+    ece_scaled = info.get("val_ece_scaled", info.get("ece_scaled", "?"))
+    brier = info.get("val_brier_scaled", info.get("brier_raw", "?"))
     cov = info.get("auto_approve_coverage", "?")
     try:
         cov_s = f"{float(cov)*100:.1f}%" if isinstance(cov, (int, float)) else str(cov)
@@ -145,23 +173,29 @@ def main():
         status_suffix = "" if has_report else " (eval pending)"
         print(f"  {name:<14} | {count:>2} / {quota} resolved{status_suffix:<17} | {rate:>5.1f}%")
 
+    disk_all = scan_all_resolutions()
+    payload, payload_ids = find_audited_payload()
+    audited_union = disk_all | set(payload_ids)
+    audited_total = len(audited_union)
+    audited_django = sum(1 for i in audited_union if str(i).startswith("django__"))
+
     lite_rate = (total_resolved_lite / total_quota_lite) * 100
     print("  " + "-" * 62)
-    print(f"  {'COMBINED (S1-S10)':<14} | {total_resolved_lite:>2} / {total_quota_lite} resolved    | {lite_rate:>5.1f}% (live disk scan)")
-    print(f"  {'AUDITED TOTAL':<14} | {PUBLISHED_LITE_RESOLVED:>2} / {total_quota_lite} resolved    | {PUBLISHED_LITE_RESOLVED / total_quota_lite * 100:>5.1f}% (published: results/BENCHMARK_RECONCILIATION.md)")
-    print(f"  {'DJANGO SPECIALIST':<14} | {PUBLISHED_DJANGO_RESOLVED:>2} / {django_quota} resolved    | {PUBLISHED_DJANGO_RESOLVED / django_quota * 100:>5.1f}% (published: S1-4 + Rescues)")
+    print(f"  {'COMBINED (S1-S10)':<14} | {total_resolved_lite:>2} / {total_quota_lite} resolved    | {lite_rate:>5.1f}% (session reports on disk)")
+    print(f"  {'DISK UNION':<14} | {len(disk_all):>2} / {total_quota_lite} resolved    | {len(disk_all) / total_quota_lite * 100:>5.1f}% (sessions + rescues + golden)")
+    print(f"  {'AUDITED TOTAL':<14} | {audited_total:>2} / {total_quota_lite} resolved    | {audited_total / total_quota_lite * 100:>5.1f}% (disk union | submission payload)")
+    print(f"  {'DJANGO SPECIALIST':<14} | {audited_django:>2} / {django_quota} resolved    | {audited_django / django_quota * 100:>5.1f}% (verified django instances)")
 
-    payload, payload_ids = find_audited_payload()
     if payload is None:
-        print(f"  {'EVIDENCE CHECK':<14} | payload missing -> results/BENCHMARK_RECONCILIATION.md (no resolved-id list found)")
+        print(f"  {'EVIDENCE CHECK':<14} | payload missing (submission/evaluation/lite/20261105_isha/results/results.json)")
     else:
         payload_django = sum(1 for i in payload_ids if str(i).startswith("django__"))
         try:
-            src = payload.relative_to(AGENT_DIR.parent)
+            src = payload.relative_to(AGENT_DIR)
         except ValueError:
             src = payload
-        short = len(payload_ids) - PUBLISHED_LITE_RESOLVED
-        verdict = "match" if short == 0 else f"{short:+d} vs published"
+        short = len(payload_ids) - audited_total
+        verdict = "exact match" if short == 0 else f"{short:+d} vs audited union"
         print(f"  {'EVIDENCE CHECK':<14} | {len(payload_ids)} ids ({payload_django} django) in {src} [{verdict}]")
 
     m = load_combiner_metrics()

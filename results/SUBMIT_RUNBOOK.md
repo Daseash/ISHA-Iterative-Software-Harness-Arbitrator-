@@ -3,7 +3,7 @@
 > Payload: `isha-agent/results/all_preds.jsonl` — **227 rows, LINT PASS**
 > (verify fresh before submitting: `python isha-agent/scripts/lint_all_preds.py` → expect `LINT PASS`)
 > Ground-truth context: bundle dedup prefers graded > resolved > longest (P2-04);
-> Docker-audited score: 86/300 (28.7%, Django 70/114 — S1–S10 + rescues; the S1–S8 frozen milestone was 76/300; see [BENCHMARK_RECONCILIATION.md](file:///c:/Users/Eashwar/ISHA/isha-agent/results/BENCHMARK_RECONCILIATION.md)). The run will re-grade
+> Docker-audited score: 86/300 (28.7%, Django 69/114 — S1–S10 + rescues; the S1–S8 frozen milestone was 76/300; see [BENCHMARK_RECONCILIATION.md](file:///c:/Users/Eashwar/ISHA/isha-agent/results/BENCHMARK_RECONCILIATION.md)). The run will re-grade
 > all rows on SWE-bench's own servers and publish the official score.
 
 ## Steps

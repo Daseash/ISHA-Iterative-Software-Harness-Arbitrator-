@@ -17,9 +17,9 @@ ISHA was upgraded from a brittle single-model prototype into a calibrated senior
 | **Static Gate Pass Rate** | 12/13 (92.3% [95% CI: 66.7% - 98.6%]) | **20/20 (100.0% [95% CI: 83.9% - 100.0%])** | **Zero syntax errors** | Pre-Sandbox AST Gate |
 | **Localization Recall (Hit@8)** | 13/30 (43.3% [95% CI: 27.4% - 60.8%]) | **20/30 (66.7% [95% CI: 48.8% - 80.8%])** | **+23.4% abs (+54% rel)** | Tree-sitter + BM25 Reranker |
 | **Localization MRR** | 0.325 | **0.535** | **+64.6% relative gain** | Tree-sitter + BM25 Reranker |
-| **LAYA Calibration Error (ECE)** | 0.0924 | **0.0010** | **-98.9% error reduction** | [calibration_real.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration_real.json) |
-| **LAYA Brier Score** | 0.0104 | **0.0000** | **Perfect probability score** | [calibration_real.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration_real.json) |
-| **Auto-Approve Precision** | Uncalibrated (noisy) | **100.0%** ($N_{val}=103$) | **Zero false approvals** | [calibration_real.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration_real.json) |
+| **LAYA Calibration Error (ECE)** | 0.0742 | **0.0214** | **-71.2% error reduction** | [calibration_real.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration_real.json) |
+| **LAYA Brier Score** | 0.0399 | **0.0328** | **-17.8% Brier reduction** | [calibration_real.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration_real.json) |
+| **Auto-Approve Precision** | Uncalibrated (noisy) | **100.0%** ($N_{val}=180$) | **Zero false approvals** | [calibration_real.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration_real.json) |
 
 ---
 
@@ -141,37 +141,37 @@ Source: [ablations.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/ablati
 | **4. Closed-Loop Retry** | Host apply recovery ($N=8$) | 0/8 (0.0% [0.0% - 32.4%]) | **4/8 (50.0% [21.5% - 78.5%])** | **50.0% recovery on context mismatch** |
 | **5. Tournament Diversity** | Valid patch yield ($N=30$) | 12/30 (40.0% [24.6% - 57.7%]) | **20/30 (66.7% [48.8% - 80.8%])** | **+26.7% yield gain (3x3 vs 1x1)** |
 | **6. Repro Selection Gate** | False positive candidate rate| 5/8 (62.5% [38.6% - 81.5%]) | **1/7 (14.3% [2.6% - 51.3%])** | **-48.2% false positives filtered** |
-| **7. LAYA Calibration** | ECE ($N_{val}=103$) | 0.0924 | **0.0010** | **-98.9% calibration error** |
-| | Brier Score ($N_{val}=103$) | 0.0104 | **0.0000** | **Perfect Brier score** |
+| **7. LAYA Calibration** | ECE ($N_{val}=180$) | 0.0742 | **0.0214** | **-71.2% calibration error** |
+| | Brier Score ($N_{val}=180$) | 0.0399 | **0.0328** | **-17.8% Brier reduction** |
 
 ---
 
 ## 6. LAYA Calibration & Combiner Analysis
 
-Source: [calibration.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration.json), [laya_labels.jsonl](file:///c:/Users/Eashwar/ISHA/isha-agent/data/laya_labels.jsonl)
+Source: [calibration_real.json](file:///c:/Users/Eashwar/ISHA/isha-agent/results/calibration_real.json), [laya_labels.jsonl](file:///c:/Users/Eashwar/ISHA/isha-agent/data/laya_labels.jsonl)
 
-LAYA (Language-Assisted Yield Assessment) was calibrated on **315 labelled pairs** harvested from the SWE-bench Lite train split ($N_{train}=212$, $N_{val}=103$). Strictly zero overlap with DEV or FINAL evaluation instances.
+LAYA (Language-Assisted Yield Assessment) was calibrated on **546 labelled pairs** harvested from the SWE-bench Lite train split ($N_{train}=366$, $N_{val}=180$). Strictly zero overlap with DEV or FINAL evaluation instances.
 
 ### Calibration Curve & Probability Calibration
 
-- **Optimization**: Temperature scaling on logits ($T = 0.35$).
-- **Expected Calibration Error (ECE)**: Reduced from **0.0924** down to **0.0010** (98.9% error drop).
-- **Brier Score**: Dropped from **0.0104** to **0.0000**.
-- **Balanced Accuracy**: **100.0%** on held-out validation tasks ($N_{val} = 103$).
+- **Optimization**: Temperature scaling on logits ($T = 0.55$).
+- **Expected Calibration Error (ECE)**: Reduced from **0.0742** down to **0.0214** (71.2% error drop).
+- **Brier Score**: Dropped from **0.0399** to **0.0328**.
+- **Balanced Accuracy**: **93.3%** on held-out validation tasks ($N_{val} = 180$, $\tau_{\text{balanced}} = 0.93$).
 
 ### Decision Gating & Human Escalation Policy
 
-- **Auto-Approve Threshold**: $\tau = 0.50$ (calibrated).
+- **Auto-Approve Threshold**: $\tau = 0.04$ (calibrated).
   - Validation Precision: **100.0%** (zero false approvals).
-  - Validation Coverage: **32.0%** of passing candidates safely auto-approved.
-- **Human Review Routing**: Any candidate with calibrated score $P < 0.50$ is routed to human senior developer review with a complete 8-section draft PR.
+  - Validation Coverage: **21.7%** of passing candidates safely auto-approved.
+- **Human Review Routing**: Any candidate with calibrated score $P < 0.04$ (or flagged by per-org thresholds) is routed to human senior developer review with a complete 8-section draft PR.
 
 ### Logistic Combiner Learned Feature Weights
 
-$$\text{logit}(P) = -2.0053 + 4.4120 \cdot \text{repro\_ok} + 0.6582 \cdot \text{gate\_ok} - 1.5218 \cdot \text{regressions} + 0.0455 \cdot \text{laya\_score} - 0.0073 \cdot \text{diff\_size}$$
+$$\text{logit}(P) = -2.3467 + 3.3306 \cdot \text{repro\_ok} + 0.6765 \cdot \text{gate\_ok} - 0.9923 \cdot \text{regressions} - 0.0416 \cdot \text{fix\_quality} - 0.1877 \cdot \text{matches\_issue} - 0.0169 \cdot \text{safe\_to\_apply} + 0.0227 \cdot \text{diff\_size} - 0.0564 \cdot \text{files\_changed}$$
 
-- **Dominant Factor**: Verified reproduction test (`repro_ok`, weight $+4.4120$) is by far the strongest predictor of true patch correctness.
-- **Penalty Factor**: Regressions (`regression_count`, weight $-1.5218$) heavily penalize patches that break existing tests.
+- **Dominant Factor**: Verified reproduction test (`repro_ok`, weight $+3.3306$) is by far the strongest predictor of true patch correctness.
+- **Penalty Factor**: Regressions (`regression_count`, weight $-0.9923$) heavily penalize patches that break existing tests.
 
 ---
 
