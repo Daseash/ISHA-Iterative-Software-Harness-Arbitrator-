@@ -7,6 +7,7 @@ import { Navbar_001 } from "./skiper13";
 import { PipelinePlanes } from "../ui/PipelinePlanes";
 import { ScrollHighlight } from "./ScrollHighlight";
 import { AboutSection } from "./AboutSection";
+import { MovingDotsHero } from "./MovingDotsHero";
 import { VercelSnapText } from "../unlumen-ui/vercel-snap-text";
 import { CliSection } from "./CliSection";
 import { HoverExpand_001 } from "./skiper52";
@@ -145,15 +146,8 @@ export function Skiper29() {
         </defs>
       </svg>
 
-      {/* ================= PHOTO 1: HOVER EXPAND GALLERY (SKIPER 52 - 5 SECTIONS) ================= */}
-      <section className="relative w-full h-screen min-h-screen overflow-hidden bg-[#F9F7EF] dark:bg-black transition-colors duration-300 flex items-center justify-center pt-16">
-        <motion.div
-          style={{ y: yBg1 }}
-          className="relative w-full max-w-7xl mx-auto flex items-center justify-center z-10 px-4"
-        >
-          <HoverExpand_001 images={eyesGallery} defaultActive={2} />
-        </motion.div>
-      </section>
+      {/* ================= HERO 1: MOVING DOTS HERO ================= */}
+      <MovingDotsHero />
 
       {/* ================= HERO & ABOUT CONTINUOUS FLOW ================= */}
       <div className="relative w-full bg-[#F9F7EF] dark:bg-black transition-colors">
@@ -226,6 +220,16 @@ export function Skiper29() {
                 <span>LIVE BENCHMARKS</span>
               </a>
             </div>
+          </motion.div>
+        </section>
+
+        {/* ================= PHOTO 1: HOVER EXPAND GALLERY (MOVED BELOW HERO) ================= */}
+        <section className="relative w-full h-screen min-h-screen overflow-hidden bg-[#F9F7EF] dark:bg-black transition-colors duration-300 flex items-center justify-center pt-16">
+          <motion.div
+            style={{ y: yBg1 }}
+            className="relative w-full max-w-7xl mx-auto flex items-center justify-center z-10 px-4"
+          >
+            <HoverExpand_001 images={eyesGallery} defaultActive={2} />
           </motion.div>
         </section>
 
