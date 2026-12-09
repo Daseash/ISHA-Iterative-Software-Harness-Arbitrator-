@@ -5,6 +5,163 @@ import { motion } from "framer-motion";
 import { ScrollHighlight } from "./ScrollHighlight";
 import { sounds } from "../../utils/sound";
 
+interface XyzCard {
+  id: string;
+  tag: string;
+  badge: string;
+  badgeClass: string;
+  x: React.ReactNode;
+  y: React.ReactNode;
+  z: React.ReactNode;
+}
+
+const IMPACT_XYZ_CARDS: XyzCard[] = [
+  {
+    id: "benchmark",
+    tag: "01 · BENCHMARK RESOLUTION",
+    badge: "8.7× LIFT",
+    badgeClass: "bg-[#FFF4CC] text-amber-950",
+    x: (
+      <>
+        Autonomous bug resolution at{" "}
+        <ScrollHighlight variant="brush" color="mint" delay={0.1}>
+          $0.00 cost
+        </ScrollHighlight>{" "}
+        &amp;{" "}
+        <span className="text-neutral-950 dark:text-white font-black">
+          0 GB local VRAM
+        </span>
+        .
+      </>
+    ),
+    y: (
+      <>
+        Solved{" "}
+        <ScrollHighlight variant="round" color="coral" delay={0.15} strokeWidth={2.5}>
+          86/300 (28.7%)
+        </ScrollHighlight>{" "}
+        on SWE-bench Lite &amp;{" "}
+        <ScrollHighlight variant="underline" color="sun" delay={0.2}>
+          70/114 (61.4%)
+        </ScrollHighlight>{" "}
+        on Django in Docker (up from{" "}
+        <span className="font-black text-neutral-950 dark:text-white">
+          1/30, 3.3%
+        </span>{" "}
+        baseline).
+      </>
+    ),
+    z: (
+      <>
+        Built a deterministic{" "}
+        <span className="text-neutral-950 dark:text-white font-black">
+          9-node LangGraph
+        </span>{" "}
+        pipeline with 5D BM25+ONNX+AST localization, Phase-RED repro tests, and a{" "}
+        <span className="text-neutral-950 dark:text-white font-black">
+          3-worktree tournament
+        </span>
+        .
+      </>
+    ),
+  },
+  {
+    id: "laya",
+    tag: "02 · LAYA CALIBRATION & GATES",
+    badge: "100% PRECISION",
+    badgeClass: "bg-[#FFE8E2] text-red-950",
+    x: <>Eliminated overconfident patches &amp; wasted container runs.</>,
+    y: (
+      <>
+        Cut ECE from{" "}
+        <span className="font-black text-neutral-950 dark:text-white">
+          0.0742
+        </span>{" "}
+        &rarr;{" "}
+        <ScrollHighlight variant="double" color="red" delay={0.15} strokeWidth={2.5}>
+          0.0214 ECE
+        </ScrollHighlight>{" "}
+        (Brier 0.0328),{" "}
+        <ScrollHighlight variant="brush" color="sky" delay={0.2}>
+          93.33% accuracy
+        </ScrollHighlight>
+        , &amp;{" "}
+        <span className="font-black text-neutral-950 dark:text-white">
+          100% precision
+        </span>{" "}
+        at 21.7% auto-approve coverage (546 runs).
+      </>
+    ),
+    z: (
+      <>
+        Trained a temperature-scaled combiner (
+        <span className="text-neutral-950 dark:text-white font-black">
+          T=0.55
+        </span>
+        ),{" "}
+        <span className="text-neutral-950 dark:text-white font-black">
+          &lt;2ms AST gates
+        </span>
+        , 8 container invariants, and a SQLite veto ledger (cos &gt; 0.92).
+      </>
+    ),
+  },
+  {
+    id: "routing",
+    tag: "03 · ZERO-COST ROUTING",
+    badge: "$0.00 / TASK",
+    badgeClass: "bg-[#E3F5EC] text-emerald-950",
+    x: <>Removed paid frontier API spend &amp; GPU hardware barriers.</>,
+    y: (
+      <>
+        Executed all 300 SWE-bench runs at{" "}
+        <ScrollHighlight variant="brush" color="mint" delay={0.15}>
+          $0.00 API cost
+        </ScrollHighlight>{" "}
+        on CPU-only hardware (
+        <span className="font-black text-neutral-950 dark:text-white">
+          ~360 MB RAM
+        </span>{" "}
+        for ONNX).
+      </>
+    ),
+    z: (
+      <>
+        Engineered an asymmetric{" "}
+        <span className="text-neutral-950 dark:text-white font-black">
+          LiteLLM router
+        </span>{" "}
+        + rotating key pools across free Gemini, Groq LPU (500+ tok/s), Mistral, and INT8 ONNX models.
+      </>
+    ),
+  },
+  {
+    id: "mcp",
+    tag: "04 · IDE & MCP INTEGRATION",
+    badge: "5 MCP TOOLS",
+    badgeClass: "bg-[#E2F0FD] text-blue-950",
+    x: <>Brought autonomous TDD bug fixing straight into developer editors.</>,
+    y: (
+      <>
+        Exposed{" "}
+        <ScrollHighlight variant="wavy" color="lilac" delay={0.15}>
+          5 native MCP tools
+        </ScrollHighlight>{" "}
+        (localize, tournament, verify, solve, status) across Cursor, Antigravity, VS Code &amp; Claude Code.
+      </>
+    ),
+    z: (
+      <>
+        Wrapped the harness in a{" "}
+        <span className="text-neutral-950 dark:text-white font-black">
+          FastMCP stdio server
+        </span>{" "}
+        plus CLI, FastAPI, Streamlit Studio, and React web portals.
+      </>
+    ),
+  },
+];
+
 export const AboutSection: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -94,6 +251,56 @@ export const AboutSection: React.FC = () => {
               </ScrollHighlight>
               , which penalizes code churn exponentially, enforces 8 container negative invariants (class anchoring, guard completeness, immutable hashability, and qualname hierarchy), verifies against historical failures in the SQLite semantic ledger, and exports an audited, minimal pull request.
             </p>
+
+            {/* Verified Impact Breakdown (Accomplished X · Measured by Y · By doing Z) */}
+            <div className="pt-4 space-y-5 max-w-3xl">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-300/80 dark:border-neutral-800 pb-3">
+                <span className="text-xs font-mono uppercase tracking-[0.25em] text-neutral-600 dark:text-neutral-400 font-black">
+                  AUDITED IMPACT · ACCOMPLISHED (X) · MEASURED BY (Y) · BY DOING (Z)
+                </span>
+                <span className="text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full bg-red-600/10 text-red-700 dark:text-red-400 uppercase tracking-wider">
+                  546 LABELED RUNS · 300 DOCKER BENCHMARKS
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {IMPACT_XYZ_CARDS.map((card) => (
+                  <div
+                    key={card.id}
+                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-950/80 p-5 space-y-3 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono uppercase tracking-widest font-black text-neutral-500 dark:text-neutral-400">
+                        {card.tag}
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${card.badgeClass}`}
+                      >
+                        {card.badge}
+                      </span>
+                    </div>
+                    <p className="text-sm font-bold leading-relaxed text-neutral-800 dark:text-neutral-200">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-red-600 dark:text-red-400 font-black mr-1.5">
+                        X:
+                      </span>
+                      {card.x}
+                    </p>
+                    <p className="text-sm font-bold leading-relaxed text-neutral-700 dark:text-neutral-300">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400 font-black mr-1.5">
+                        Y:
+                      </span>
+                      {card.y}
+                    </p>
+                    <p className="text-xs font-bold leading-relaxed text-neutral-600 dark:text-neutral-400">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-black mr-1.5">
+                        Z:
+                      </span>
+                      {card.z}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
 
             {/* Direct CTA Action Links */}
             <div className="pt-3 flex flex-wrap items-center gap-3">

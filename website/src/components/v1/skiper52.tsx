@@ -183,8 +183,8 @@ export const Skiper52: React.FC = () => {
       src: "/eyes.jpg",
       code: "# 06 · LAYA CALIBRATION",
       alt: "Calibrated Decision Gate",
-      stat: "ECE = 0.0010",
-      detail: "Temperature-scaled T=0.35 gate with 100% auto-approve precision",
+      stat: "ECE = 0.0214",
+      detail: "Temperature-scaled T=0.55 gate with 100% precision (546 runs)",
     },
     {
       src: "/eyes.jpg",
