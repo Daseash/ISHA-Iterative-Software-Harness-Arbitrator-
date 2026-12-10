@@ -171,6 +171,32 @@ class ISHASpecialistSuite:
             ) * cand.get("prior_kind", 1.0)
         return sorted(ast_candidates, key=lambda x: x["final_score"], reverse=True)[:top_k]
 
+    @staticmethod
+    def _encode_issue_head_diff_tail(tok, text: str, max_len: int = 512, issue_budget: int = 160) -> dict:
+        """Keep [ISSUE] head + [DIFF] tail inside 512 tokens (matches v8 training)."""
+        import numpy as np
+
+        cap = max_len - 2
+        di = text.find("[DIFF]:")
+        if di == -1:
+            kept = tok.encode(text, add_special_tokens=False)[:cap]
+        else:
+            head_ids = tok.encode(text[:di], add_special_tokens=False)
+            tail_ids = tok.encode(text[di:], add_special_tokens=False)
+            if len(head_ids) + len(tail_ids) <= cap:
+                kept = head_ids + tail_ids
+            else:
+                h_keep = min(len(head_ids), issue_budget)
+                t_keep = cap - h_keep
+                kept = head_ids[:h_keep] + tail_ids[-t_keep:]
+        cls_id = tok.cls_token_id if tok.cls_token_id is not None else 0
+        sep_id = tok.sep_token_id if tok.sep_token_id is not None else 2
+        seq = [cls_id] + kept + [sep_id]
+        return {
+            "input_ids": np.asarray([seq], dtype=np.int64),
+            "attention_mask": np.asarray([[1] * len(seq)], dtype=np.int64),
+        }
+
     # ---------------------------------------------------------------- node 5b
     def verify_phase_red_test(
         self,
@@ -189,6 +215,7 @@ class ISHASpecialistSuite:
             return False
 
         model, tok = self._load("redgate")
+        tok.truncation_side = "left"
         text = (
             f"[ISSUE]: {issue_text[:1000]}\n"
             f"[TEST]:\n{test_code[:1500]}\n"
@@ -207,17 +234,18 @@ class ISHASpecialistSuite:
 
         model, tok = self._load("laya")
         text = f"[ISSUE]: {issue_text[:1200]}\n[DIFF]:\n{candidate_diff[:2000]}"
-        inputs = tok(text, truncation=True, max_length=512, return_tensors="np")
+        inputs = self._encode_issue_head_diff_tail(tok, text, max_len=512, issue_budget=160)
         logits = self._run(model, inputs).reshape(-1)
         p = 1.0 / (1.0 + np.exp(-logits))
         fix_q, match_q, safe_q, danger_q, drift_q = [float(x) for x in p[:5]]
 
         raw_comp = 0.50 * fix_q + 0.25 * match_q + 0.25 * safe_q
-        calibrated = (
-            float(self._platt.predict_proba([[raw_comp]])[0, 1])
-            if self._platt is not None
-            else raw_comp
-        )
+        if self._platt is not None:
+            n_in = getattr(self._platt, "n_features_in_", 1)
+            feat = [float(x) for x in logits[:5]] if n_in == 5 else [raw_comp]
+            calibrated = float(self._platt.predict_proba([feat])[0, 1])
+        else:
+            calibrated = raw_comp
 
         veto = 0.0 if (danger_q > 0.50 or drift_q > 0.70) else 1.0
         return {

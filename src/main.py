@@ -71,7 +71,7 @@ def print_status_diagnostics() -> None:
     print(border)
     print(_chain_line("Planner", PLANNER_CHAIN))
     print(_chain_line("Coder", CODER_CHAIN))
-    print("|  Judgment: LAYA calibrated gate (ECE 0.0010)  |")
+    print("|  Judgment: LAYA calibrated gate (ECE 0.0214)  |")
     print("|  Sandbox : Ephemeral Git worktree isolation   |")
     print(border)
 
@@ -158,6 +158,8 @@ def main() -> int:
         action="store_true",
         help="Create a git branch, commit the patch, push to origin, and open a GitHub PR",
     )
+    parser.add_argument("--pr-url", type=str, default=None, help="Target PR URL for failure context or commenting")
+    parser.add_argument("--post-pr-comment", action="store_true", help="Post ISHA draft PR analysis to --pr-url")
     parser.add_argument(
         "--thread-id", type=str, default="1", help="LangGraph checkpoint thread id"
     )
@@ -294,6 +296,12 @@ def main() -> int:
     run_dir = save_run_history(result, pr_doc)
     _print_section("SENIOR-DEV DRAFT PR", pr_doc, limit=3000)
     print(f"\n  💾 Run history saved to: {run_dir}")
+
+    if getattr(args, "post_pr_comment", False) and getattr(args, "pr_url", None):
+        from src.tools.ci_pr_bridge import post_pr_comment
+
+        c_ok, c_msg = post_pr_comment(args.pr_url, pr_doc)
+        print(f"  [PR comment] {'posted' if c_ok else 'failed'}: {c_msg}")
 
     # Explicit completion report: patch, changed files, tests run, results, unresolved
     from src.review.completion_report import format_completion_report

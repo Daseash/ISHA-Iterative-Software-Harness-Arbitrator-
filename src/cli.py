@@ -463,6 +463,33 @@ def cmd_fix(args: argparse.Namespace) -> int:
     repo = args.repo or args.repo_pos
     issue = args.issue
 
+    if getattr(args, "pr_url", None) and not issue:
+        from src.tools.ci_pr_bridge import fetch_pr_failure_context
+
+        print(f"[fix] fetching PR failure context from {args.pr_url} ...")
+        try:
+            pr_ctx = fetch_pr_failure_context(args.pr_url)
+            issue = pr_ctx.issue_text
+            if not repo:
+                repo = pr_ctx.repo_url
+                print(f"[fix] auto-detected repo: {repo}")
+        except Exception as exc:
+            print(f"[fix] warning: could not fetch PR failure context ({exc})")
+
+    if getattr(args, "ci_log", None):
+        from src.tools.ci_pr_bridge import parse_ci_log
+
+        log_path = Path(args.ci_log)
+        if not log_path.is_file():
+            print(f"[fix] CI log file not found: {args.ci_log}")
+            return 4
+        raw_ci = log_path.read_text(encoding="utf-8", errors="replace")
+        parsed_ci = parse_ci_log(raw_ci, repo_path=repo or "")
+        if issue:
+            issue = f"{issue}\n\n{parsed_ci.issue_text}"
+        else:
+            issue = parsed_ci.issue_text
+
     if args.issue_url and not issue:
         print(f"[fix] fetching issue from {args.issue_url} ...")
         issue = fetch_github_issue(args.issue_url)
@@ -500,6 +527,10 @@ def cmd_fix(args: argparse.Namespace) -> int:
         forwarded += ["--improve"]
     if getattr(args, "max_rounds", None) is not None:
         forwarded += ["--max-rounds", str(args.max_rounds)]
+    if getattr(args, "pr_url", None):
+        forwarded += ["--pr-url", args.pr_url]
+    if getattr(args, "post_pr_comment", False):
+        forwarded += ["--post-pr-comment"]
     forwarded += ["--thread-id", args.thread_id]
     argv = sys.argv
     try:
@@ -518,6 +549,9 @@ def _parser() -> argparse.ArgumentParser:
     fix.add_argument("--repo", default=None)
     fix.add_argument("--issue", default=None)
     fix.add_argument("--issue-url", default=None, help="GitHub issue URL to fetch issue text from")
+    fix.add_argument("--pr-url", default=None, help="Failing GitHub PR URL to fetch diff/CI logs from")
+    fix.add_argument("--ci-log", default=None, help="Path to a failing CI log or stack trace file")
+    fix.add_argument("--post-pr-comment", action="store_true", help="Post ISHA analysis/patch comment onto --pr-url")
     fix.add_argument("--apply", action="store_true")
     fix.add_argument("--pr", action="store_true", help="Create a git branch, commit, push, and open a GitHub PR")
     fix.add_argument("--multi", action="store_true")

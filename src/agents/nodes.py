@@ -792,7 +792,7 @@ def sandbox_node(state: AgentState) -> AgentState:
         from src.tools import docker_sandbox
         if os.getenv("ISHA_BENCH_TEST_FEEDBACK", "0") == "1" or docker_sandbox.enabled():
             test_file = None
-            if state.regression_test and not state.regression_test.startswith("#"):
+            if state.regression_test and not state.regression_test.startswith("#") and state.repro_valid is not False:
                 try:
                     (target / "test_regression_isha.py").write_text(
                         _strip_fences(state.regression_test), encoding="utf-8"
@@ -821,7 +821,7 @@ def sandbox_node(state: AgentState) -> AgentState:
 
     # 3. Write and run regression test
     test_file = None
-    if state.regression_test and not state.regression_test.startswith("#"):
+    if state.regression_test and not state.regression_test.startswith("#") and state.repro_valid is not False:
         try:
             (target / "test_regression_isha.py").write_text(
                 _strip_fences(state.regression_test), encoding="utf-8"

@@ -51,15 +51,17 @@ def format_draft_pr(
     title = issue_lines[0] if issue_lines else "Bug Fix"
     summary = " ".join(issue_lines[:4])[:400]
 
-    # Check for empty / no confident fix
-    is_confident_fix = bool(patch.strip()) and (confidence >= threshold or (repro.get("after_ok") and regressions == 0))
-    low_confidence = bool(patch.strip()) and (confidence < threshold)
+    # Check for empty / unapplied / no confident fix
+    apply_failed = "patch could not be applied" in (state.test_output or "").lower()
+    has_real_diff = bool(patch.strip()) and (bool(files) or added > 0 or removed > 0) and not apply_failed
+    is_confident_fix = has_real_diff and (confidence >= threshold or (repro.get("after_ok") and regressions == 0))
+    low_confidence = has_real_diff and (confidence < threshold)
 
     doc = []
     doc.append(f"# Draft PR: {title[:80]}")
     doc.append("")
 
-    if not patch.strip() or state.escalation:
+    if not has_real_diff or state.escalation:
         doc.append("> [!WARNING]")
         doc.append("> **No confident fix produced.**")
         doc.append(f"> ISHA escalated this ticket to human engineering review. Reason: {state.escalation or 'All candidate patches failed verification or static gates.'}")

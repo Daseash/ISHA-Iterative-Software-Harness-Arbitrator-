@@ -220,7 +220,7 @@ def verify_instance(
         "after_exit": None,
     }
 
-    if not repro_test or repro_test.startswith("#"):
+    if not repro_test or repro_test.startswith("#") or repro_test.lstrip().startswith(("from calculator ", "import calculator")):
         result["reason"] = "no repro test generated"
         return result
     if not meta["image"]:

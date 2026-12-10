@@ -303,22 +303,32 @@ def _apply_manual(root: Path, diff: str) -> tuple[bool, str]:
             is_new_file = (record["old"] or "") in ("/dev/null", "dev/null", "a/dev/null") or record["old"] is None
             if not is_new_file and record["old"] and (root / record["old"].lstrip("/\\")).exists():
                 target = root / record["old"].lstrip("/\\")
-            elif is_new_file:
-                # P0-07: new-file diff — create it from added lines.
-                try:
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    content = "".join(
-                        ln[1:] + "\n" for hunk in record["hunks"] for ln in hunk[1:] if ln.startswith("+") and not ln.startswith("+++")
-                    )
-                    target.write_text(content, encoding="utf-8")
-                    applied.append(rel)
+            elif not is_new_file:
+                # Strip nested-repo prefixes (e.g. tests/dummy_repo/calculator.py -> calculator.py in sandbox)
+                parts = [p for p in rel.replace("\\", "/").split("/") if p]
+                matched = next(
+                    (root / "/".join(parts[idx:]) for idx in range(1, len(parts)) if (root / "/".join(parts[idx:])).is_file()),
+                    None,
+                )
+                if matched is not None:
+                    target = matched
+            if not target.exists():
+                if is_new_file:
+                    # P0-07: new-file diff — create it from added lines.
+                    try:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        content = "".join(
+                            ln[1:] + "\n" for hunk in record["hunks"] for ln in hunk[1:] if ln.startswith("+") and not ln.startswith("+++")
+                        )
+                        target.write_text(content, encoding="utf-8")
+                        applied.append(rel)
+                        continue
+                    except Exception as exc:
+                        errors.append(f"Cannot create {rel}: {exc}")
+                        continue
+                else:
+                    errors.append(f"Missing file: {rel}")
                     continue
-                except Exception as exc:
-                    errors.append(f"Cannot create {rel}: {exc}")
-                    continue
-            else:
-                errors.append(f"Missing file: {rel}")
-                continue
 
         raw_bytes = target.read_bytes()
         is_crlf = b"\r\n" in raw_bytes

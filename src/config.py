@@ -335,6 +335,9 @@ def _provider_fatal(exc: Exception) -> bool:
     name = type(exc).__name__
     if name in _AUTH_FATAL_TYPES:
         return True
+    msg = str(exc).lower()
+    if any(h in msg for h in ("missing cred", "no api key", "api key not found", "invalid api key")):
+        return True
     return _quota_fatal(exc)
 
 

@@ -168,6 +168,12 @@ def parse_issue(issue_text: str) -> IssueSeeds:
         em = _EXC_RE.match(line.strip())
         if em and em.group(1) not in seeds.exceptions:
             seeds.exceptions.append(em.group(1))
+    for match in re.finditer(
+        r"\b([A-Z][A-Za-z0-9_]*(?:Error|Exception|Warning|Fault|NotFound|Interrupt))\b",
+        text,
+    ):
+        if match.group(1) not in seeds.exceptions:
+            seeds.exceptions.append(match.group(1))
 
     # ``NameError: name 'foo' is not defined`` style references.
     for match in re.finditer(
@@ -360,7 +366,9 @@ def _seed_score(path: str, seeds: IssueSeeds) -> float:
         if norm.endswith(tf) or tf.endswith(norm) or tf.split("/")[-1] == tail:
             return 1.0
     for p in seeds.paths:
-        if norm.endswith(p) or p.endswith(norm) or p.split("/")[-1] == tail:
+        if norm.endswith(p) or p.endswith(norm):
+            return 0.7
+        if tail != "__init__.py" and p.split("/")[-1] == tail:
             return 0.7
     stem = tail[:-3] if tail.endswith(".py") else tail
     # P0-06: word-boundary match only (was substring: 1-char stem matched everything).
@@ -570,8 +578,12 @@ def _llm_localize(
         return {}
 
     # Cap the listing so we don't blow the context window.
-    # For large repos (>200 files), include only file paths, not content.
-    file_list_str = "\n".join(all_files[:500])
+    # Prioritize source implementation files before tests/docs so large repos
+    # (e.g. sympy, scikit-learn) never get pushed past 500 by a_* test files.
+    source_files = [f for f in all_files if _detect_file_kind(f) == "source"]
+    other_files = [f for f in all_files if _detect_file_kind(f) != "source"]
+    prioritized_files = source_files + other_files
+    file_list_str = "\n".join(prioritized_files[:500])
 
     # Snip the issue to head+tail for large reports (same strategy as reranker)
     _head, _tail = issue_text[:1500], issue_text[-600:]
