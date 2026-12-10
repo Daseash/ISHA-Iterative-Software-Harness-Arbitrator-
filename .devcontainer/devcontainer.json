@@ -8,7 +8,8 @@
       "version": "latest",
       "moby": false
     },
-    "ghcr.io/devcontainers/features/github-cli:1": {}
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/sshd:1": {}
   },
   "postCreateCommand": "pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir swebench datasets",
   "remoteEnv": {
