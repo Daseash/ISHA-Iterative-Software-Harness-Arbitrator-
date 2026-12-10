@@ -431,6 +431,11 @@ def compile_gate(repo_path: str, patch: str, baseline_repo: str | None = None) -
         result.errors.append("empty patch")
         return result
 
+    if not files and added == 0 and removed == 0:
+        result.ok = False
+        result.errors.append("no diff hunks or changed files")
+        return result
+
     root = Path(repo_path)
 
     # Gate 0 — pure reformat. Runs before any subprocess work.

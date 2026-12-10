@@ -1,0 +1,17 @@
+{
+  "name": "ISHA Agent & SWE-bench Harness",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bullseye",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir swebench datasets",
+  "remoteEnv": {
+    "ISHA_MODEL_TIMEOUT": "45",
+    "ISHA_API_MIN_GAP_S": "0.5",
+    "ISHA_PACE_BASE_S": "2.0"
+  }
+}

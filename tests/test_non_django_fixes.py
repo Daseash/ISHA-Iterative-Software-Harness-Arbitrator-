@@ -198,3 +198,30 @@ def test_canonical_patch_regenerates_after_git_apply_3way(tmp_path):
     assert gp.returncode == 0, gp.stderr
 
 
+def test_compile_gate_rejects_diff_without_changed_files(tmp_path):
+    from src.bench.gates import compile_gate
+
+    res = compile_gate(str(tmp_path), "just some prose, not a unified diff\n")
+    assert res.ok is False
+    assert any("no diff" in e.lower() or "changed files" in e.lower() for e in res.errors)
+
+
+def test_api_metrics_and_adaptive_pace_delay():
+    import src.config as cfg
+    from src.bench.runner import _compute_pace_delay
+
+    cfg.reset_api_metrics()
+    cfg._record_api_event("groq", "ok", 1.2)
+    cfg._record_api_event("gemini", "rate_limit", 0.4)
+    snap = cfg.get_api_metrics()
+    assert snap["requests"] == 2
+    assert snap["ok"] == 1
+    assert snap["rate_limits"] == 1
+    assert snap["avg_latency_s"] > 0.0
+
+    # Healthy instance -> minimal base pause; rate-limited / offline instance -> adaptive cooldown
+    assert _compute_pace_delay({"offline_calls": 0}, {"rate_limits": 0, "timeouts": 0}, base_s=0.0) == 0.0
+    assert _compute_pace_delay({"offline_calls": 1}, {"rate_limits": 2, "timeouts": 0}, base_s=2.0) >= 8.0
+
+
+

@@ -626,12 +626,18 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
             active_gemini_key = None
             _gkey = None
             _mkey = None
+            gap_s = float(os.getenv("ISHA_API_MIN_GAP_S", "0") or 0)
+            if gap_s > 0:
+                time.sleep(min(gap_s, 5.0))
+            req_started = time.monotonic()
             try:
+                req_timeout = int(os.getenv("ISHA_MODEL_TIMEOUT", "45"))
                 kwargs = dict(
                     model=model,
                     messages=[{"role": "user", "content": prompt}],
                     num_retries=0,
-                    timeout=int(os.getenv("ISHA_MODEL_TIMEOUT", "120")),
+                    timeout=req_timeout,
+                    request_timeout=req_timeout,
                 )
                 if temperature is not None:
                     kwargs["temperature"] = temperature
@@ -664,11 +670,19 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                 ):
                     raise ValueError("empty or error response")
                 _log_model(role, model, position)
+                _record_api_event(provider, "ok", time.monotonic() - req_started)
                 _set_cached_llm(model, prompt, temperature, content)
                 return content
             except Exception as e:
+                lat_s = time.monotonic() - req_started
                 err_name = type(e).__name__
                 short_err = str(e)[:80].replace("\n", " ")
+                if _is_rate_limit(e):
+                    _record_api_event(provider, "rate_limit", lat_s)
+                elif "timeout" in err_name.lower() or "timeout" in short_err.lower():
+                    _record_api_event(provider, "timeout", lat_s)
+                else:
+                    _record_api_event(provider, "error", lat_s)
                 errors.append(f"{_short_name(model)}: {err_name}")
                 print(
                     f"[model] {role}: {_short_name(model)} ({position}) "
@@ -840,6 +854,72 @@ def reset_provider_state() -> None:
     _dead_providers.clear()
     _dead_models.clear()
     reset_key_pools()
+
+
+_API_METRICS_LOCK = threading.Lock()
+_API_METRICS: dict[str, object] = {
+    "requests": 0,
+    "ok": 0,
+    "rate_limits": 0,
+    "timeouts": 0,
+    "errors": 0,
+    "total_latency_s": 0.0,
+    "max_latency_s": 0.0,
+    "by_provider": {},
+}
+
+
+def _record_api_event(provider: str, kind: str, latency_s: float = 0.0) -> None:
+    """Thread-safe API request/latency/rate-limit monitor."""
+    lat = max(0.0, float(latency_s or 0.0))
+    bucket = {
+        "ok": "ok",
+        "rate_limit": "rate_limits",
+        "timeout": "timeouts",
+    }.get(kind, "errors")
+    with _API_METRICS_LOCK:
+        _API_METRICS["requests"] = int(_API_METRICS["requests"]) + 1
+        _API_METRICS[bucket] = int(_API_METRICS[bucket]) + 1
+        _API_METRICS["total_latency_s"] = float(_API_METRICS["total_latency_s"]) + lat
+        if lat > float(_API_METRICS["max_latency_s"]):
+            _API_METRICS["max_latency_s"] = lat
+        by_p = _API_METRICS["by_provider"]
+        assert isinstance(by_p, dict)
+        rec = by_p.setdefault(provider or "unknown", {"requests": 0, "ok": 0, "rate_limits": 0, "timeouts": 0, "errors": 0})
+        rec["requests"] += 1
+        rec[bucket] += 1
+
+
+def get_api_metrics() -> dict:
+    """Return a clean snapshot of API calls, rate limits, timeouts, and avg latency."""
+    with _API_METRICS_LOCK:
+        reqs = int(_API_METRICS["requests"])
+        total_lat = float(_API_METRICS["total_latency_s"])
+        return {
+            "requests": reqs,
+            "ok": int(_API_METRICS["ok"]),
+            "rate_limits": int(_API_METRICS["rate_limits"]),
+            "timeouts": int(_API_METRICS["timeouts"]),
+            "errors": int(_API_METRICS["errors"]),
+            "avg_latency_s": round(total_lat / reqs, 3) if reqs > 0 else 0.0,
+            "max_latency_s": round(float(_API_METRICS["max_latency_s"]), 3),
+            "by_provider": {k: dict(v) for k, v in dict(_API_METRICS["by_provider"]).items()},
+        }
+
+
+def reset_api_metrics() -> None:
+    """Reset the API telemetry counters."""
+    with _API_METRICS_LOCK:
+        _API_METRICS.update({
+            "requests": 0,
+            "ok": 0,
+            "rate_limits": 0,
+            "timeouts": 0,
+            "errors": 0,
+            "total_latency_s": 0.0,
+            "max_latency_s": 0.0,
+            "by_provider": {},
+        })
 
 
 def provider_dead() -> list:

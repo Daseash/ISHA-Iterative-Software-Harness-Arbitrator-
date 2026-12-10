@@ -765,12 +765,26 @@ def run_bench(
     n_workers = max(1, workers if workers is not None else DEFAULT_WORKERS)
     print_lock = threading.Lock()
 
-    def _solve_one(item: tuple[int, dict, Path]) -> None:
+    def _solve_one(item: tuple[int, dict, Path]) -> dict:
+        from src.config import get_api_metrics
+
+        before_api = get_api_metrics()
         idx, record, path = item
         with print_lock:
             print(f"  [{idx}/{total}] {record['instance_id']} — solving ...", flush=True)
         meta = run_instance(record, path, timeout=timeout, max_retries=max_retries,
                             thread_id=f"{run_id}-{idx}")
+        after_api = get_api_metrics()
+        delta_api = {
+            "requests": after_api["requests"] - before_api["requests"],
+            "ok": after_api["ok"] - before_api["ok"],
+            "rate_limits": after_api["rate_limits"] - before_api["rate_limits"],
+            "timeouts": after_api["timeouts"] - before_api["timeouts"],
+            "errors": after_api["errors"] - before_api["errors"],
+            "avg_latency_s": after_api["avg_latency_s"],
+        }
+        meta["api_metrics"] = delta_api
+        save_checkpoint(path, meta)
         try:
             _record_flywheel(meta, record)
         except Exception as flywheel_exc:  # noqa: BLE001
@@ -782,15 +796,23 @@ def run_bench(
                 f"      [{idx}/{total}] {record['instance_id']}"
                 f" -> {'patch' if patch.strip() else 'NO PATCH'}"
                 f"{' (' + meta['failure_category'] + ')' if meta.get('failure_category') else ''}"
-                f" in {meta.get('elapsed_s', 0)}s",
+                f" in {meta.get('elapsed_s', 0)}s"
+                f" | [api-monitor] reqs={delta_api['requests']} 429={delta_api['rate_limits']}"
+                f" to={delta_api['timeouts']} avg_lat={delta_api['avg_latency_s']}s",
                 flush=True,
             )
+        return meta
 
     if not pending:
         print(f"[bench] all {total} instances already checkpointed — nothing to do")
     elif n_workers <= 1:
-        for item in pending:
-            _solve_one(item)
+        for i, item in enumerate(pending):
+            meta = _solve_one(item)
+            if i + 1 < len(pending):
+                pause_s = _compute_pace_delay(meta, meta.get("api_metrics") or {})
+                if pause_s > 0:
+                    print(f"      [api-monitor] adaptive cooldown {pause_s:.1f}s before next instance", flush=True)
+                    time.sleep(pause_s)
     else:
         print(f"[bench] solving {len(pending)} remaining instances with "
               f"{n_workers} parallel workers")
@@ -800,6 +822,22 @@ def run_bench(
 
     write_predictions(run_dir, records)
     return run_dir
+
+
+def _compute_pace_delay(
+    meta: dict,
+    api_snap: dict,
+    base_s: float | None = None,
+    max_s: float = 25.0,
+) -> float:
+    """Compute adaptive inter-instance cooldown from offline fallbacks, 429s, and timeouts."""
+    delay = float(os.getenv("ISHA_PACE_BASE_S", "0") if base_s is None else base_s)
+    if int(meta.get("offline_calls", 0) or 0) > 0:
+        delay += 8.0
+    delay += 3.0 * min(int(api_snap.get("rate_limits", 0) or 0), 4)
+    if int(api_snap.get("timeouts", 0) or 0) > 0:
+        delay += 4.0
+    return min(delay, max_s)
 
 
 def write_predictions(run_dir: Path, records: list[dict] | None = None) -> Path:
