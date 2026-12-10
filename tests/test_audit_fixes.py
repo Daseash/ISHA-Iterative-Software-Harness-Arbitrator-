@@ -386,6 +386,7 @@ def test_config_404_marks_model_dead_and_skips_subsequent_calls(monkeypatch, tmp
     cfg.clear_dead_models()
     cfg.reset_provider_state()
     cfg.reset_call_events()
+    monkeypatch.setattr(cfg, "ISHA_MODE", "hybrid")
     monkeypatch.setattr(cfg, "OFFLINE_MODE", False)
     monkeypatch.setattr(cfg, "LLM_CACHE_DIR", tmp_path / "cache")
 
