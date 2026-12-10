@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from src.agents.nodes import _extract_diff, build_coder_prompt
 from src.agents.state import AgentState
 from src.bench.gates import changed_files, compile_gate, diff_stats
@@ -133,6 +133,7 @@ class Candidate:
     combined_score: float = 0.0
     rank_reason: str = ""
     elapsed_s: float = 0.0
+    model_log: list = field(default_factory=list)
 
     @property
     def valid(self) -> bool:
@@ -168,6 +169,7 @@ class Candidate:
             "rank_reason": self.rank_reason,
             "elapsed_s": round(self.elapsed_s, 2),
             "valid": self.valid,
+            "model_log": self.model_log,
         }
 
 
@@ -251,7 +253,7 @@ def _build_candidate(
     seed_model: str = "",
     log=None,
 ) -> Candidate:
-    from src.config import call_coder, get_model_log
+    from src.config import call_coder, get_model_log, is_cancelled
 
     started = time.time()
     cand = Candidate(index=index, strategy=name, temperature=temperature)
@@ -275,6 +277,8 @@ def _build_candidate(
     feedback = ""
     patch = ""
     for round_idx in range(MAX_REPAIR_ROUNDS + 1):
+        if is_cancelled():
+            break
         cand.rounds = round_idx
         if round_idx == 0 and use_seed and seed_patch:
                 patch = seed_patch
@@ -403,6 +407,35 @@ def _build_candidate(
     return cand
 
 
+def _build_candidate_worker(
+    *args,
+    parent_sink=None,
+    cancel_event: threading.Event | None = None,
+) -> Candidate:
+    """Thread-pool wrapper: propagate TLS sink/cancel and capture worker model_log."""
+    from src.config import (
+        clear_model_log,
+        get_model_log,
+        reset_call_events,
+        set_call_event_sink,
+        set_cancel_event,
+    )
+
+    reset_call_events()
+    clear_model_log()
+    if parent_sink is not None:
+        set_call_event_sink(parent_sink)
+    if cancel_event is not None:
+        set_cancel_event(cancel_event)
+    try:
+        cand = _build_candidate(*args)
+        if not cand.model_log:
+            cand.model_log = get_model_log()
+        return cand
+    finally:
+        set_cancel_event(None)
+
+
 def generate_candidates(
     state: AgentState,
     n: int = 3,
@@ -464,31 +497,41 @@ def generate_candidates(
                 break
     if parallel and len(jobs) > 1:
         import sys
+        from src.config import extend_model_log, get_call_event_sink, get_cancel_event
         from src.gateway.model_router import MAX_IN_FLIGHT_CANDIDATES
 
+        parent_sink = get_call_event_sink()
+        parent_cancel = get_cancel_event()
+        worker_cancel = parent_cancel or threading.Event()
         max_workers = max(1, min(len(jobs), MAX_IN_FLIGHT_CANDIDATES))
-        with ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="isha-cand") as pool:
-            futures = []
-            # P0-08: no sleep-serialization (was sleep(3.0)); submit all at once.
-            for index, (name, temperature, notes, use_seed) in enumerate(jobs, start=1):
-                futures.append(
-                    pool.submit(
-                        _build_candidate,
-                        index, name, temperature, notes, use_seed,
-                        seed_patch, state, instance_id, preferred_models, seed_model, log,
-                    )
+        cand_budget = float(os.getenv("ISHA_CANDIDATE_TIMEOUT", "900"))
+        pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="isha-cand")
+        candidates = []
+        try:
+            futures = [
+                pool.submit(
+                    _build_candidate_worker,
+                    index, name, temperature, notes, use_seed,
+                    seed_patch, state, instance_id, preferred_models, seed_model, log,
+                    parent_sink=parent_sink, cancel_event=worker_cancel,
                 )
-
-            # P0-08: single shared deadline (was N*220s sequential +30s fallback).
-            cand_budget = float(os.getenv("ISHA_CANDIDATE_TIMEOUT", "900"))
-            deadline = time.time() + cand_budget
-            candidates = []
-            for f in futures:
-                remaining = max(1.0, deadline - time.time())
-                try:
-                    candidates.append(f.result(timeout=remaining))
-                except Exception as exc:
-                    print(f"[tournament] candidate future timed out or failed ({exc}); harvesting survivors", file=sys.stderr)
+                for index, (name, temperature, notes, use_seed) in enumerate(jobs, start=1)
+            ]
+            try:
+                for f in as_completed(futures, timeout=cand_budget):
+                    try:
+                        cand = f.result()
+                        candidates.append(cand)
+                        if getattr(cand, "model_log", None):
+                            extend_model_log(cand.model_log)
+                    except Exception as exc:
+                        print(f"[tournament] candidate future failed ({exc}); harvesting survivors", file=sys.stderr)
+            except TimeoutError as exc:
+                worker_cancel.set()
+                print(f"[tournament] candidate future timed out ({exc}); harvesting survivors", file=sys.stderr)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+        candidates.sort(key=lambda c: c.index)
     else:
         candidates = [
             _build_candidate(

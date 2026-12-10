@@ -7,6 +7,7 @@ planner's token budget.
 """
 
 import re
+import threading
 from pathlib import Path
 
 SKIP_DIRS = {
@@ -31,14 +32,56 @@ _PY_DEF = re.compile(r"^(?P<indent>\s*)(?P<kind>class|def)\s+(?P<name>\w+)")
 _MD_HEADING = re.compile(r"^(#{1,6})\s+(?P<title>.+)$")
 
 
+_PARSER_CACHE_LOCK = threading.Lock()
+_PARSER_CACHE: dict[str, tuple[tuple[int, int, int], list]] = {}
+_PARSER_CACHE_MAX = 4
+
+
+def clear_parser_cache() -> None:
+    """Clear the cached RepoParser chunk lists."""
+    with _PARSER_CACHE_LOCK:
+        _PARSER_CACHE.clear()
+
+
+def _repo_fingerprint(root: Path) -> tuple[int, int, int]:
+    """Fast stat-only fingerprint of parseable files in *root*."""
+    count = 0
+    total_size = 0
+    max_mtime = 0
+    for path in root.rglob("*"):
+        if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
+            continue
+        if path.suffix.lower() not in {".py", ".md", ".rst", ".txt"}:
+            continue
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        count += 1
+        total_size += st.st_size
+        if st.st_mtime_ns > max_mtime:
+            max_mtime = st.st_mtime_ns
+    return (count, total_size, max_mtime)
+
+
 class RepoParser:
     """Parse a repository into chunks for RAG indexing."""
 
     def parse(self, repo_path: str) -> list:
-        """Walk the repo and return a list of chunk dicts."""
+        """Walk the repo and return a list of chunk dicts (fingerprint-cached)."""
         root = Path(repo_path)
         if not root.exists():
             return []
+
+        try:
+            cache_key = str(root.resolve())
+        except OSError:
+            cache_key = str(root)
+        fp = _repo_fingerprint(root)
+        with _PARSER_CACHE_LOCK:
+            cached = _PARSER_CACHE.get(cache_key)
+            if cached and cached[0] == fp:
+                return list(cached[1])
 
         chunks: list = []
         for path in sorted(root.rglob("*")):
@@ -51,6 +94,11 @@ class RepoParser:
                 chunks.extend(self._parse_python(path, root))
             elif suffix in {".md", ".rst", ".txt"}:
                 chunks.extend(self._parse_markdown(path, root))
+
+        with _PARSER_CACHE_LOCK:
+            if len(_PARSER_CACHE) >= _PARSER_CACHE_MAX:
+                _PARSER_CACHE.pop(next(iter(_PARSER_CACHE)))
+            _PARSER_CACHE[cache_key] = (fp, list(chunks))
 
         return chunks
 

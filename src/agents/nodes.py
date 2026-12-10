@@ -184,6 +184,15 @@ def confidence_gate_node(state: AgentState) -> AgentState:
 def regression_test_node(state: AgentState) -> AgentState:
     """Write failing tests that reproduce the bug, plus edge cases (red -> green)."""
     state = coerce_state(state)
+    if (
+        _bench_mode()
+        and os.getenv("ISHA_VERIFY", "1") == "0"
+        and os.getenv("ISHA_BENCH_TEST_FEEDBACK", "0") != "1"
+    ):
+        state.regression_test = ""
+        state.repro_ok = None
+        state.baseline_repro_failed = None
+        return state
     prompt = f"""Given this bug report and fix plan, write a pytest test module that
 REPRODUCES the bug. The first test must FAIL right now (red) and PASS after
 the fix is applied (green).
@@ -230,6 +239,18 @@ def baseline_red_gate_node(state: AgentState) -> AgentState:
         state.repro_ok = None
         state.baseline_repro_failed = None
         return state
+
+    if (
+        _bench_mode()
+        and os.getenv("ISHA_BENCH_TEST_FEEDBACK", "0") != "1"
+        and os.getenv("ISHA_LOCAL_BASELINE_GATE", "0") != "1"
+    ):
+        from src.tools import docker_sandbox
+
+        if not docker_sandbox.enabled():
+            state.repro_ok = None
+            state.baseline_repro_failed = None
+            return state
 
     sandbox = make_sandbox(state.repo_path)
     try:
@@ -610,22 +631,21 @@ def _verify_candidates(state: AgentState, candidates) -> None:
                           "reason": f"image unavailable: {meta['image']}"}
         return
 
-    try:
-        touched = vfy.touched_targets(record, valid[0].changed, state.repo_path)
-    except Exception:
-        touched = []
-
     max_verify = int(os.getenv("ISHA_VERIFY_MAX", "3"))
     try:
         from src.agents.candidates import _apply, _reset
         from src.bench.gates import changed_files, compile_gate, diff_stats
 
         for cand in valid[:max(1, max_verify)]:
+            try:
+                cand_touched = vfy.touched_targets(record, cand.changed, state.repo_path)
+            except Exception:
+                cand_touched = []
             cand.repro = vfy.verify_instance(
                 record,
                 state.regression_test,
                 cand.patch,
-                touched_targets=touched,
+                touched_targets=cand_touched,
             )
             cand.regression_count = cand.repro.get("regressions", 0)
 
@@ -671,11 +691,12 @@ def _verify_candidates(state: AgentState, candidates) -> None:
                     if not gate.ok:
                         break
 
+                    new_touched = vfy.touched_targets(record, changed_files(new_patch), state.repo_path)
                     new_repro = vfy.verify_instance(
                         record,
                         state.regression_test,
                         new_patch,
-                        touched_targets=touched,
+                        touched_targets=new_touched,
                     )
                     cand.patch = new_patch
                     cand.apply_ok = True
@@ -802,7 +823,17 @@ def sandbox_node(state: AgentState) -> AgentState:
                     pass
             if test_file:
                 dyn_output = run_tests(str(target), test_file=test_file)
-                if dyn_output and ("FAILED" in dyn_output or "Traceback" in dyn_output or "Error" in dyn_output):
+                dyn_lower = (dyn_output or "").lower()
+                has_env_err = (
+                    "error collecting" in dyn_lower
+                    or "modulenotfounderror" in dyn_lower
+                    or "importerror" in dyn_lower
+                )
+                has_real_fail = (
+                    re.search(r"\b[1-9]\d*\s+failed\b", dyn_output or "") is not None
+                    or ((dyn_output or "").startswith("FAILED") and not has_env_err)
+                )
+                if dyn_output and has_real_fail and not has_env_err:
                     state.context_notes = list(state.context_notes) + [
                         "dynamic regression test failed"
                     ]

@@ -130,7 +130,7 @@ def get_next_cerebras_key() -> str | None:
 
 def _check_and_reload_keys_from_env() -> None:
     """Dynamically re-read .env if changed on disk, adding any newly added keys."""
-    global _gemini_key_pool, _cerebras_key_pool, _env_last_mtime
+    global _gemini_key_pool, _cerebras_key_pool, _groq_key_pool, _openrouter_key_pool, _env_last_mtime
     env_file = ROOT / ".env"
     if not env_file.is_file():
         return
@@ -153,8 +153,21 @@ def _check_and_reload_keys_from_env() -> None:
                     f"[config] Reloaded {len(fresh_keys)} Gemini keys into active pool",
                     file=sys.stderr,
                 )
+            graw = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY") or ""
+            fresh_groq = [k.strip() for k in graw.split(",") if k.strip()]
+            with _groq_key_lock:
+                if fresh_groq and fresh_groq != _groq_key_pool:
+                    _groq_key_pool = fresh_groq
+                    _dead_groq_keys.clear()
+                    _dead_groq_keys_by_model.clear()
+            oraw = os.getenv("OPENROUTER_API_KEYS") or os.getenv("OPENROUTER_API_KEY") or ""
+            fresh_or = [k.strip() for k in oraw.split(",") if k.strip()]
+            with _openrouter_key_lock:
+                if fresh_or and fresh_or != _openrouter_key_pool:
+                    _openrouter_key_pool = fresh_or
             craw = os.getenv("CEREBRAS_API_KEYS") or os.getenv("CEREBRAS_API_KEY") or ""
-            _cerebras_key_pool = [k.strip() for k in craw.split(",") if k.strip()]
+            with _cerebras_key_lock:
+                _cerebras_key_pool = [k.strip() for k in craw.split(",") if k.strip()]
     except Exception:
         pass
 

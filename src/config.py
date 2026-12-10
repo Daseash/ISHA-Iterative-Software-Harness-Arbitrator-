@@ -133,8 +133,11 @@ REPRO_FALLBACKS = REPRO_CHAIN[1:]
 # Candidate 2: Gemini (deep context & call-site propagation)
 # Candidate 3: Our trained model (DPO specialist / container invariants)
 CANDIDATE_1_MODEL = os.getenv("ISHA_CANDIDATE_1_MODEL", "groq/openai/gpt-oss-120b")
-CANDIDATE_2_MODEL = os.getenv("ISHA_CANDIDATE_2_MODEL", "gemini/gemini-3.8-flash")
-CANDIDATE_3_MODEL = os.getenv("ISHA_CANDIDATE_3_MODEL", "openai/isha-coder-7b-dpo")
+CANDIDATE_2_MODEL = os.getenv("ISHA_CANDIDATE_2_MODEL", "gemini/gemini-3.6-flash")
+CANDIDATE_3_MODEL = os.getenv(
+    "ISHA_CANDIDATE_3_MODEL",
+    "groq/qwen/qwen3.8-27b" if ISHA_MODE == "cloud" else "openai/isha-coder-7b-dpo",
+)
 
 # Architecture defaults: 3 diverse tournament candidates by default
 DEFAULT_CANDIDATES = int(os.getenv("ISHA_CANDIDATES", "3"))
@@ -221,6 +224,12 @@ def get_model_log() -> list:
 def clear_model_log() -> None:
     """Reset this thread's model log for a new run."""
     _model_log().clear()
+
+
+def extend_model_log(entries: list) -> None:
+    """Merge model-usage entries from a worker thread into this thread's log."""
+    if entries:
+        _model_log().extend(entries)
 
 
 def _short_name(model: str) -> str:
@@ -381,16 +390,26 @@ def _backoff_wait(exc: Exception, attempt: int) -> int:
 # *later* call on the same provider sleeps out the remaining window instead
 # of burning an attempt (and a chain position) rediscovering the same 429.
 _RATE_COOLDOWN: dict = {}
+_RATE_COOLDOWN_LOCK = threading.Lock()
+_LAST_CALL_TS: dict[str, float] = {}
+_LAST_CALL_LOCK = threading.Lock()
 
 
-def _note_rate_limit(provider: str, wait: float) -> None:
+def _note_rate_limit(provider: str, wait: float, model: str = "") -> None:
     until = time.monotonic() + max(wait, 0.0)
-    if until > _RATE_COOLDOWN.get(provider, 0.0):
-        _RATE_COOLDOWN[provider] = until
+    key = (provider, model or "")
+    with _RATE_COOLDOWN_LOCK:
+        if until > _RATE_COOLDOWN.get(key, 0.0):
+            _RATE_COOLDOWN[key] = until
 
 
-def _cooldown_remaining(provider: str) -> float:
-    return max(0.0, _RATE_COOLDOWN.get(provider, 0.0) - time.monotonic())
+def _cooldown_remaining(provider: str, model: str = "") -> float:
+    now = time.monotonic()
+    with _RATE_COOLDOWN_LOCK:
+        until = _RATE_COOLDOWN.get((provider, model or ""), 0.0)
+        if not until and model:
+            until = _RATE_COOLDOWN.get((provider, ""), 0.0)
+    return max(0.0, until - now)
 
 
 # P0-15: single ROOT (defined at top :33); LLM cache reuses it.
@@ -486,11 +505,63 @@ def reset_call_events() -> None:
     _events_tls.deadline = None
     _events_tls.deadline_start = None
     _events_tls.ok_seen = False
+    _events_tls.cancel_event = None
 
 
 def set_call_event_sink(fn) -> None:
     """Attach a per-event sink (must be fast and never raise)."""
     _events_tls.sink = fn
+
+
+def get_call_event_sink():
+    """Return the current thread's per-event sink, if any."""
+    return getattr(_events_tls, "sink", None)
+
+
+def set_cancel_event(ev: threading.Event | None) -> None:
+    """Attach a cooperative cancellation event for this thread."""
+    _events_tls.cancel_event = ev
+
+
+def get_cancel_event() -> threading.Event | None:
+    """Return the current thread's cancellation event, if any."""
+    return getattr(_events_tls, "cancel_event", None)
+
+
+def is_cancelled() -> bool:
+    """True when the current attempt has been cancelled/timed out."""
+    ev = getattr(_events_tls, "cancel_event", None)
+    return bool(ev is not None and ev.is_set())
+
+
+def _sleep_interruptible(seconds: float) -> bool:
+    """Sleep up to *seconds*, waking early if cancelled. Returns True if cancelled."""
+    if seconds <= 0:
+        return is_cancelled()
+    ev = get_cancel_event()
+    if ev is not None:
+        return ev.wait(timeout=seconds)
+    time.sleep(seconds)
+    return False
+
+
+def _pace_provider(provider: str) -> bool:
+    """Enforce ISHA_API_MIN_GAP_S per provider with slight jitter. Returns True if cancelled."""
+    try:
+        gap_s = min(float(os.getenv("ISHA_API_MIN_GAP_S", "0") or 0), 5.0)
+    except ValueError:
+        gap_s = 0.0
+    if gap_s <= 0:
+        return is_cancelled()
+    import random
+    jitter = random.uniform(0.0, 0.25 * gap_s)
+    target_gap = gap_s + jitter
+    with _LAST_CALL_LOCK:
+        now = time.monotonic()
+        last = _LAST_CALL_TS.get(provider, 0.0)
+        wait_s = max(0.0, (last + target_gap) - now)
+        _LAST_CALL_TS[provider] = now + wait_s
+    return _sleep_interruptible(wait_s)
 
 
 def set_attempt_deadline(seconds: float | None) -> None:
@@ -550,6 +621,12 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
             file=sys.stderr,
         )
     for i, model in enumerate(chain):
+        if is_cancelled():
+            errors.append("attempt cancelled")
+            break
+        if ISHA_MODE == "cloud" and model == "openai/isha-coder-7b-dpo":
+            errors.append(f"{_short_name(model)}: skipped (cloud mode)")
+            continue
         if _attempt_deadline_hit():
             # The attempt has burned most of its wall budget without a single
             # model answering (backoff-dominated storm).  Stop paying for more
@@ -596,10 +673,15 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
             return cached
 
         attempts = 0
+        tried_keys: set[str] = set()
+        rate_sleeps = 0
         while True:
+            if is_cancelled():
+                errors.append("attempt cancelled")
+                break
             attempts += 1
             # Sleep out a known-limited window before paying for a 429.
-            cool = _cooldown_remaining(provider)
+            cool = _cooldown_remaining(provider, model)
             if cool > 0:
                 if _advance_on_rate_limit():
                     print(
@@ -615,7 +697,8 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                         f"'{provider}' in rate-limit cooldown {cool:.0f}s",
                         file=sys.stderr,
                     )
-                    time.sleep(cool)
+                    if _sleep_interruptible(cool):
+                        break
                 else:
                     print(
                         f"[model] {role}: {_short_name(model)} cooldown "
@@ -626,9 +709,9 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
             active_gemini_key = None
             _gkey = None
             _mkey = None
-            gap_s = float(os.getenv("ISHA_API_MIN_GAP_S", "0") or 0)
-            if gap_s > 0:
-                time.sleep(min(gap_s, 5.0))
+            if _pace_provider(provider):
+                errors.append("attempt cancelled")
+                break
             req_started = time.monotonic()
             try:
                 req_timeout = int(os.getenv("ISHA_MODEL_TIMEOUT", "45"))
@@ -644,11 +727,17 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                 if provider == "gemini":
                     active_gemini_key = get_next_gemini_key(model)
                     if active_gemini_key:
+                        if active_gemini_key in tried_keys:
+                            break
+                        tried_keys.add(active_gemini_key)
                         kwargs["api_key"] = active_gemini_key
                 elif provider == "groq":
                     # P1-08: rotate Groq pool per call (was env single-key).
-                    _gkey = get_next_groq_key()
+                    _gkey = get_next_groq_key(model)
                     if _gkey:
+                        if _gkey in tried_keys:
+                            break
+                        tried_keys.add(_gkey)
                         kwargs["api_key"] = _gkey
                 elif provider == "openrouter":
                     _okey = get_next_openrouter_key()
@@ -669,8 +758,11 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                     ("[PLANNER ERROR", "[CODER ERROR", "[REGRESSION")
                 ):
                     raise ValueError("empty or error response")
+                lat_s = time.monotonic() - req_started
                 _log_model(role, model, position)
-                _record_api_event(provider, "ok", time.monotonic() - req_started)
+                _events_tls.ok_seen = True
+                _call_event(role, _short_name(model), position, "ok", f"{lat_s:.2f}s")
+                _record_api_event(provider, "ok", lat_s)
                 _set_cached_llm(model, prompt, temperature, content)
                 return content
             except Exception as e:
@@ -679,10 +771,13 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                 short_err = str(e)[:80].replace("\n", " ")
                 if _is_rate_limit(e):
                     _record_api_event(provider, "rate_limit", lat_s)
+                    _call_event(role, _short_name(model), position, "rate_limit", short_err)
                 elif "timeout" in err_name.lower() or "timeout" in short_err.lower():
                     _record_api_event(provider, "timeout", lat_s)
+                    _call_event(role, _short_name(model), position, "timeout", short_err)
                 else:
                     _record_api_event(provider, "error", lat_s)
+                    _call_event(role, _short_name(model), position, "error", short_err)
                 errors.append(f"{_short_name(model)}: {err_name}")
                 print(
                     f"[model] {role}: {_short_name(model)} ({position}) "
@@ -714,7 +809,8 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                             file=sys.stderr,
                         )
                     break
-                if _model_fatal(e):
+                if _model_fatal(e) or "404" in short_err or "page not found" in short_err.lower():
+                    _dead_models.add(model)
                     break  # this model is unusable — next chain entry
 
                 # ── Priority 1: Key Rotation on Rate Limits & Transient Errors ──
@@ -757,22 +853,25 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                     )
                     break
                 if _is_rate_limit(e):
-                    # All keys in pool are exhausted for this provider, must sleep
-                    wait = min(wait, 60)
-                    _note_rate_limit(provider, wait)
-                    if _advance_on_rate_limit():
+                    # All keys in pool are exhausted for this model, note cooldown
+                    wait = min(wait, 25)
+                    _note_rate_limit(provider, wait, model=model)
+                    if _advance_on_rate_limit() or rate_sleeps >= 1:
                         print(
-                            f"[model] {role}: all keys for '{provider}' rate limited — "
+                            f"[model] {role}: all keys for '{provider}' ({_short_name(model)}) rate limited — "
                             f"advancing to next model in chain",
                             file=sys.stderr,
                         )
                         break
+                    rate_sleeps += 1
+                    tried_keys.clear()
                     print(
                         f"[model] {role}: all keys rate limited — backoff {wait:.0f}s "
                         f"(attempt {attempts}/{_MAX_ATTEMPTS})",
                         file=sys.stderr,
                     )
-                    time.sleep(wait)
+                    if _sleep_interruptible(wait):
+                        break
                     continue
                 if wait > 60:
                     print(
@@ -786,7 +885,8 @@ def _call_chain(chain: list, role: str, prompt: str, temperature: float | None =
                     f"waiting {wait}s before retry {attempts + 1}/{_MAX_ATTEMPTS}",
                     file=sys.stderr,
                 )
-                time.sleep(wait)
+                if _sleep_interruptible(wait):
+                    break
 
     # All chain models failed or were unavailable — offline brain is the net.
     note = f"chain exhausted ({len(chain)} models): {'; '.join(errors)}"
@@ -808,12 +908,13 @@ def call_repro(prompt: str, temperature: float | None = None) -> str:
 
 
 STRATEGY_FALLBACK_MODELS: dict[str, list[str]] = {
-    "gemini/gemini-3.8-flash": ["gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash", "groq/openai/gpt-oss-120b"],
-    "gemini/gemini-3.6-flash": ["gemini/gemini-3.8-flash", "gemini/gemini-3.5-flash", "groq/openai/gpt-oss-120b"],
-    "gemini/gemini-3.5-flash": ["gemini/gemini-3.8-flash", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b"],
-    "groq/openai/gpt-oss-120b": ["groq/qwen/qwen3.8-27b", "gemini/gemini-3.8-flash"],
-    "groq/qwen/qwen3.8-27b": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.8-flash"],
-    "openai/isha-coder-7b-dpo": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.8-flash"],
+    "gemini/gemini-3.6-flash": ["gemini/gemini-3.5-flash", "gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b"],
+    "gemini/gemini-3.5-flash": ["gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b"],
+    "gemini/gemini-3.5-flash-lite": ["gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b"],
+    "gemini/gemini-3.8-flash": ["gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash-lite", "gemini/gemini-3.5-flash", "groq/openai/gpt-oss-120b"],
+    "groq/openai/gpt-oss-120b": ["groq/qwen/qwen3.8-27b", "gemini/gemini-3.5-flash-lite", "gemini/gemini-3.6-flash"],
+    "groq/qwen/qwen3.8-27b": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash-lite", "gemini/gemini-3.6-flash"],
+    "openai/isha-coder-7b-dpo": ["groq/qwen/qwen3.8-27b", "groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash-lite"],
 }
 
 
@@ -845,15 +946,16 @@ def offline_calls(since: int = 0) -> list:
 
 
 def reset_provider_state() -> None:
-    """Forget session-scoped provider failures.
-
-    Benchmark instances are independent: a provider marked unavailable for
-    one instance should get a fresh chance on the next one, otherwise a single
-    transient quota error would poison the rest of the run.
-    """
+    """Forget transient per-instance provider/key failures (keeps daily _dead_models)."""
     _dead_providers.clear()
-    _dead_models.clear()
+    with _RATE_COOLDOWN_LOCK:
+        _RATE_COOLDOWN.clear()
     reset_key_pools()
+
+
+def clear_dead_models() -> None:
+    """Clear session-scoped dead model registry (primarily for test isolation)."""
+    _dead_models.clear()
 
 
 _API_METRICS_LOCK = threading.Lock()

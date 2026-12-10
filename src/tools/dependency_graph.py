@@ -11,12 +11,56 @@ from __future__ import annotations
 
 import ast
 import math
+import threading
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.ingestion.parser import SKIP_DIRS
+
+_DG_CACHE_LOCK = threading.Lock()
+_DG_CACHE: dict[str, tuple[tuple[int, int, int], dict]] = {}
+_DG_CACHE_MAX = 4
+
+
+def clear_dep_graph_cache() -> None:
+    """Clear the cached AST dependency graphs."""
+    with _DG_CACHE_LOCK:
+        _DG_CACHE.clear()
+
+
+def _py_fingerprint(root: Path) -> tuple[int, int, int]:
+    """Fast stat-only fingerprint of Python files in *root* to detect edits."""
+    count = 0
+    total_size = 0
+    max_mtime = 0
+    for path in root.rglob("*.py"):
+        if any(part in SKIP_DIRS for part in path.parts):
+            continue
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        count += 1
+        total_size += st.st_size
+        if st.st_mtime_ns > max_mtime:
+            max_mtime = st.st_mtime_ns
+    return (count, total_size, max_mtime)
+
+
+def _is_test_file(rel: str) -> bool:
+    """True for actual test paths (without misclassifying src/_pytest/*)."""
+    norm = rel.replace("\\", "/").lower()
+    parts = norm.split("/")
+    name = parts[-1]
+    return (
+        "tests" in parts
+        or "test" in parts
+        or "testing" in parts[:-1]
+        or name.startswith("test_")
+        or name.endswith("_test.py")
+    )
 
 
 def resolve_repo_path(repo_path: str) -> Path:
@@ -179,7 +223,26 @@ class DependencyGraph:
             self.build()
 
     def build(self) -> None:
-        """Scan repository files and build import and call graphs."""
+        """Scan repository files and build import and call graphs (fingerprint-cached)."""
+        try:
+            cache_key = str(self.repo_path.resolve())
+        except OSError:
+            cache_key = str(self.repo_path)
+        fp = _py_fingerprint(self.repo_path)
+        with _DG_CACHE_LOCK:
+            cached = _DG_CACHE.get(cache_key)
+            if cached and cached[0] == fp:
+                snap = cached[1]
+                self.definitions = snap["definitions"]
+                self.symbols_by_name = snap["symbols_by_name"]
+                self.symbols_by_qname = snap["symbols_by_qname"]
+                self.import_graph = snap["import_graph"]
+                self.reverse_import_graph = snap["reverse_import_graph"]
+                self.call_graph = snap["call_graph"]
+                self.reverse_call_graph = snap["reverse_call_graph"]
+                self.files = snap["files"]
+                return
+
         for path in sorted(self.repo_path.rglob("*.py")):
             if any(part in SKIP_DIRS for part in path.parts):
                 continue
@@ -216,6 +279,23 @@ class DependencyGraph:
                 self.call_graph[caller].update(callees)
                 for callee in callees:
                     self.reverse_call_graph[callee].add(caller)
+
+        with _DG_CACHE_LOCK:
+            if len(_DG_CACHE) >= _DG_CACHE_MAX:
+                _DG_CACHE.pop(next(iter(_DG_CACHE)))
+            _DG_CACHE[cache_key] = (
+                fp,
+                {
+                    "definitions": self.definitions,
+                    "symbols_by_name": self.symbols_by_name,
+                    "symbols_by_qname": self.symbols_by_qname,
+                    "import_graph": self.import_graph,
+                    "reverse_import_graph": self.reverse_import_graph,
+                    "call_graph": self.call_graph,
+                    "reverse_call_graph": self.reverse_call_graph,
+                    "files": self.files,
+                },
+            )
 
     def _resolve_import_to_file(self, import_str: str) -> Optional[str]:
         """Convert an import path like `src.config` or `calculator` to a repo file."""
@@ -259,9 +339,10 @@ class DependencyGraph:
         impacted_test_files: Set[str] = set()
 
         for ep in entry_points:
-            # Check if entry point is a file
+            ep_norm = str(ep).replace("\\", "/").lstrip("./")
+            # Check if entry point is a file (exact, suffix, or stem match)
             for f in self.files:
-                if ep in f:
+                if f == ep_norm or f.endswith("/" + ep_norm) or Path(f).stem == ep_norm:
                     affected_files.add(f)
 
             # Check if entry point matches any symbols
@@ -305,7 +386,7 @@ class DependencyGraph:
 
         # Identify test files among affected or dependent files
         for f in affected_files | dependent_modules:
-            if "test" in f.lower():
+            if _is_test_file(f):
                 impacted_test_files.add(f)
 
         # Subsystem 7: Scale-invariant exponential saturation formula:

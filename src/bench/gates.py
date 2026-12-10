@@ -25,7 +25,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-_DIFF_FILE_RE = re.compile(r"^\+\+\+ b/(.+)$", re.M)
+_DIFF_FILE_RE = re.compile(r"^\+\+\+ (?:b/)?([^\t\r\n]+)", re.M)
 _PY_EXT = ".py"
 
 
@@ -59,9 +59,10 @@ def changed_files(patch: str) -> list[str]:
         if path != "/dev/null" and path not in files:
             files.append(path)
     if not files:
-        for match in re.finditer(r"^--- a/(.+)$", (patch or ""), re.M):
-            if match.group(1).strip() not in files:
-                files.append(match.group(1).strip())
+        for match in re.finditer(r"^--- (?:a/)?([^\t\r\n]+)", (patch or ""), re.M):
+            path = match.group(1).strip()
+            if path != "/dev/null" and path not in files:
+                files.append(path)
     return files
 
 
@@ -431,7 +432,7 @@ def compile_gate(repo_path: str, patch: str, baseline_repo: str | None = None) -
         result.errors.append("empty patch")
         return result
 
-    if not files and added == 0 and removed == 0:
+    if not files or "@@" not in (patch or ""):
         result.ok = False
         result.errors.append("no diff hunks or changed files")
         return result

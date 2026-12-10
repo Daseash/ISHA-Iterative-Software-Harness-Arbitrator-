@@ -300,6 +300,9 @@ def _find_symbol_span(repo_path: str, rel: str, names: list[str]) -> tuple[str, 
     return "", 0, 0
 
 
+_BM25_TOK_RE = re.compile(r"[a-z0-9_]+")
+
+
 def _bm25_scores(query_tokens: set[str], chunks: list[dict]) -> dict[str, float]:
     """Rank files by BM25 over their concatenated chunks."""
     import math
@@ -307,8 +310,9 @@ def _bm25_scores(query_tokens: set[str], chunks: list[dict]) -> dict[str, float]
 
     docs: dict[str, list[str]] = {}
     for chunk in chunks:
+        text = f"{chunk.get('name', '')} {chunk.get('content', '')}".lower()
         docs.setdefault(chunk.get("file_path", ""), []).extend(
-            str(chunk.get("content", "")).split()
+            _BM25_TOK_RE.findall(text)
         )
     if not docs:
         return {}
@@ -402,7 +406,13 @@ def _detect_file_kind(path: str) -> str:
     name = parts[-1]
     if any(seg in _DOC_DIRS for seg in parts[:-1]) or name.endswith(_NON_CODE_EXT):
         return "doc"
-    if "tests" in parts or "test" in parts or name.startswith("test_") or name.endswith("_test.py"):
+    if (
+        "tests" in parts
+        or "test" in parts
+        or "testing" in parts[:-1]
+        or name.startswith("test_")
+        or name.endswith("_test.py")
+    ):
         return "test"
     return "source"
 
@@ -446,6 +456,9 @@ def compute_hybrid_score(signals: dict, file_kind: str, phase: str = "localize")
     return raw_score * priors.get(file_kind, 1.00)
 
 
+_METHOD_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)", re.M)
+
+
 def _def_scores(chunks: list[dict], seeds: IssueSeeds) -> dict[str, float]:
     """Where a symbol named in the issue is actually *defined*.
 
@@ -453,7 +466,7 @@ def _def_scores(chunks: list[dict], seeds: IssueSeeds) -> dict[str, float]:
     file declares it; that file is almost always the file to edit.
     """
     wanted = {
-        s.lower() for s in
+        s.split(".")[-1].lower() for s in
         seeds.symbols + seeds.traceback_funcs + seeds.exceptions
         + seeds.identifiers[:12]
         if len(s) > 2
@@ -462,14 +475,20 @@ def _def_scores(chunks: list[dict], seeds: IssueSeeds) -> dict[str, float]:
         return {}
     out: dict[str, float] = {}
     for chunk in chunks:
-        if chunk.get("chunk_type") not in ("class", "function", "method",
-                                           "staticmethod"):
-            continue
-        name = str(chunk.get("name") or "").split(".")[-1].lower()
-        if not name or name not in wanted:
+        ctype = chunk.get("chunk_type")
+        if ctype not in ("class", "function", "method", "staticmethod"):
             continue
         path = _norm(chunk.get("file_path", ""))
-        out[path] = max(out.get(path, 0.0), 1.0)
+        name = str(chunk.get("name") or "").split("#", 1)[0].split(".")[-1].lower()
+        if name and name in wanted:
+            out[path] = max(out.get(path, 0.0), 1.0)
+            continue
+        # RepoParser groups class methods inside 'class' chunks; scan inner defs too.
+        if ctype == "class":
+            for m in _METHOD_DEF_RE.finditer(str(chunk.get("content", ""))):
+                if m.group(1).lower() in wanted:
+                    out[path] = max(out.get(path, 0.0), 1.0)
+                    break
     if out:
         top = max(out.values()) or 1.0
         out = {k: v / top for k, v in out.items()}
@@ -492,7 +511,7 @@ def _caller_scores(repo_path: str, seeds: IssueSeeds) -> dict[str, float]:
     Best-effort: {} when the graph cannot build (unknown repo layout).
     """
     wanted = {
-        s.lower() for s in seeds.symbols + seeds.traceback_funcs
+        s.split(".")[-1].lower() for s in seeds.symbols + seeds.traceback_funcs
         if len(s) > 2
     }
     if not wanted or not repo_path:
@@ -504,6 +523,9 @@ def _caller_scores(repo_path: str, seeds: IssueSeeds) -> dict[str, float]:
         if not root.exists():
             return {}
         dg = DependencyGraph(str(root))
+        rev_ci: dict[str, set[str]] = {}
+        for callee, callers in dg.reverse_call_graph.items():
+            rev_ci.setdefault(callee.lower(), set()).update(callers)
         file_hits: dict[str, float] = {}
 
         def _extract_file(qname: str) -> str | None:
@@ -514,7 +536,7 @@ def _caller_scores(repo_path: str, seeds: IssueSeeds) -> dict[str, float]:
 
         for sym in wanted:
             # Hop 1: direct callers (full weight)
-            hop1_callers = dg.reverse_call_graph.get(sym, set())
+            hop1_callers = rev_ci.get(sym, set())
             for caller in hop1_callers:
                 f = _extract_file(caller)
                 if f:
@@ -522,10 +544,10 @@ def _caller_scores(repo_path: str, seeds: IssueSeeds) -> dict[str, float]:
 
             # Hop 2: callers-of-callers (decayed weight 0.4)
             for caller in hop1_callers:
-                caller_sym = str(caller).split("::")[-1] if "::" in str(caller) else ""
+                caller_sym = str(caller).split("::")[-1].split(".")[-1].lower() if "::" in str(caller) else ""
                 if not caller_sym or len(caller_sym) <= 2:
                     continue
-                for grandcaller in dg.reverse_call_graph.get(caller_sym, set()):
+                for grandcaller in rev_ci.get(caller_sym, set()):
                     gf = _extract_file(grandcaller)
                     if gf:
                         file_hits[gf] = file_hits.get(gf, 0.0) + 0.4
@@ -578,9 +600,24 @@ def _llm_localize(
         return {}
 
     # Cap the listing so we don't blow the context window.
-    # Prioritize source implementation files before tests/docs so large repos
-    # (e.g. sympy, scikit-learn) never get pushed past 500 by a_* test files.
+    # Prioritize source implementation files before tests/docs, and when a repo
+    # exceeds 500 source files (e.g. sympy, sklearn), sort by issue-token path
+    # overlap first so alphabetical tails like sympy/solvers/* are never dropped.
     source_files = [f for f in all_files if _detect_file_kind(f) == "source"]
+    if len(source_files) > 500:
+        issue_toks = {t for t in re.findall(r"[a-z0-9_]{3,}", issue_text.lower()) if t not in _STOPWORDS}
+        seeds = parse_issue(issue_text)
+        seed_paths = {_norm(p).lower() for p in seeds.paths}
+
+        def _path_rank(fpath: str) -> tuple[int, str]:
+            fl = fpath.lower()
+            if fl in seed_paths:
+                return (-100, fpath)
+            parts = set(re.findall(r"[a-z0-9_]{3,}", fl))
+            hits = len(parts & issue_toks)
+            return (-hits, fpath)
+
+        source_files = sorted(source_files, key=_path_rank)
     other_files = [f for f in all_files if _detect_file_kind(f) != "source"]
     prioritized_files = source_files + other_files
     file_list_str = "\n".join(prioritized_files[:500])
@@ -670,7 +707,7 @@ def localize(
         root_path = Path(repo_path)
         for cand_file in root_path.glob("**/*.py"):
             parts = [p.lower() for p in cand_file.parts]
-            if any(ign in parts for ign in ("test", "tests", "docs", "doc", "venv", ".venv", "__pycache__")):
+            if any(ign in parts for ign in ("test", "tests", "testing", "docs", "doc", "venv", ".venv", "__pycache__")):
                 continue
             try:
                 txt = cand_file.read_text(encoding="utf-8", errors="ignore")

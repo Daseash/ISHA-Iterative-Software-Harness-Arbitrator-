@@ -182,7 +182,7 @@ def find_test_files(
                 continue
             name = path.name.lower()
             parts = [p.lower() for p in rel.split("/")]
-            if name.startswith("test_") or name.endswith("_test.py") or "tests" in parts[:-1]:
+            if name.startswith("test_") or name.endswith("_test.py") or "tests" in parts[:-1] or "testing" in parts[:-1]:
                 all_tests.append(rel)
         _TEST_FILES_CACHE[cache_key] = all_tests
 

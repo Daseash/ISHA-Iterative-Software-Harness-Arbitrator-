@@ -92,7 +92,7 @@ def test_command(record: dict, targets: list[str]) -> str:
         )
     return (
         "python -m pytest " + " ".join(targets)
-        + " -q --tb=short -p no:cacheprovider"
+        + ' -q --tb=short -p no:cacheprovider -o addopts=""'
     )
 
 
@@ -326,7 +326,7 @@ def touched_targets(record: dict, changed_files: list[str], repo_root: str) -> l
         # P1-05: real test-file match (was `"test" in name` — matched contest.py).
         name = Path(rel).name.lower()
         parts = [p.lower() for p in Path(rel).parts]
-        if name.startswith("test_") or name.endswith("_test.py") or "tests" in parts:
+        if name.startswith("test_") or name.endswith("_test.py") or "tests" in parts or "testing" in parts:
             out.append(rel)
             continue
         try:

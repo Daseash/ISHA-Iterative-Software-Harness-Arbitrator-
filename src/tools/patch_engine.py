@@ -227,12 +227,19 @@ def _normalize(diff_text: str) -> str:
     """Strip markdown fences and keep only the diff body."""
     text = diff_text.strip()
     if "```" in text:
-        blocks = re.findall(r"```(?:diff|patch)?\n(.*?)```", text, flags=re.S)
+        blocks = re.findall(r"```(?:diff|patch|[a-zA-Z0-9_+-]+)?\n(.*?)```", text, flags=re.S)
         if blocks:
-            best_block = max(blocks, key=lambda b: len(b))
+            diff_blocks = [
+                b for b in blocks
+                if any(m in b for m in ("diff --git", "--- ", "+++ ", "@@"))
+            ]
+            pool = diff_blocks or blocks
+            best_block = max(pool, key=lambda b: len(b))
             text = str(best_block).strip()
-    if "diff --git" in text:
-        text = text[text.index("diff --git"):]
+    markers = ("diff --git ", "--- a/", "--- ")
+    starts = [text.find(m) for m in markers if text.find(m) != -1]
+    if starts:
+        text = text[min(starts):]
     return text.rstrip() + "\n"
 
 
@@ -585,37 +592,41 @@ def _apply_body(lines: list, body: list, start: int, newline: str = "\n") -> boo
     ops = _body_ops(body)
     if not ops:
         return False
-    pos = start if 0 <= start < len(lines) else 0
+    work = list(lines)
+    pos = start if 0 <= start < len(work) else 0
     anchored = False
     changed = 0
     for kind, old, new in ops:
         if kind == "keep":
-            idx = _locate_near(lines, old, pos)
+            idx = _locate_near(work, old, pos)
             if idx is not None:
                 pos = idx + len(old)
                 anchored = True
             continue
         if kind == "replace":
-            idx = _locate_near(lines, old, pos, span=200) if anchored else None
+            idx = _locate_near(work, old, pos, span=200) if anchored else None
             if idx is None:
-                idx = _locate(lines, old, pos)
+                idx = _locate(work, old, pos)
             if idx is None:
-                idx = _locate_fuzzy(lines, old, pos)
+                idx = _locate_fuzzy(work, old, pos)
             if idx is None:
-                idx = _locate_similar(lines, old, pos)
+                idx = _locate_similar(work, old, pos)
             if idx is None:
-                continue
-            aligned_new = _align_indentation(lines[idx : idx + len(old)], old, new)
-            lines[idx : idx + len(old)] = [f"{line}{newline}" for line in aligned_new]
+                return False
+            aligned_new = _align_indentation(work[idx : idx + len(old)], old, new)
+            work[idx : idx + len(old)] = [f"{line}{newline}" for line in aligned_new]
             pos = idx + len(aligned_new)
             anchored = True
             changed += 1
             continue
-        if 0 < pos <= len(lines):
-            lines[pos:pos] = [f"{line}{newline}" for line in new]
+        if 0 <= pos <= len(work):
+            work[pos:pos] = [f"{line}{newline}" for line in new]
             pos += len(new)
             changed += 1
-    return changed > 0
+    if changed > 0:
+        lines[:] = work
+        return True
+    return False
 
 
 def _locate_near(lines: list, content: list, center: int, span: int = 120) -> int | None:

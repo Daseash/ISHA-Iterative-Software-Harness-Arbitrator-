@@ -227,26 +227,36 @@ def canonical_patch(repo_path: str, raw_patch: str, instance_id: str = "") -> tu
         if not ok or partial:
             record_apply_failure(instance_id, 0, 0, raw_patch, message)
             return "", info
-        gate = compile_gate(sandbox, raw_patch, baseline_repo=repo_path)
+
+        candidate_patch = raw_patch.rstrip("\r\n") + "\n"
+        regenerated = ""
+        if info["git_ready"]:
+            regenerated = _git_diff(sandbox)
+            if not regenerated.strip():
+                info["applied"] = False
+                info["regenerated"] = False
+                info["message"] = "no effective changes after apply"
+                return "", info
+            candidate_patch = regenerated
+
+        gate = compile_gate(sandbox, candidate_patch, baseline_repo=repo_path)
         info["gates"] = gate.as_dict()
         if not gate.ok:
             info["message"] = "static gate failed: " + "; ".join(gate.errors)
             return "", info
-        if info["git_ready"]:
-            regenerated = _git_diff(sandbox)
-            if regenerated.strip():
-                val_ok, val_msg = validate_patch(repo_path, regenerated)
-                info["validate_check_ok"] = val_ok
-                info["validate_check_msg"] = val_msg
-                if not val_ok:
-                    # P0-09: corrupt regen must submit empty, not corrupt diff.
-                    record_apply_failure(instance_id, 0, 0, regenerated, f"git apply --check failed: {val_msg}")
-                    info["regenerated"] = False
-                    return "", info
-                info["regenerated"] = True
-                return regenerated, info
+        if info["git_ready"] and regenerated.strip():
+            val_ok, val_msg = validate_patch(repo_path, regenerated)
+            info["validate_check_ok"] = val_ok
+            info["validate_check_msg"] = val_msg
+            if not val_ok:
+                # P0-09: corrupt regen must submit empty, not corrupt diff.
+                record_apply_failure(instance_id, 0, 0, regenerated, f"git apply --check failed: {val_msg}")
+                info["regenerated"] = False
+                return "", info
+            info["regenerated"] = True
+            return regenerated, info
         info["regenerated"] = False
-        return raw_patch, info
+        return candidate_patch, info
     finally:
         cleanup_sandbox(sandbox)
 
@@ -317,11 +327,19 @@ def reset_checkout(repo_path: str) -> None:
 
 # ── One instance ───────────────────────────────────────────────────────────
 def _invoke_graph(record: dict, thread_id: str, notes: list[str] | None = None,
-                 sink=None) -> dict:
+                 sink=None, timeout: float | None = None,
+                 cancel_event: threading.Event | None = None) -> dict:
     from src.agents.context import build_repo_context
     from src.agents.graph import compiled_graph
     from src.agents.state import AgentState
-    from src.config import clear_model_log, get_model_log, reset_call_events, set_call_event_sink
+    from src.config import (
+        clear_model_log,
+        get_model_log,
+        reset_call_events,
+        set_attempt_deadline,
+        set_call_event_sink,
+        set_cancel_event,
+    )
 
     # AR-3: thread-local sinks do NOT propagate into pool worker threads, and
     # pools reuse threads — so a stale sink from a previous attempt would
@@ -330,27 +348,35 @@ def _invoke_graph(record: dict, thread_id: str, notes: list[str] | None = None,
     reset_call_events()
     if sink is not None:
         set_call_event_sink(sink)
+    if timeout:
+        set_attempt_deadline(timeout)
+    if cancel_event is not None:
+        set_cancel_event(cancel_event)
 
-    repo_path = str(instance_checkout(record))
-    clear_model_log()
-    started = time.time()
-    state = AgentState(
-        issue_text=record["problem_statement"],
-        instance_id=record["instance_id"],
-        repo_path=repo_path,
-        repo_context=build_repo_context(record["problem_statement"], repo_path),
-        context_notes=list(notes or []),
-    )
-    out = compiled_graph.invoke(
-        state,
-        config={"configurable": {"thread_id": thread_id, "approval_mode": "auto"}},
-    )
-    result = AgentState(**out) if isinstance(out, dict) else out
-    return {
-        "state": result,
-        "model_log": get_model_log(),
-        "elapsed": round(time.time() - started, 2),
-    }
+    try:
+        repo_path = str(instance_checkout(record))
+        clear_model_log()
+        started = time.time()
+        state = AgentState(
+            issue_text=record["problem_statement"],
+            instance_id=record["instance_id"],
+            repo_path=repo_path,
+            repo_context=build_repo_context(record["problem_statement"], repo_path),
+            context_notes=list(notes or []),
+        )
+        out = compiled_graph.invoke(
+            state,
+            config={"configurable": {"thread_id": thread_id, "approval_mode": "auto"}},
+        )
+        result = AgentState(**out) if isinstance(out, dict) else out
+        return {
+            "state": result,
+            "model_log": get_model_log(),
+            "elapsed": round(time.time() - started, 2),
+        }
+    finally:
+        set_cancel_event(None)
+        set_attempt_deadline(None)
 
 
 def instance_checkout(record: dict) -> Path:
@@ -499,12 +525,20 @@ def run_instance(
         reset_checkout(str(instance_checkout(record)))
 
         _append(log_path, {"event": "attempt", "n": attempt, "ts": time.time()})
+        cancel_event = threading.Event()
         pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="isha-bench")
-        future = pool.submit(_invoke_graph, record, f"{thread_id}-{attempt}", notes, _sink)
+        future = pool.submit(
+            _invoke_graph, record, f"{thread_id}-{attempt}", notes, _sink,
+            timeout=timeout, cancel_event=cancel_event,
+        )
         try:
             outcome = future.result(timeout=timeout)
         except FutureTimeout:
+            from concurrent.futures import wait as _wait_futures
+
+            cancel_event.set()
             pool.shutdown(wait=False, cancel_futures=True)
+            _wait_futures([future], timeout=2.0)
             if attempt <= TIMEOUT_RETRIES:
                 # Most free-tier timeouts are backoff-dominated: the attempt
                 # died inside rate-limit waits, not inside model work.  One
@@ -533,6 +567,7 @@ def run_instance(
             _append(log_path, {"event": "timeout", "attempt": attempt, "ts": time.time()})
             return meta
         except Exception as exc:  # noqa: BLE001 — recorded, never crashes the run
+            cancel_event.set()
             pool.shutdown(wait=False, cancel_futures=True)
             if attempt > max_retries:
                 meta.update({
@@ -585,6 +620,11 @@ def run_instance(
             pass
 
         offline = [e for e in outcome["model_log"] if e.get("position") == "offline"]
+        for c_row in meta.get("candidates") or []:
+            if isinstance(c_row, dict):
+                for e in c_row.get("model_log") or []:
+                    if e.get("position") == "offline" and e not in offline:
+                        offline.append(e)
         meta["offline_calls"] = len(offline)
 
         if not patch:
@@ -673,6 +713,41 @@ def _categorize_unsolved(meta: dict, info: dict) -> str:
 
 
 # ── Driver ─────────────────────────────────────────────────────────────────
+def _load_slice_records(ds, limit: int, slice_mode: str, slice_file: str | Path | None = None) -> list[dict]:
+    """Load records from an explicit slice JSON file or named dataset slice mode."""
+    target = slice_file
+    if not target and slice_mode and (str(slice_mode).endswith(".json") or Path(slice_mode).is_file()):
+        target = slice_mode
+    if target:
+        p = Path(target)
+        if not p.is_file():
+            raise FileNotFoundError(f"Slice file not found: {target}")
+        wanted = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(wanted, list):
+            raise ValueError(f"Slice file {target} must contain a JSON array of instance_ids")
+        by_id = {r["instance_id"]: r for r in ds.load_records()}
+        recs = [by_id[i] for i in wanted if i in by_id]
+        return recs[:limit] if limit and limit > 0 else recs
+    return ds.load_slice(limit, slice_mode)
+
+
+def _should_skip_checkpoint(done: dict | None, retry_failed: bool) -> bool:
+    """True when an existing checkpoint represents a completed, usable run."""
+    if not done or done.get("status") != "done":
+        return False
+    if not retry_failed:
+        return True
+    if done.get("failure_category") == "prefiltered":
+        return True
+    if int(done.get("offline_calls", 0) or 0) > 0:
+        return False
+    if not (done.get("model_patch") or "").strip():
+        return False
+    if done.get("failure_category") in {"timeout", "api_failure"}:
+        return False
+    return True
+
+
 def run_bench(
     limit: int = 30,
     run_id: str = "",
@@ -685,6 +760,8 @@ def run_bench(
     pre_filter: bool = True,
     workers: int | None = None,
     notes_file: str | Path | None = None,
+    retry_failed: bool = False,
+    slice_file: str | Path | None = None,
 ) -> Path:
     """Run (or resume) the benchmark slice. Returns the run directory.
 
@@ -703,7 +780,7 @@ def run_bench(
         by_id = {r["instance_id"]: r for r in ds.load_records()}
         records = [by_id[i] for i in limit_instances if i in by_id]
     else:
-        records = ds.load_slice(limit, slice_mode)
+        records = _load_slice_records(ds, limit, slice_mode, slice_file=slice_file)
 
     if notes_file:
         nf = Path(notes_file)
@@ -749,7 +826,7 @@ def run_bench(
     for idx, record in enumerate(records, start=1):
         path = instance_dir(run_dir, record["instance_id"])
         done = load_checkpoint(path)
-        if done and done.get("status") == "done":
+        if _should_skip_checkpoint(done, retry_failed=retry_failed):
             print(f"  [{idx}/{total}] {record['instance_id']} — skipped (checkpoint)")
             continue
         if record["instance_id"] in failed_checkouts:
@@ -882,7 +959,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="ISHA resumable SWE-bench runner")
     parser.add_argument("--limit", type=int, default=30)
     parser.add_argument("--run-id", type=str, default="")
-    parser.add_argument("--slice", choices=["head", "stratified", "ids", "dev", "final", "train"], default="head")
+    parser.add_argument("--slice", default="head",
+                        help="slice mode (head|stratified|ids|dev|final|train) or path to slice JSON")
+    parser.add_argument("--slice-file", type=str, default=None,
+                        help="path to JSON file listing instance_ids for this run")
     parser.add_argument("--timeout", type=int, default=DEFAULT_INSTANCE_TIMEOUT)
     parser.add_argument("--max-retries", type=int, default=DEFAULT_MAX_RETRIES)
     parser.add_argument("--instances", nargs="*", default=None)
@@ -892,6 +972,8 @@ def main() -> int:
                         help="skip repro verification inside the harness image")
     parser.add_argument("--no-prefilter", action="store_true",
                         help="run records the pre-filter would drop")
+    parser.add_argument("--retry-failed", action="store_true",
+                        help="re-run previously failed, timed-out, or offline-fallback instances")
     parser.add_argument("--workers", type=int, default=None,
                         help="solve N instances in parallel (default 1: safe on "
                              "shared provider TPM windows)")
@@ -911,6 +993,8 @@ def main() -> int:
         pre_filter=not args.no_prefilter,
         workers=args.workers,
         notes_file=args.notes_file,
+        retry_failed=args.retry_failed,
+        slice_file=args.slice_file,
     )
     print(f"[bench] wrote {run_dir / 'predictions.json'}")
     return 0
