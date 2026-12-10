@@ -76,16 +76,29 @@ def arbitration_node(results: list) -> dict:
         # All failed — return the one with fewest retries.
         return min(attempts, key=lambda r: r.get("retry_count", 99))
 
+    def _diff_lines(patch_str: str) -> int:
+        lines = (patch_str or "").splitlines()
+        return sum(1 for ln in lines if (ln.startswith("+") or ln.startswith("-")) and not ln.startswith("+++") and not ln.startswith("---"))
+
+    def _has_real_diff(patch_str: str) -> bool:
+        p = (patch_str or "").strip()
+        return bool(p) and not p.startswith("[") and _diff_lines(p) > 0
+
+    real_passing = [r for r in passing if _has_real_diff(r.get("patch", ""))]
+    if real_passing:
+        passing = real_passing
+    elif any("patch" in r for r in passing):
+        # All "passing" entries had empty/[CODER ERROR] patches; prefer any real failed diff over an error banner.
+        real_any = [r for r in attempts if _has_real_diff(r.get("patch", ""))]
+        if real_any:
+            passing = real_any
+
     try:
         judge = get_judge()
     except Exception:
         # P0-13: LAYA unavailable — rank by critic_score deterministically (was passing[0]).
         best = max(passing, key=lambda r: (float(r.get("critic_score") or 0.0), -int(r.get("retry_count") or 0)))
         return dict(best)
-
-    def _diff_lines(patch_str: str) -> int:
-        lines = (patch_str or "").splitlines()
-        return sum(1 for ln in lines if (ln.startswith("+") or ln.startswith("-")) and not ln.startswith("+++") and not ln.startswith("---"))
 
     scored = []
     for r in passing:

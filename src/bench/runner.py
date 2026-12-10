@@ -254,19 +254,20 @@ def canonical_patch(repo_path: str, raw_patch: str, instance_id: str = "") -> tu
 def _git_diff(repo_path: str) -> str:
     import subprocess
 
-    try:
-        proc = subprocess.run(
-            ["git", "diff", "--no-color"],
-            cwd=repo_path,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=120,
-        )
-        return proc.stdout or ""
-    except Exception:
-        return ""
+    # Include staged changes left by `git apply --3way` (compare against HEAD first).
+    for args in (["git", "diff", "HEAD", "--no-color"], ["git", "diff", "--no-color"]):
+        try:
+            proc = subprocess.run(
+                args,
+                cwd=repo_path,
+                capture_output=True,
+                timeout=120,
+            )
+            if proc.returncode == 0:
+                return (proc.stdout or b"").decode("utf-8", errors="replace")
+        except Exception:
+            pass
+    return ""
 
 
 def _ensure_git(root) -> bool:

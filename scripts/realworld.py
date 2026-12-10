@@ -109,7 +109,7 @@ def _apply_patch(repo: str, patch: str, case_name: str = "realworld") -> tuple[b
             rel = ""
 
     p = Path(repo) / ".isha_realworld.patch"
-    p.write_text(regenerated, encoding="utf-8", newline="\n")
+    p.write_bytes(regenerated.encode("utf-8"))
     if toplevel and rel:
         rc, out = _git(toplevel, "apply", f"--directory={rel}", str(p))
         if rc != 0:

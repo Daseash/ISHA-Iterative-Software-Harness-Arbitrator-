@@ -65,10 +65,10 @@ export const StatsSection: React.FC = () => {
       icon: Cpu,
     },
     {
-      value: "205/205",
+      value: "228/228",
       delta: "100% PASSING",
       label: "OFFLINE PYTEST & SAFETY GATES",
-      detail: "AST alignment, memory vetoes, retry budgets, & server security",
+      detail: "AST alignment, CI/PR hooks, RedGate/LAYA ONNX, & server security",
       icon: Zap,
     },
   ];
@@ -192,10 +192,10 @@ export const StatsSection: React.FC = () => {
     {
       id: "node-5",
       number: "05",
-      title: "Repro Test Gen",
-      badge: "DeepSeek-R1 Distill Llama 70B (RED)",
-      desc: "Synthesizes an isolated reproduction test that MUST fail on existing unfixed code before any repair begins. If the test cannot fail, it is rejected.",
-      metric: "Guaranteed Red-State Baseline",
+      title: "Repro Test & RedGate",
+      badge: "DeepSeek-R1 + RedGate INT8 ONNX",
+      desc: "Synthesizes an isolated reproduction test that MUST fail on existing unfixed code before repair begins, verified by RedGate v8 (left-truncated [STDERR]).",
+      metric: "RedGate Holdout: 100% Acc / Recall",
       icon: Flame,
     },
     {
@@ -229,9 +229,9 @@ export const StatsSection: React.FC = () => {
       id: "node-9",
       number: "09",
       title: "LAYA Arbitrator",
-      badge: "Platt Calibrated Logistic (P_solve ≥ 0.65)",
-      desc: "Evaluates candidate diff churn, test status, and AST safety to compute P_solve. Auto-approves patches exceeding calibrated probability threshold.",
-      metric: "ECE = 0.0214 | Brier = 0.0395",
+      badge: "Platt Calibrated (T=0.55) + v8 ONNX",
+      desc: "Evaluates candidate diff churn, test status, and AST safety with 5-head head+tail ONNX scoring and calibrated confidence gates.",
+      metric: "ECE = 0.0214 | Brier = 0.0328",
       icon: Sparkles,
     },
   ];

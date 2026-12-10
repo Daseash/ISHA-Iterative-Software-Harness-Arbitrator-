@@ -126,7 +126,7 @@ export const defaultItems: Skiper35Item[] = [
       title: "LAYA Calibrated Decision Engine",
       metric: "ECE = 0.0214 • τ=0.55",
       summary:
-        "Temperature-scaled probabilistic decision arbitrator fitted on N=546 real outcome labels (N_val=180) in data/laya_combiner.json. Achieves 93.3% balanced accuracy and 100% validation precision (21.7% coverage) at the τ=0.04 auto-approval threshold.",
+        "Temperature-scaled probabilistic decision arbitrator fitted on N=546 real outcome labels (N_val=180) in data/laya_combiner.json alongside Kaggle v8 INT8 ONNX specialists (RedGate 100% holdout acc/recall with left-truncated [STDERR]; LAYA 5-head Platt head+tail verifier at 0.000011 holdout ECE on n=6,090). Live harness calibration hits 93.3% balanced accuracy and 100% precision.",
       chartType: "laya",
       metricCards: [
         { label: "Scaled ECE", value: "0.0214", detail: "-71.2% error reduction (raw 0.0742)" },

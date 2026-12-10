@@ -13,6 +13,14 @@ from src.agents.state import AgentState, coerce_state
 def critic_node(state, config: RunnableConfig | None = None) -> AgentState:
     """Adversarial review of the patch using LAYA decision engine."""
     state = coerce_state(state)
+    patch_text = (state.patch or "").strip()
+    if not patch_text or patch_text.startswith("["):
+        state.critic_verdict = "rejected"
+        state.critic_score = 0.0
+        state.laya_scores = {"composite": 0.0, "reason": "no valid diff patch"}
+        _record(state, config)
+        return state
+
     from src.review.laya_judge import get_judge
 
     try:

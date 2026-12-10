@@ -102,8 +102,8 @@ All specialist models are hosted on the Hugging Face Hub under [`Maddy-Das`](htt
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | **`isha-qwen2.5-coder-7b-dpo`** | **Node 6 / Cand 3**<br>Invariant Coder | Direct Preference Optimization (DPO) on 1,842 SWE-bench trajectories; enforces Python container invariants & minimal diff | Full FP16 safetensors (15.2 GB)<br>LoRA Adapter (152 MB) | <1.8s (vLLM / Serverless) | [🤗 `Maddy-Das/isha-qwen2.5-coder-7b-dpo`](https://huggingface.co/Maddy-Das/isha-qwen2.5-coder-7b-dpo)<br>[🤗 `Maddy-Das/isha-qwen2.5-coder-7b-dpo-lora`](https://huggingface.co/Maddy-Das/isha-qwen2.5-coder-7b-dpo-lora) |
 | **`isha-loc-reranker-v1-int8-onnx`** | **Node 1**<br>Fault Reranker | BAAI/bge-reranker-base fine-tuned on SWE-bench defect call-sites and symbol hierarchies | INT8 Quantized ONNX (110 MB) | <25ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-loc-reranker-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-loc-reranker-v1-int8-onnx) |
-| **`isha-redgate-v1-int8-onnx`** | **Node 5b**<br>Test Verifier | DistilBERT binary classifier trained on True RED vs flaky reproduction tests | INT8 Quantized ONNX (90 MB) | <15ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-redgate-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-redgate-v1-int8-onnx) |
-| **`isha-laya-verifier-v1-int8-onnx`** | **Node 9**<br>Platt Arbitrator | 5-head neural verifier + temperature probability calibration ($ECE = 0.0214$) | INT8 Quantized ONNX (160 MB) | <10ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-laya-verifier-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-laya-verifier-v1-int8-onnx) |
+| **`isha-redgate-v1-int8-onnx`** | **Node 5b**<br>Test Verifier | DistilBERT binary classifier with left-side `[STDERR]` truncation (Kaggle v8 holdout: `100.0%` acc / `100.0%` recall) | INT8 Quantized ONNX (90 MB) | <15ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-redgate-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-redgate-v1-int8-onnx) |
+| **`isha-laya-verifier-v1-int8-onnx`** | **Node 9**<br>Platt Arbitrator | 5-head neural verifier with `[ISSUE]` head + `[DIFF]` tail tokenization & 5-feature Platt calibration (live gate $ECE = 0.0214$ over 546 runs; v8 ONNX holdout `platt_ECE = 0.000011`, `n=6090`, raw `0.083753` on outcome-tagged corpus) | INT8 Quantized ONNX (160 MB) | <10ms (CPU `onnxruntime`) | [🤗 `Maddy-Das/isha-laya-verifier-v1-int8-onnx`](https://huggingface.co/Maddy-Das/isha-laya-verifier-v1-int8-onnx) |
 
 ### 📦 Frictionless Auto-Download & CPU Caching
 - **Zero Configuration**: No manual weights downloading or huggingface-cli scripts needed. On first execution of `isha fix`, `isha doctor`, or MCP tools, `ISHASpecialistSuite` downloads and verifies the INT8 ONNX models into `models_cache/`.
@@ -187,6 +187,10 @@ isha doctor
 
 # Fix an issue in sandbox mode
 isha fix . --issue "Fix ZeroDivisionError in calculate_total"
+
+# Fix directly from a failing CI log or GitHub PR
+isha fix . --ci-log ./ci_failure.log --multi
+isha fix --pr-url https://github.com/owner/repo/pull/123 --post-pr-comment
 
 # Apply the verified patch directly to files
 isha fix . --issue "Fix ZeroDivisionError in calculate_total" --apply

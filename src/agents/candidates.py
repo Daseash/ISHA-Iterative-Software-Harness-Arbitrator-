@@ -326,17 +326,11 @@ def _build_candidate(
 
         canonical_patch = patch
         if Path(cand.worktree, ".git").exists():
-            import subprocess
-            proc = subprocess.run(
-                ["git", "diff", "--no-color"],
-                cwd=cand.worktree,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            )
-            if proc.returncode == 0 and proc.stdout.strip():
-                canonical_patch = proc.stdout
+            from src.bench.runner import _git_diff
+
+            git_regen = _git_diff(cand.worktree)
+            if git_regen.strip():
+                canonical_patch = git_regen
 
         from src.tools.patch_engine import record_apply_failure, validate_patch
         val_ok, val_msg = validate_patch(state.repo_path, canonical_patch)

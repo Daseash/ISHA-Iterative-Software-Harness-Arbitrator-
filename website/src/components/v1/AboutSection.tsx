@@ -100,9 +100,9 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
         </span>
         ),{" "}
         <span className="text-neutral-950 dark:text-white font-black">
-          &lt;2ms AST gates
-        </span>
-        , 8 container invariants, and a SQLite veto ledger (cos &gt; 0.92).
+          RedGate v8 &amp; LAYA ONNX
+        </span>{" "}
+        (100% RedGate recall; head+tail 5-head Platt), &lt;2ms AST gates, and a SQLite veto ledger (cos &gt; 0.92).
       </>
     ),
   },

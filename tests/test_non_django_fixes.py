@@ -83,3 +83,118 @@ def test_pr_formatter_warns_when_patch_has_no_hunks_or_apply_failed():
     doc = format_draft_pr(state, candidate={"patch": state.patch, "combined_score": 0.85})
     assert "No confident fix produced." in doc
     assert "Automated Candidate Fix" not in doc
+
+
+def test_critic_node_rejects_coder_error_patch(monkeypatch):
+    import src.review.laya_judge as lj
+    from src.review.critic import critic_node
+
+    class FakeJudge:
+        def check_dangers(self, patch):
+            return {"flagged": False, "secrets_or_danger": 0.0, "logic_drift": 0.0}
+
+        def score_patch(self, *args, **kwargs):
+            return {"composite": 0.76}
+
+    monkeypatch.setattr(lj, "get_judge", lambda: FakeJudge())
+    state = AgentState(
+        issue_text="fix bug",
+        repo_path=".",
+        patch="[CODER ERROR] offline coder exhausted candidate edits",
+    )
+    out = critic_node(state)
+    assert out.critic_verdict == "rejected"
+    assert out.critic_score == 0.0
+
+
+def test_arbitration_prefers_real_diff_over_coder_error(monkeypatch):
+    from src.review import arbitration as arb
+
+    class FakeJudge:
+        def check_dangers(self, patch):
+            return {"flagged": False, "secrets_or_danger": 0.0, "logic_drift": 0.0}
+
+        def score_patch(self, *args, **kwargs):
+            return {"composite": 0.75}
+
+    monkeypatch.setattr(arb, "get_judge", lambda: FakeJudge())
+    rows = [
+        {
+            "strategy": "minimal_diff",
+            "patch": "[CODER ERROR] offline coder exhausted candidate edits",
+            "test_output": "PASSED",
+            "critic_score": 0.76,
+            "retry_count": 0,
+        },
+        {
+            "strategy": "call_site_aware",
+            "patch": "--- a/app.py\n+++ b/app.py\n@@ -1,1 +1,1 @@\n-x = 1\n+x = 2\n",
+            "test_output": "PASSED",
+            "critic_score": 0.65,
+            "retry_count": 0,
+        },
+    ]
+    winner = arb.arbitration_node(rows)
+    assert winner["strategy"] == "call_site_aware"
+
+
+def test_git_diff_preserves_crlf_line_endings(tmp_path):
+    import subprocess
+    from src.bench.runner import _git_diff
+
+    f = tmp_path / "sample.py"
+    f.write_bytes(b"a = 1\r\nb = 2\r\n")
+    subprocess.run(["git", "init", "-q"], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "config", "user.email", "t@e.com"], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "config", "user.name", "T"], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "add", "sample.py"], cwd=str(tmp_path), check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=str(tmp_path), check=True)
+    f.write_bytes(b"a = 1\r\nb = 3\r\n")
+
+    diff = _git_diff(str(tmp_path))
+    assert "-b = 2\r\n" in diff
+    assert "+b = 3\r\n" in diff
+
+
+def test_canonical_patch_regenerates_after_git_apply_3way(tmp_path):
+    import shutil
+    import subprocess
+    from src.bench.runner import canonical_patch
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    target = repo / "mod.py"
+    # CRLF + offset hunk matches the realworld markdown failure: git apply --3way stages `M  mod.py` into index.
+    body = "".join(f"x_{i} = {i}\r\n" for i in range(1, 25))
+    body += "def f():\r\n    a = 1\r\n    b = 2\r\n    c = 3\r\n    return a + b + c\r\n"
+    target.write_bytes(body.encode("utf-8"))
+    subprocess.run(["git", "init", "-q"], cwd=str(repo), check=True)
+    subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=str(repo), check=True)
+    subprocess.run(["git", "config", "user.email", "t@e.com"], cwd=str(repo), check=True)
+    subprocess.run(["git", "config", "user.name", "T"], cwd=str(repo), check=True)
+    subprocess.run(["git", "add", "mod.py"], cwd=str(repo), check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=str(repo), check=True)
+
+    # LF patch with wrong hunk offset + context against CRLF repo -> `--3way` stages into index.
+    raw = (
+        "--- a/mod.py\n"
+        "+++ b/mod.py\n"
+        "@@ -20,3 +20,3 @@\n"
+        "     a = 1\n"
+        "-    b = 2\n"
+        "+    b = 20\n"
+        "     c = 3\n"
+    )
+    fresh = tmp_path / "fresh"
+    shutil.copytree(repo, fresh)
+    regen, info = canonical_patch(str(repo), raw, "t_3way")
+    assert info["applied"] is True
+    assert info["regenerated"] is True
+    assert "@@ -24,6 +24,6 @@" in regen
+    p = tmp_path / "out.patch"
+    p.write_bytes(regen.encode("utf-8"))
+    gp = subprocess.run(["git", "-C", str(fresh), "apply", str(p)], capture_output=True)
+    assert gp.returncode == 0, gp.stderr
+
+
