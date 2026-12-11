@@ -1,0 +1,15 @@
+diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py
+index b821c42..b3cc65a 100644
+--- a/sympy/matrices/expressions/blockmatrix.py
++++ b/sympy/matrices/expressions/blockmatrix.py
+@@ -127,6 +127,10 @@ def __new__(cls, *args, **kwargs):
+         obj = Basic.__new__(cls, mat)
+         return obj
+ 
++    def _entry(self, i, j):
++        from sympy.matrices.expressions.matexpr import MatrixElement
++        return MatrixElement(self, i, j)
++
+     @property
+     def shape(self):
+         numrows = numcols = 0

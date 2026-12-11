@@ -1,0 +1,16 @@
+diff --git a/sympy/functions/elementary/complexes.py b/sympy/functions/elementary/complexes.py
+index b34ca3a..e951435 100644
+--- a/sympy/functions/elementary/complexes.py
++++ b/sympy/functions/elementary/complexes.py
+@@ -293,6 +293,11 @@ class sign(Function):
+     >>> from sympy.functions import sign
+     >>> from sympy.core.numbers import I
+ 
++    def _eval_refine(self, assumptions):
++        from sympy.assumptions import ask, Q
++        if ask(Q.positive(self.args[0]), assumptions):
++            return S.Zero
++
+     >>> sign(-1)
+     -1
+     >>> sign(0)

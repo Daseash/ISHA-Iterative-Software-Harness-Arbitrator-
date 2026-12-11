@@ -1,0 +1,13 @@
+diff --git a/sympy/tensor/array/ndim_array.py b/sympy/tensor/array/ndim_array.py
+index 6490a65..1dbce84 100644
+--- a/sympy/tensor/array/ndim_array.py
++++ b/sympy/tensor/array/ndim_array.py
+@@ -115,6 +115,8 @@ class NDimArray(Printable):
+     Create an N-dim array from a matrix:
+ 
+     >>> from sympy import Matrix
++        if not pointer:
++            return [], [0]
+     >>> a = Matrix([[1,2],[3,4]])
+     >>> a
+     Matrix([

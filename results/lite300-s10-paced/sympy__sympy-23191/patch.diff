@@ -1,0 +1,15 @@
+diff --git a/sympy/vector/basisdependent.py b/sympy/vector/basisdependent.py
+index e40dc8c..15348fd 100644
+--- a/sympy/vector/basisdependent.py
++++ b/sympy/vector/basisdependent.py
+@@ -113,8 +113,8 @@ def _eval_derivative(self, wrt):
+         return self.diff(wrt)
+ 
+     def _eval_Integral(self, *symbols, **assumptions):
+-        integral_components = [Integral(v, *symbols, **assumptions) * k
+-                               for k, v in self.components.items()]
++        integral_components = [Mul(k, Integral(v, *symbols, **assumptions), evaluate=False)
++                                for k, v in self.components.items()]
+         return self._add_func(*integral_components)
+ 
+     def as_numer_denom(self):

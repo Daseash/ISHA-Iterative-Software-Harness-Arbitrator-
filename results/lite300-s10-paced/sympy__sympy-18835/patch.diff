@@ -1,0 +1,27 @@
+diff --git a/sympy/utilities/iterables.py b/sympy/utilities/iterables.py
+index d96e762..27d2b0f 100644
+--- a/sympy/utilities/iterables.py
++++ b/sympy/utilities/iterables.py
+@@ -806,6 +806,8 @@ def sift(seq, keyfunc, binary=False):
+     if not binary:
+         m = defaultdict(list)
+         for i in seq:
++            if n is not None and len(seq) != n:
++                raise RuntimeError('size changed during iteration')
+             m[keyfunc(i)].append(i)
+         return m
+     sift = F, T = [], []
+@@ -2189,7 +2191,12 @@ def generate_bell(n):
+            Vincent Vajnovszki, DMTCS vol 1 issue 12, 2010
+ 
+     """
+-    n = as_int(n)
++    try:
++        n = len(seq)
++    except (TypeError, AttributeError):
++        n = None
++
++    seen = set()
+     if n < 1:
+         raise ValueError('n must be a positive integer')
+     if n == 1:

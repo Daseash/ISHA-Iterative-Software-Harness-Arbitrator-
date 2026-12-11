@@ -1,0 +1,17 @@
+diff --git a/sympy/polys/polytools.py b/sympy/polys/polytools.py
+index c9e77a9..6a2f422 100644
+--- a/sympy/polys/polytools.py
++++ b/sympy/polys/polytools.py
+@@ -3212,6 +3212,12 @@ def sqf_list(f, all=False):
+         Returns a list of square-free factors of ``f``.
+ 
+         Examples
++
++        factors_dict = {}
++        for g, k in factors:
++            factors_dict[k] = factors_dict.get(k, f.one) * g
++        factors = sorted(factors_dict.items(), key=lambda x: x[0])
++        factors = [(g, k) for k, g in factors]
+         ========
+ 
+         >>> from sympy import Poly

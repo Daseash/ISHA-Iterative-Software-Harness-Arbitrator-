@@ -1,0 +1,14 @@
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index df7452e..79de2e1 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -1946,6 +1946,9 @@ def _print_nth_root(self, base, expt):
+         s = prettyForm(*bpretty.above(s))
+         s = prettyForm(*s.left(rootsign))
+         return s
++        if not e.is_Rational:
++            e = self._print(e)
++
+ 
+     def _print_Pow(self, power):
+         from sympy.simplify.simplify import fraction

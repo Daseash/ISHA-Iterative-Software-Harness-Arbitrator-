@@ -1,0 +1,17 @@
+diff --git a/sympy/printing/python.py b/sympy/printing/python.py
+index 44ffd5e..48c6d99 100644
+--- a/sympy/printing/python.py
++++ b/sympy/printing/python.py
+@@ -29,6 +29,12 @@ def _print_Function(self, expr):
+             self.functions.append(func)
+         return StrPrinter._print_Function(self, expr)
+ 
++    def _print_Tuple(self, expr):
++        if len(expr) == 1:
++            return '(%s,)' % self._print(expr[0])
++        else:
++            return '(%s)' % ', '.join(self._print(i) for i in expr)
++
+     # procedure (!) for defining symbols which have be defined in print_python()
+     def _print_Symbol(self, expr):
+         symbol = self._str(expr)

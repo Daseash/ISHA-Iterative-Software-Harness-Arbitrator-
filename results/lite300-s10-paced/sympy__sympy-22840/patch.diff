@@ -1,0 +1,21 @@
+diff --git a/sympy/simplify/cse_main.py b/sympy/simplify/cse_main.py
+index d649dd0..5c0297c 100644
+--- a/sympy/simplify/cse_main.py
++++ b/sympy/simplify/cse_main.py
+@@ -6,6 +6,7 @@
+ from sympy.core.singleton import S
+ from sympy.core.sorting import ordered
+ from sympy.core.symbol import symbols, Symbol
++from sympy.matrices.expressions.matexpr import MatrixSymbol
+ from sympy.utilities.iterables import numbered_symbols, sift, \
+         topological_sort, iterable
+ 
+@@ -693,7 +694,7 @@ def _rebuild(expr):
+ 
+ 
+ def cse(exprs, symbols=None, optimizations=None, postprocess=None,
+-        order='canonical', ignore=(), list=True):
++        order='canonical', ignore=(MatrixSymbol,), list=True):
+     """ Perform common subexpression elimination on an expression.
+ 
+     Parameters

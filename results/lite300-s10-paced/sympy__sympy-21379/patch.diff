@@ -1,0 +1,30 @@
+diff --git a/sympy/functions/elementary/hyperbolic.py b/sympy/functions/elementary/hyperbolic.py
+index 860989f..dcf1a21 100644
+--- a/sympy/functions/elementary/hyperbolic.py
++++ b/sympy/functions/elementary/hyperbolic.py
+@@ -232,7 +232,9 @@ def _eval_rewrite_as_coth(self, arg, **kwargs):
+         return 2*coth_half/(coth_half**2 - 1)
+ 
+     def _eval_as_leading_term(self, x, cdir=0):
+-        from sympy import Order
++        if self.has(Piecewise):
++            return self.rewrite(exp)._eval_as_leading_term(x, cdir)
++        from sympy import Dummy, log, O
+         arg = self.args[0].as_leading_term(x)
+ 
+         if x in arg.free_symbols and Order(1, x).contains(arg):
+diff --git a/sympy/functions/elementary/trigonometric.py b/sympy/functions/elementary/trigonometric.py
+index 2146fd2..f5d6903 100644
+--- a/sympy/functions/elementary/trigonometric.py
++++ b/sympy/functions/elementary/trigonometric.py
+@@ -1537,7 +1537,9 @@ def _eval_rewrite_as_sqrt(self, arg, **kwargs):
+         return y
+ 
+     def _eval_as_leading_term(self, x, cdir=0):
+-        from sympy import Order
++        if self.has(Piecewise):
++            return self.rewrite(exp)._eval_as_leading_term(x, cdir)
++        from sympy import Dummy, log, O
+         arg = self.args[0].as_leading_term(x)
+ 
+         if x in arg.free_symbols and Order(1, x).contains(arg):

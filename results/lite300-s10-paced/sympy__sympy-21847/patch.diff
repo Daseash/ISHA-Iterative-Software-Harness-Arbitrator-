@@ -1,0 +1,47 @@
+diff --git a/sympy/polys/monomials.py b/sympy/polys/monomials.py
+index 0e84403..1c9767a 100644
+--- a/sympy/polys/monomials.py
++++ b/sympy/polys/monomials.py
+@@ -116,30 +116,25 @@ def itermonomials(variables, max_degrees, min_degrees=None):
+         if not variables or max_degree == 0:
+             yield S.One
+             return
+-        # Force to list in case of passed tuple or other incompatible collection
+         variables = list(variables) + [S.One]
+         if all(variable.is_commutative for variable in variables):
+             monomials_list_comm = []
+-            for item in combinations_with_replacement(variables, max_degree):
+-                powers = dict()
+-                for variable in variables:
+-                    powers[variable] = 0
+-                for variable in item:
+-                    if variable != 1:
+-                        powers[variable] += 1
+-                if max(powers.values()) >= min_degree:
++            for d in range(min_degree, max_degree + 1):
++                for item in combinations_with_replacement(variables, d):
++                    powers = dict.fromkeys(variables, 0)
++                    for variable in item:
++                        if variable != 1:
++                            powers[variable] += 1
+                     monomials_list_comm.append(Mul(*item))
+             yield from set(monomials_list_comm)
+         else:
+             monomials_list_non_comm = []
+-            for item in product(variables, repeat=max_degree):
+-                powers = dict()
+-                for variable in variables:
+-                    powers[variable] = 0
+-                for variable in item:
+-                    if variable != 1:
+-                        powers[variable] += 1
+-                if max(powers.values()) >= min_degree:
++            for d in range(min_degree, max_degree + 1):
++                for item in product(variables, repeat=d):
++                    powers = dict.fromkeys(variables, 0)
++                    for variable in item:
++                        if variable != 1:
++                            powers[variable] += 1
+                     monomials_list_non_comm.append(Mul(*item))
+             yield from set(monomials_list_non_comm)
+     else:

@@ -42,7 +42,7 @@ const sessionsData = [
   { session: "S7", name: "lite300-s7", evaluated: 30, resolved: 2, rate: 6.7, report: "results/lite300-s7/harness_report.json" },
   { session: "S8", name: "lite300-s8", evaluated: 30, resolved: 4, rate: 13.3, report: "results/lite300-s8/harness_report.json" },
   { session: "S9", name: "lite300-s9", evaluated: 30, resolved: 1, rate: 3.3, report: "results/lite300-s9/harness_report.json" },
-  { session: "S10", name: "lite300-s10", evaluated: 30, resolved: 0, rate: 0.0, report: "results/lite300-s10/harness_report.json" },
+  { session: "S10", name: "lite300-s10-paced", evaluated: 30, resolved: 3, rate: 10.0, report: "results/lite300-s10-paced/harness_report.json" },
 ];
 
 // 2. BASELINE SOTA COMPARISON DATA

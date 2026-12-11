@@ -1,0 +1,10 @@
+diff --git a/sympy/parsing/mathematica.py b/sympy/parsing/mathematica.py
+index 7ea14ce..a687aad 100644
+--- a/sympy/parsing/mathematica.py
++++ b/sympy/parsing/mathematica.py
+@@ -1,4 +1,5 @@
+ import re
++import unicodedata
+ import typing
+ from itertools import product
+ from typing import Any, Dict as tDict, Tuple as tTuple, List, Optional, Union as tUnion, Callable

@@ -1,0 +1,20 @@
+diff --git a/sympy/functions/elementary/complexes.py b/sympy/functions/elementary/complexes.py
+index 7fda459..94430a3 100644
+--- a/sympy/functions/elementary/complexes.py
++++ b/sympy/functions/elementary/complexes.py
+@@ -1,4 +1,5 @@
+ from sympy.core import S, Add, Mul, sympify, Symbol, Dummy, Basic
++from sympy import Abs
+ from sympy.core.expr import Expr
+ from sympy.core.exprtools import factor_terms
+ from sympy.core.function import (Function, Derivative, ArgumentIndexError,
+@@ -116,6 +117,9 @@ def _eval_is_finite(self):
+         if self.args[0].is_finite:
+             return True
+ 
++    def _eval_rewrite_as_Abs(self, arg, **kwargs):
++        return arg/Abs(arg)
++
+     def _eval_is_complex(self):
+         if self.args[0].is_finite:
+             return True

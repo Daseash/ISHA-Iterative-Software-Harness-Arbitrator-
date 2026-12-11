@@ -1,0 +1,22 @@
+diff --git a/sympy/functions/elementary/hyperbolic.py b/sympy/functions/elementary/hyperbolic.py
+index 892e19c..fdcac4b 100644
+--- a/sympy/functions/elementary/hyperbolic.py
++++ b/sympy/functions/elementary/hyperbolic.py
+@@ -338,6 +338,8 @@ def eval(cls, arg):
+             if arg.func == acosh:
+                 return arg.args[0]
+ 
++        if arg.func.is_inverse and arg.func.__base__ == cls:
++            return arg.args[0]
+             if arg.func == atanh:
+                 return 1/sqrt(1 - arg.args[0]**2)
+ 
+@@ -578,6 +580,8 @@ def eval(cls, arg):
+                 x = arg.args[0]
+                 return x/sqrt(1 + x**2)
+ 
++        if arg.func.is_inverse and arg.func.__base__ == cls:
++            return arg.args[0]
+             if arg.func == acosh:
+                 x = arg.args[0]
+                 return sqrt(x - 1) * sqrt(x + 1) / x

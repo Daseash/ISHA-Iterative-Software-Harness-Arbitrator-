@@ -1,0 +1,14 @@
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 69df976..bb44df3 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -1616,6 +1616,9 @@ def _block(d, v, wrt=False):
+     def _eval_is_commutative(self):
+         return self.expr.is_commutative
+ 
++    def _eval_kind(self):
++        return self.expr.kind
++
+     def _eval_derivative(self, v):
+         # If v (the variable of differentiation) is not in
+         # self.variables, we might be able to take the derivative.

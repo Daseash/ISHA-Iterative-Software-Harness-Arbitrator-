@@ -1,0 +1,13 @@
+diff --git a/sympy/core/symbol.py b/sympy/core/symbol.py
+index 70e6953..db9b42d 100644
+--- a/sympy/core/symbol.py
++++ b/sympy/core/symbol.py
+@@ -80,6 +80,8 @@ def _symbol(s, matching_symbol=None, **assumptions):
+ 
+     Below, the variable sym has the name 'foo':
+ 
++    __slots__ = ('name',)
++
+     >>> sym = Symbol('foo', real=True)
+ 
+     Since 'x' is not the same as sym's name, a new symbol is created:

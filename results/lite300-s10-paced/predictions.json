@@ -1,0 +1,142 @@
+[
+  {
+    "instance_id": "sympy__sympy-18698",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/polys/polytools.py b/sympy/polys/polytools.py\nindex c9e77a9..6a2f422 100644\n--- a/sympy/polys/polytools.py\n+++ b/sympy/polys/polytools.py\n@@ -3212,6 +3212,12 @@ def sqf_list(f, all=False):\n         Returns a list of square-free factors of ``f``.\n \n         Examples\n+\n+        factors_dict = {}\n+        for g, k in factors:\n+            factors_dict[k] = factors_dict.get(k, f.one) * g\n+        factors = sorted(factors_dict.items(), key=lambda x: x[0])\n+        factors = [(g, k) for k, g in factors]\n         ========\n \n         >>> from sympy import Poly\n"
+  },
+  {
+    "instance_id": "sympy__sympy-18835",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/utilities/iterables.py b/sympy/utilities/iterables.py\nindex d96e762..27d2b0f 100644\n--- a/sympy/utilities/iterables.py\n+++ b/sympy/utilities/iterables.py\n@@ -806,6 +806,8 @@ def sift(seq, keyfunc, binary=False):\n     if not binary:\n         m = defaultdict(list)\n         for i in seq:\n+            if n is not None and len(seq) != n:\n+                raise RuntimeError('size changed during iteration')\n             m[keyfunc(i)].append(i)\n         return m\n     sift = F, T = [], []\n@@ -2189,7 +2191,12 @@ def generate_bell(n):\n            Vincent Vajnovszki, DMTCS vol 1 issue 12, 2010\n \n     \"\"\"\n-    n = as_int(n)\n+    try:\n+        n = len(seq)\n+    except (TypeError, AttributeError):\n+        n = None\n+\n+    seen = set()\n     if n < 1:\n         raise ValueError('n must be a positive integer')\n     if n == 1:\n"
+  },
+  {
+    "instance_id": "sympy__sympy-19007",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py\nindex b821c42..b3cc65a 100644\n--- a/sympy/matrices/expressions/blockmatrix.py\n+++ b/sympy/matrices/expressions/blockmatrix.py\n@@ -127,6 +127,10 @@ def __new__(cls, *args, **kwargs):\n         obj = Basic.__new__(cls, mat)\n         return obj\n \n+    def _entry(self, i, j):\n+        from sympy.matrices.expressions.matexpr import MatrixElement\n+        return MatrixElement(self, i, j)\n+\n     @property\n     def shape(self):\n         numrows = numcols = 0\n"
+  },
+  {
+    "instance_id": "sympy__sympy-19254",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py\nindex 93298f4..eaacf8c 100644\n--- a/sympy/polys/factortools.py\n+++ b/sympy/polys/factortools.py\n@@ -129,7 +129,7 @@ def dup_zz_mignotte_bound(f, K):\n     b = abs(dup_LC(f, K))\n     n = dup_degree(f)\n \n-    return K.sqrt(K(n + 1))*2**n*a*b\n+    return K.sqrt(K(n + 1))*2**(n//2)*a*b\n \n \n def dmp_zz_mignotte_bound(f, u, K):\n@@ -138,7 +138,7 @@ def dmp_zz_mignotte_bound(f, u, K):\n     b = abs(dmp_ground_LC(f, u, K))\n     n = sum(dmp_degree_list(f, u))\n \n-    return K.sqrt(K(n + 1))*2**n*a*b\n+    return K.sqrt(K(n + 1))*2**(n//2)*a*b\n \n \n def dup_zz_hensel_step(m, f, g, h, s, t, K):\n"
+  },
+  {
+    "instance_id": "sympy__sympy-19487",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/functions/elementary/complexes.py b/sympy/functions/elementary/complexes.py\nindex 7fda459..94430a3 100644\n--- a/sympy/functions/elementary/complexes.py\n+++ b/sympy/functions/elementary/complexes.py\n@@ -1,4 +1,5 @@\n from sympy.core import S, Add, Mul, sympify, Symbol, Dummy, Basic\n+from sympy import Abs\n from sympy.core.expr import Expr\n from sympy.core.exprtools import factor_terms\n from sympy.core.function import (Function, Derivative, ArgumentIndexError,\n@@ -116,6 +117,9 @@ def _eval_is_finite(self):\n         if self.args[0].is_finite:\n             return True\n \n+    def _eval_rewrite_as_Abs(self, arg, **kwargs):\n+        return arg/Abs(arg)\n+\n     def _eval_is_complex(self):\n         if self.args[0].is_finite:\n             return True\n"
+  },
+  {
+    "instance_id": "sympy__sympy-20049",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/physics/vector/point.py b/sympy/physics/vector/point.py\nindex d4e3cfc..9de8625 100644\n--- a/sympy/physics/vector/point.py\n+++ b/sympy/physics/vector/point.py\n@@ -523,7 +523,7 @@ def vel(self, frame):\n                              ' defined in ReferenceFrame ' + frame.name)\n         return self._vel_dict[frame]\n \n-    def partial_velocity(self, frame, *gen_speeds):\n+    def v2pt_theory(self, otherpoint, outframe, fixedframe):\n         \"\"\"Returns the partial velocities of the linear velocity vector of this\n         point in the given frame with respect to one or more provided\n         generalized speeds.\n"
+  },
+  {
+    "instance_id": "sympy__sympy-20154",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/utilities/iterables.py b/sympy/utilities/iterables.py\nindex dd36dea..f77f5eb 100644\n--- a/sympy/utilities/iterables.py\n+++ b/sympy/utilities/iterables.py\n@@ -1842,9 +1842,9 @@ def partitions(n, m=None, k=None, size=False):\n             break\n         room -= need\n         if size:\n-            yield sum(ms.values()), ms\n+            yield sum(ms.values()), ms.copy()\n         else:\n-            yield ms\n+            yield ms.copy()\n \n \n def ordered_partitions(n, m=None, sort=True):\n"
+  },
+  {
+    "instance_id": "sympy__sympy-20212",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/core/power.py b/sympy/core/power.py\nindex 984398c..38fe80b 100644\n--- a/sympy/core/power.py\n+++ b/sympy/core/power.py\n@@ -471,6 +471,8 @@ def _eval_Mod(self, q):\n         if exp.is_integer and exp.is_positive:\n             if q.is_integer and base % q == 0:\n                 return S.Zero\n+            if e.is_extended_negative:\n+                return S.ComplexInfinity\n \n             if base.is_Integer and exp.is_Integer and q.is_Integer:\n                 b, e, m = int(base), int(exp), int(q)\n"
+  },
+  {
+    "instance_id": "sympy__sympy-20322",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/functions/elementary/integers.py b/sympy/functions/elementary/integers.py\nindex fe1e71e..19475f8 100644\n--- a/sympy/functions/elementary/integers.py\n+++ b/sympy/functions/elementary/integers.py\n@@ -53,7 +53,7 @@ def eval(cls, arg):\n         if not (npart or spart):\n             return ipart\n \n-        # Evaluate npart numerically if independent of spart\n+        # Evaluate npart numerically if independent of spart and evaluate is True\n         if npart and (\n             not spart or\n             npart.is_real and (spart.is_imaginary or (S.ImaginaryUnit*spart).is_real) or\n@@ -69,7 +69,7 @@ def eval(cls, arg):\n         spart += npart\n         if not spart:\n             return ipart\n-        elif spart.is_imaginary or (S.ImaginaryUnit*spart).is_real:\n+        elif spart.is_imaginary or (S.ImaginaryUnit*spart).is_real is True:\n             return ipart + cls(im(spart), evaluate=False)*S.ImaginaryUnit\n         elif isinstance(spart, (floor, ceiling)):\n             return ipart + spart\n"
+  },
+  {
+    "instance_id": "sympy__sympy-20590",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/core/symbol.py b/sympy/core/symbol.py\nindex 70e6953..db9b42d 100644\n--- a/sympy/core/symbol.py\n+++ b/sympy/core/symbol.py\n@@ -80,6 +80,8 @@ def _symbol(s, matching_symbol=None, **assumptions):\n \n     Below, the variable sym has the name 'foo':\n \n+    __slots__ = ('name',)\n+\n     >>> sym = Symbol('foo', real=True)\n \n     Since 'x' is not the same as sym's name, a new symbol is created:\n"
+  },
+  {
+    "instance_id": "sympy__sympy-20639",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex df7452e..79de2e1 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -1946,6 +1946,9 @@ def _print_nth_root(self, base, expt):\n         s = prettyForm(*bpretty.above(s))\n         s = prettyForm(*s.left(rootsign))\n         return s\n+        if not e.is_Rational:\n+            e = self._print(e)\n+\n \n     def _print_Pow(self, power):\n         from sympy.simplify.simplify import fraction\n"
+  },
+  {
+    "instance_id": "sympy__sympy-21055",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/functions/elementary/complexes.py b/sympy/functions/elementary/complexes.py\nindex b34ca3a..e951435 100644\n--- a/sympy/functions/elementary/complexes.py\n+++ b/sympy/functions/elementary/complexes.py\n@@ -293,6 +293,11 @@ class sign(Function):\n     >>> from sympy.functions import sign\n     >>> from sympy.core.numbers import I\n \n+    def _eval_refine(self, assumptions):\n+        from sympy.assumptions import ask, Q\n+        if ask(Q.positive(self.args[0]), assumptions):\n+            return S.Zero\n+\n     >>> sign(-1)\n     -1\n     >>> sign(0)\n"
+  },
+  {
+    "instance_id": "sympy__sympy-21171",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\nindex 43f9e6a..fe2a514 100644\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1968,7 +1968,7 @@ def _print_DiracDelta(self, expr, exp=None):\n             tex = r\"\\left(%s\\right)^{%s}\" % (tex, exp)\n         return tex\n \n-    def _print_SingularityFunction(self, expr):\n+    def _print_SingularityFunction(self, expr, **kwargs):\n         shift = self._print(expr.args[0] - expr.args[1])\n         power = self._print(expr.args[2])\n         tex = r\"{\\left\\langle %s \\right\\rangle}^{%s}\" % (shift, power)\n"
+  },
+  {
+    "instance_id": "sympy__sympy-21379",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/functions/elementary/hyperbolic.py b/sympy/functions/elementary/hyperbolic.py\nindex 860989f..dcf1a21 100644\n--- a/sympy/functions/elementary/hyperbolic.py\n+++ b/sympy/functions/elementary/hyperbolic.py\n@@ -232,7 +232,9 @@ def _eval_rewrite_as_coth(self, arg, **kwargs):\n         return 2*coth_half/(coth_half**2 - 1)\n \n     def _eval_as_leading_term(self, x, cdir=0):\n-        from sympy import Order\n+        if self.has(Piecewise):\n+            return self.rewrite(exp)._eval_as_leading_term(x, cdir)\n+        from sympy import Dummy, log, O\n         arg = self.args[0].as_leading_term(x)\n \n         if x in arg.free_symbols and Order(1, x).contains(arg):\ndiff --git a/sympy/functions/elementary/trigonometric.py b/sympy/functions/elementary/trigonometric.py\nindex 2146fd2..f5d6903 100644\n--- a/sympy/functions/elementary/trigonometric.py\n+++ b/sympy/functions/elementary/trigonometric.py\n@@ -1537,7 +1537,9 @@ def _eval_rewrite_as_sqrt(self, arg, **kwargs):\n         return y\n \n     def _eval_as_leading_term(self, x, cdir=0):\n-        from sympy import Order\n+        if self.has(Piecewise):\n+            return self.rewrite(exp)._eval_as_leading_term(x, cdir)\n+        from sympy import Dummy, log, O\n         arg = self.args[0].as_leading_term(x)\n \n         if x in arg.free_symbols and Order(1, x).contains(arg):\n"
+  },
+  {
+    "instance_id": "sympy__sympy-21612",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/parsing/latex/_parse_latex_antlr.py b/sympy/parsing/latex/_parse_latex_antlr.py\nindex 2e4a45a..167c39e 100644\n--- a/sympy/parsing/latex/_parse_latex_antlr.py\n+++ b/sympy/parsing/latex/_parse_latex_antlr.py\n@@ -140,7 +140,7 @@ def convert_mp(mp):\n     elif mp.DIV() or mp.CMD_DIV() or mp.COLON():\n         lh = convert_mp(mp_left)\n         rh = convert_mp(mp_right)\n-        return sympy.Mul(lh, sympy.Pow(rh, -1, evaluate=False), evaluate=False)\n+        return sympy.Mul(lh, sympy.Pow(sympy.Parentheses(rh, evaluate=False), -1, evaluate=False), evaluate=False)\n     else:\n         if hasattr(mp, 'unary'):\n             return convert_unary(mp.unary())\n"
+  },
+  {
+    "instance_id": "sympy__sympy-21614",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/core/function.py b/sympy/core/function.py\nindex 69df976..bb44df3 100644\n--- a/sympy/core/function.py\n+++ b/sympy/core/function.py\n@@ -1616,6 +1616,9 @@ def _block(d, v, wrt=False):\n     def _eval_is_commutative(self):\n         return self.expr.is_commutative\n \n+    def _eval_kind(self):\n+        return self.expr.kind\n+\n     def _eval_derivative(self, v):\n         # If v (the variable of differentiation) is not in\n         # self.variables, we might be able to take the derivative.\n"
+  },
+  {
+    "instance_id": "sympy__sympy-21627",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/functions/elementary/hyperbolic.py b/sympy/functions/elementary/hyperbolic.py\nindex 892e19c..fdcac4b 100644\n--- a/sympy/functions/elementary/hyperbolic.py\n+++ b/sympy/functions/elementary/hyperbolic.py\n@@ -338,6 +338,8 @@ def eval(cls, arg):\n             if arg.func == acosh:\n                 return arg.args[0]\n \n+        if arg.func.is_inverse and arg.func.__base__ == cls:\n+            return arg.args[0]\n             if arg.func == atanh:\n                 return 1/sqrt(1 - arg.args[0]**2)\n \n@@ -578,6 +580,8 @@ def eval(cls, arg):\n                 x = arg.args[0]\n                 return x/sqrt(1 + x**2)\n \n+        if arg.func.is_inverse and arg.func.__base__ == cls:\n+            return arg.args[0]\n             if arg.func == acosh:\n                 x = arg.args[0]\n                 return sqrt(x - 1) * sqrt(x + 1) / x\n"
+  },
+  {
+    "instance_id": "sympy__sympy-21847",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/polys/monomials.py b/sympy/polys/monomials.py\nindex 0e84403..1c9767a 100644\n--- a/sympy/polys/monomials.py\n+++ b/sympy/polys/monomials.py\n@@ -116,30 +116,25 @@ def itermonomials(variables, max_degrees, min_degrees=None):\n         if not variables or max_degree == 0:\n             yield S.One\n             return\n-        # Force to list in case of passed tuple or other incompatible collection\n         variables = list(variables) + [S.One]\n         if all(variable.is_commutative for variable in variables):\n             monomials_list_comm = []\n-            for item in combinations_with_replacement(variables, max_degree):\n-                powers = dict()\n-                for variable in variables:\n-                    powers[variable] = 0\n-                for variable in item:\n-                    if variable != 1:\n-                        powers[variable] += 1\n-                if max(powers.values()) >= min_degree:\n+            for d in range(min_degree, max_degree + 1):\n+                for item in combinations_with_replacement(variables, d):\n+                    powers = dict.fromkeys(variables, 0)\n+                    for variable in item:\n+                        if variable != 1:\n+                            powers[variable] += 1\n                     monomials_list_comm.append(Mul(*item))\n             yield from set(monomials_list_comm)\n         else:\n             monomials_list_non_comm = []\n-            for item in product(variables, repeat=max_degree):\n-                powers = dict()\n-                for variable in variables:\n-                    powers[variable] = 0\n-                for variable in item:\n-                    if variable != 1:\n-                        powers[variable] += 1\n-                if max(powers.values()) >= min_degree:\n+            for d in range(min_degree, max_degree + 1):\n+                for item in product(variables, repeat=d):\n+                    powers = dict.fromkeys(variables, 0)\n+                    for variable in item:\n+                        if variable != 1:\n+                            powers[variable] += 1\n                     monomials_list_non_comm.append(Mul(*item))\n             yield from set(monomials_list_non_comm)\n     else:\n"
+  },
+  {
+    "instance_id": "sympy__sympy-22005",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/solvers/polysys.py b/sympy/solvers/polysys.py\nindex b9809fd..674322d 100644\n--- a/sympy/solvers/polysys.py\n+++ b/sympy/solvers/polysys.py\n@@ -240,7 +240,7 @@ def _solve_reduced_system(system, gens, entry=False):\n \n         univariate = list(filter(_is_univariate, basis))\n \n-        if len(univariate) == 1:\n+        if len(univariate) == 1 and len(gens) == 1:\n             f = univariate.pop()\n         else:\n             raise NotImplementedError(filldedent('''\ndiff --git a/sympy/solvers/tests/test_polysys.py b/sympy/solvers/tests/test_polysys.py\nindex 58419f8..9e674a6 100644\n--- a/sympy/solvers/tests/test_polysys.py\n+++ b/sympy/solvers/tests/test_polysys.py\n@@ -48,6 +48,10 @@ def test_solve_poly_system():\n     raises(NotImplementedError, lambda: solve_poly_system(\n         [z, -2*x*y**2 + x + y**2*z, y**2*(-z - 4) + 2]))\n     raises(PolynomialError, lambda: solve_poly_system([1/x], x))\n+    raises(NotImplementedError, lambda: solve_poly_system(\n+        Poly(x - 1, x, y), (x, y)))\n+    raises(NotImplementedError, lambda: solve_poly_system(\n+        Poly(y - 1, x, y), (x, y)))\n \n \n def test_solve_biquadratic():\n"
+  },
+  {
+    "instance_id": "sympy__sympy-22714",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/geometry/point.py b/sympy/geometry/point.py\nindex 73c2033..a1db429 100644\n--- a/sympy/geometry/point.py\n+++ b/sympy/geometry/point.py\n@@ -152,7 +152,7 @@ def __new__(cls, *args, **kwargs):\n                         'warn' or 'ignore'.'''))\n         if any(coords[dim:]):\n             raise ValueError('Nonzero coordinates cannot be removed.')\n-        if any(a.is_number and im(a) for a in coords):\n+        if any(a.is_number and im(a).equals(0) is False for a in coords):\n             raise ValueError('Imaginary coordinates are not permitted.')\n         if not all(isinstance(a, Expr) for a in coords):\n             raise TypeError('Coordinates must be valid SymPy expressions.')\n"
+  },
+  {
+    "instance_id": "sympy__sympy-22840",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/simplify/cse_main.py b/sympy/simplify/cse_main.py\nindex d649dd0..5c0297c 100644\n--- a/sympy/simplify/cse_main.py\n+++ b/sympy/simplify/cse_main.py\n@@ -6,6 +6,7 @@\n from sympy.core.singleton import S\n from sympy.core.sorting import ordered\n from sympy.core.symbol import symbols, Symbol\n+from sympy.matrices.expressions.matexpr import MatrixSymbol\n from sympy.utilities.iterables import numbered_symbols, sift, \\\n         topological_sort, iterable\n \n@@ -693,7 +694,7 @@ def _rebuild(expr):\n \n \n def cse(exprs, symbols=None, optimizations=None, postprocess=None,\n-        order='canonical', ignore=(), list=True):\n+        order='canonical', ignore=(MatrixSymbol,), list=True):\n     \"\"\" Perform common subexpression elimination on an expression.\n \n     Parameters\n"
+  },
+  {
+    "instance_id": "sympy__sympy-23117",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/tensor/array/ndim_array.py b/sympy/tensor/array/ndim_array.py\nindex 6490a65..1dbce84 100644\n--- a/sympy/tensor/array/ndim_array.py\n+++ b/sympy/tensor/array/ndim_array.py\n@@ -115,6 +115,8 @@ class NDimArray(Printable):\n     Create an N-dim array from a matrix:\n \n     >>> from sympy import Matrix\n+        if not pointer:\n+            return [], [0]\n     >>> a = Matrix([[1,2],[3,4]])\n     >>> a\n     Matrix([\n"
+  },
+  {
+    "instance_id": "sympy__sympy-23191",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/vector/basisdependent.py b/sympy/vector/basisdependent.py\nindex e40dc8c..15348fd 100644\n--- a/sympy/vector/basisdependent.py\n+++ b/sympy/vector/basisdependent.py\n@@ -113,8 +113,8 @@ def _eval_derivative(self, wrt):\n         return self.diff(wrt)\n \n     def _eval_Integral(self, *symbols, **assumptions):\n-        integral_components = [Integral(v, *symbols, **assumptions) * k\n-                               for k, v in self.components.items()]\n+        integral_components = [Mul(k, Integral(v, *symbols, **assumptions), evaluate=False)\n+                                for k, v in self.components.items()]\n         return self._add_func(*integral_components)\n \n     def as_numer_denom(self):\n"
+  },
+  {
+    "instance_id": "sympy__sympy-23262",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/printing/python.py b/sympy/printing/python.py\nindex 44ffd5e..48c6d99 100644\n--- a/sympy/printing/python.py\n+++ b/sympy/printing/python.py\n@@ -29,6 +29,12 @@ def _print_Function(self, expr):\n             self.functions.append(func)\n         return StrPrinter._print_Function(self, expr)\n \n+    def _print_Tuple(self, expr):\n+        if len(expr) == 1:\n+            return '(%s,)' % self._print(expr[0])\n+        else:\n+            return '(%s)' % ', '.join(self._print(i) for i in expr)\n+\n     # procedure (!) for defining symbols which have be defined in print_python()\n     def _print_Symbol(self, expr):\n         symbol = self._str(expr)\n"
+  },
+  {
+    "instance_id": "sympy__sympy-24066",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/physics/units/unitsystem.py b/sympy/physics/units/unitsystem.py\nindex 3daf84c..2f069d9 100644\n--- a/sympy/physics/units/unitsystem.py\n+++ b/sympy/physics/units/unitsystem.py\n@@ -192,8 +192,11 @@ def _collect_factor_and_dimension(self, expr):\n         elif isinstance(expr, Function):\n             fds = [self._collect_factor_and_dimension(\n                 arg) for arg in expr.args]\n+            dim = fds[0][1]\n+            if not self.get_dimension_system().is_dimensionless(dim):\n+                raise ValueError(f\"Dimension of \\\"{expr}\\\" is {dim}, but it should be Dimension(1)\")\n             return (expr.func(*(f[0] for f in fds)),\n-                    *(d[1] for d in fds))\n+                    Dimension(1))\n         elif isinstance(expr, Dimension):\n             return S.One, expr\n         else:\n"
+  },
+  {
+    "instance_id": "sympy__sympy-24102",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/parsing/mathematica.py b/sympy/parsing/mathematica.py\nindex 7ea14ce..a687aad 100644\n--- a/sympy/parsing/mathematica.py\n+++ b/sympy/parsing/mathematica.py\n@@ -1,4 +1,5 @@\n import re\n+import unicodedata\n import typing\n from itertools import product\n from typing import Any, Dict as tDict, Tuple as tTuple, List, Optional, Union as tUnion, Callable\n"
+  },
+  {
+    "instance_id": "sympy__sympy-24152",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/physics/quantum/tensorproduct.py b/sympy/physics/quantum/tensorproduct.py\nindex 78accaf..c0f21a2 100644\n--- a/sympy/physics/quantum/tensorproduct.py\n+++ b/sympy/physics/quantum/tensorproduct.py\n@@ -246,9 +246,10 @@ def _eval_expand_tensorproduct(self, **hints):\n             if isinstance(args[i], Add):\n                 for aa in args[i].args:\n                     tp = TensorProduct(*args[:i] + (aa,) + args[i + 1:])\n-                    if isinstance(tp, TensorProduct):\n-                        tp = tp._eval_expand_tensorproduct()\n-                    add_args.append(tp)\n+                    c_part, nc_part = tp.args_cnc()\n+                    if len(nc_part) == 1 and isinstance(nc_part[0], TensorProduct):\n+                        nc_part = (nc_part[0]._eval_expand_tensorproduct(),)\n+                    add_args.append(Mul(*c_part) * Mul(*nc_part))\n                 break\n \n         if add_args:\n"
+  },
+  {
+    "instance_id": "sympy__sympy-24213",
+    "model_name_or_path": "isha-s10-paced",
+    "model_patch": "diff --git a/sympy/physics/units/unitsystem.py b/sympy/physics/units/unitsystem.py\nindex a436880..5705c82 100644\n--- a/sympy/physics/units/unitsystem.py\n+++ b/sympy/physics/units/unitsystem.py\n@@ -175,7 +175,7 @@ def _collect_factor_and_dimension(self, expr):\n             for addend in expr.args[1:]:\n                 addend_factor, addend_dim = \\\n                     self._collect_factor_and_dimension(addend)\n-                if dim != addend_dim:\n+                if not self.get_dimension_system().equivalent_dims(dim, addend_dim):\n                     raise ValueError(\n                         'Dimension of \"{}\" is {}, '\n                         'but it should be {}'.format(\n"
+  }
+]
