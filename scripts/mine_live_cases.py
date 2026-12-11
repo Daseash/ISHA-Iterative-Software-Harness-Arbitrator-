@@ -20,6 +20,9 @@ DEFAULT_REPOS = [
     "pylint-dev/pylint",
     "marshmallow-code/marshmallow",
     "more-itertools/more-itertools",
+    "pallets/werkzeug",
+    "pallets/jinja",
+    "aio-libs/aiohttp",
 ]
 
 
@@ -53,7 +56,7 @@ def _reconstruct_test_patch(test_files: list[dict]) -> str:
 
 
 def mine_repo_prs(repo: str, limit: int = 3, cutoff: str = "2025-01-01") -> list[dict]:
-    prs = _gh_api(f"repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=30")
+    prs = _gh_api(f"repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100")
     slug = repo.split("/")[-1]
     cases: list[dict] = []
     for pr in prs:
@@ -96,7 +99,7 @@ def main() -> int:
     args = parser.parse_args()
 
     all_cases: list[dict] = []
-    per_repo = max(1, (args.target + len(DEFAULT_REPOS) - 1) // len(DEFAULT_REPOS))
+    per_repo = max(5, (args.target + len(DEFAULT_REPOS) - 1) // len(DEFAULT_REPOS))
     for repo in DEFAULT_REPOS:
         if len(all_cases) >= args.target:
             break

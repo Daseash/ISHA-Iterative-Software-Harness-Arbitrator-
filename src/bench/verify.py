@@ -41,10 +41,14 @@ DOCKER = os.getenv("ISHA_DOCKER", "docker")
 def instance_meta(record: dict) -> dict:
     """Extract what we need from a cached dataset record."""
     eval_script = record.get("eval_script", "") or ""
+    iid = record.get("instance_id", "")
+    image = record.get("image", "") or ""
+    if not image and iid:
+        image = f"swebench/sweb.eval.x86_64.{iid.replace('__', '_1776_').lower()}:latest"
     return {
-        "instance_id": record.get("instance_id", ""),
+        "instance_id": iid,
         "repo": record.get("repo", ""),
-        "image": record.get("image", "") or "",
+        "image": image,
         "eval_script": eval_script,
         "preamble": _preamble(eval_script),
         "fail_to_pass": record.get("FAIL_TO_PASS", ""),
@@ -59,6 +63,8 @@ def _preamble(eval_script: str) -> str:
     official test patch, ``pip install``) is either redundant or actively
     harmful — we install *our* patch instead of theirs.
     """
+    if not (eval_script or "").strip():
+        return "(source /opt/miniconda3/etc/profile.d/conda.sh && conda activate testbed) 2>/dev/null || true"
     keep: list[str] = []
     for raw in (eval_script or "").splitlines():
         line = raw.strip()

@@ -44,13 +44,21 @@ def _cache_path_for(dataset_name: str) -> Path:
     return DATA_DIR / f"{slug or 'dataset'}.json"
 
 
+def _default_swebench_image(instance_id: str) -> str:
+    return f"swebench/sweb.eval.x86_64.{instance_id.replace('__', '_1776_').lower()}:latest"
+
+
 def load_records(refresh: bool = False) -> list[dict]:
     """Return every record of the benchmark split (cached on disk)."""
     dataset_name = os.getenv("ISHA_BENCH_DATASET", DATASET_NAME)
     split = os.getenv("ISHA_BENCH_SPLIT", SPLIT)
     cache_path = _cache_path_for(dataset_name)
     if cache_path.is_file() and not refresh:
-        return json.loads(cache_path.read_text(encoding="utf-8"))
+        rows = json.loads(cache_path.read_text(encoding="utf-8"))
+        for row in rows:
+            if isinstance(row, dict) and row.get("instance_id") and not row.get("image"):
+                row["image"] = _default_swebench_image(str(row["instance_id"]))
+        return rows
 
     from datasets import load_dataset
 

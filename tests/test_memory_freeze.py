@@ -108,5 +108,7 @@ def test_dataset_verified_does_not_overwrite_lite(monkeypatch, tmp_path):
 
     monkeypatch.setenv("ISHA_BENCH_DATASET", "princeton-nlp/SWE-bench_Verified")
     rows = dataset.load_records()
-    assert rows == [{"instance_id": "verified-1"}]
+    assert len(rows) == 1
+    assert rows[0]["instance_id"] == "verified-1"
+    assert rows[0]["image"] == "swebench/sweb.eval.x86_64.verified-1:latest"
     assert json.loads(lite_file.read_text(encoding="utf-8")) == [{"instance_id": "lite-1"}]
