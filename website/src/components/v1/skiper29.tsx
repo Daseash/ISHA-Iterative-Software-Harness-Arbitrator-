@@ -174,11 +174,11 @@ export function Skiper29() {
         {/* ================= HERO: SKIPER6 HOVER REVEAL ================= */}
         <section
           id="hero"
-          className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center px-4 sm:px-8 pt-20 pb-10 sm:pt-24 sm:pb-12 bg-transparent"
+          className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center px-2 sm:px-6 pt-16 pb-6 sm:pt-20 sm:pb-8 bg-transparent"
         >
           <motion.div
             style={{ scale: heroScale }}
-            className="relative z-10 w-full max-w-7xl flex flex-col items-center justify-center text-center"
+            className="relative z-10 w-full max-w-[96vw] flex flex-col items-center justify-center text-center"
           >
             <HoverMember
               teamMembers={heroMembers}
@@ -188,7 +188,7 @@ export function Skiper29() {
               sliceImages={true}
             >
               {/* Acronym Expansion Tagline */}
-              <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs font-bold tracking-[0.28em] uppercase text-neutral-500 dark:text-neutral-400">
+              <div className="mt-2 sm:mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs font-bold tracking-[0.28em] uppercase text-neutral-500 dark:text-neutral-400">
                 <span>ITERATIVE</span>
                 <span className="text-red-600">•</span>
                 <span>SOFTWARE</span>

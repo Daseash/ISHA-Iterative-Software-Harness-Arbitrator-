@@ -205,7 +205,7 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
       </div>
 
       {/* Giant Display Text matching AboutSection font style & Skiper6 simultaneous per-letter transition */}
-      <div className="relative mt-2 sm:mt-3 h-[clamp(6rem,23vw,18.5rem)] w-full max-w-7xl overflow-hidden px-3">
+      <div className="relative mt-1 sm:mt-2 h-[clamp(7.5rem,30vw,28rem)] w-full max-w-[94vw] overflow-hidden px-2">
         <AnimatePresence initial={false}>
           <motion.h1
             key={activeName}
@@ -216,12 +216,12 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
               fontVariationSettings: '"opsz" 50',
               fontSize:
                 characters.length <= 5
-                  ? "clamp(5.2rem, 22.5vw, 18rem)"
+                  ? "clamp(6.5rem, 30vw, 28rem)"
                   : characters.length <= 7
-                  ? "clamp(3.8rem, 17vw, 14rem)"
+                  ? "clamp(4.2rem, 18.8vw, 18rem)"
                   : characters.length <= 8
-                  ? "clamp(3.4rem, 15.2vw, 12.8rem)"
-                  : "clamp(2.8rem, 12.8vw, 10.8rem)",
+                  ? "clamp(3.6rem, 16.5vw, 15.5rem)"
+                  : "clamp(3rem, 13.8vw, 13rem)",
               color: isHovered
                 ? isCustomHoverColor
                   ? hoverTextColor
