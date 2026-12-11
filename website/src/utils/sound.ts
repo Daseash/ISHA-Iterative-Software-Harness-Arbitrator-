@@ -42,13 +42,10 @@ class SoundManager {
   private preloadTick() {
     if (this.isTickLoading || this.tickBuffer || typeof window === "undefined") return;
     this.isTickLoading = true;
-    fetch("/sfx/tick.wav")
+    fetch("https://skiper-ui.com/sfx/tick.wav")
       .then((res) => {
-        if (!res.ok) throw new Error("Local sfx fetch failed");
+        if (!res.ok) throw new Error("Remote sfx fetch failed");
         return res.arrayBuffer();
-      })
-      .catch(() => {
-        return fetch("https://skiper-ui.com/sfx/tick.wav").then((res) => res.arrayBuffer());
       })
       .then(async (arrayBuffer) => {
         const ctx = this.getContext();
@@ -60,6 +57,26 @@ class SoundManager {
       .finally(() => {
         this.isTickLoading = false;
       });
+  }
+
+  // Crisp synthesized mechanical tick fallback when tick.wav is unavailable
+  private playSynthTick(ctx: AudioContext) {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(1150, now);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 0.028);
+
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.035);
   }
 
   // Authentic tactile "tik" sound matching skiper-ui.com/v1/skiper24
@@ -79,10 +96,7 @@ class SoundManager {
         return;
       }
 
-      // If AudioBuffer hasn't decoded yet, play HTML5 Audio
-      const audio = new Audio("/sfx/tick.wav");
-      audio.volume = 0.75;
-      audio.play().catch(() => {});
+      this.playSynthTick(ctx);
     } catch {}
   }
 

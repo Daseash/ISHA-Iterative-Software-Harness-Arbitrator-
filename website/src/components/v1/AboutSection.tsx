@@ -254,46 +254,58 @@ export const AboutSection: React.FC = () => {
 
             {/* Verified Impact Breakdown */}
             <div className="pt-4 space-y-5 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2 border-b border-neutral-300/80 dark:border-neutral-800 pb-3">
-                <span className="text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full bg-red-600/10 text-red-700 dark:text-red-400 uppercase tracking-wider">
-                  546 LABELED RUNS · 300 DOCKER BENCHMARKS
-                </span>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full bg-red-600/10 text-red-700 dark:text-red-400 uppercase tracking-wider">
+                    546 LABELED RUNS · 300 DOCKER BENCHMARKS
+                  </span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="h-px w-[78%] bg-gradient-to-r from-neutral-900/25 from-0% via-neutral-900/20 via-60% to-transparent to-100% dark:from-[#F9F7EF]/25 dark:via-[#F9F7EF]/20 dark:to-transparent"
+                />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
                 {IMPACT_XYZ_CARDS.map((card) => (
                   <div
                     key={card.id}
-                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-950/80 p-5 space-y-3 shadow-xs"
+                    className="flex flex-col justify-between bg-transparent pt-1"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-mono uppercase tracking-widest font-black text-neutral-500 dark:text-neutral-400">
-                        {card.tag}
-                      </span>
-                      <span
-                        className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${card.badgeClass}`}
-                      >
-                        {card.badge}
-                      </span>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono uppercase tracking-widest font-black text-neutral-500 dark:text-neutral-400">
+                          {card.tag}
+                        </span>
+                        <span
+                          className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${card.badgeClass}`}
+                        >
+                          {card.badge}
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold leading-relaxed text-neutral-800 dark:text-neutral-200">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-red-600 dark:text-red-400 font-black mr-1.5">
+                          X:
+                        </span>
+                        {card.x}
+                      </p>
+                      <p className="text-sm font-bold leading-relaxed text-neutral-700 dark:text-neutral-300">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400 font-black mr-1.5">
+                          Y:
+                        </span>
+                        {card.y}
+                      </p>
+                      <p className="text-xs font-bold leading-relaxed text-neutral-600 dark:text-neutral-400">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-black mr-1.5">
+                          Z:
+                        </span>
+                        {card.z}
+                      </p>
                     </div>
-                    <p className="text-sm font-bold leading-relaxed text-neutral-800 dark:text-neutral-200">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-red-600 dark:text-red-400 font-black mr-1.5">
-                        X:
-                      </span>
-                      {card.x}
-                    </p>
-                    <p className="text-sm font-bold leading-relaxed text-neutral-700 dark:text-neutral-300">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-blue-600 dark:text-blue-400 font-black mr-1.5">
-                        Y:
-                      </span>
-                      {card.y}
-                    </p>
-                    <p className="text-xs font-bold leading-relaxed text-neutral-600 dark:text-neutral-400">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-black mr-1.5">
-                        Z:
-                      </span>
-                      {card.z}
-                    </p>
+                    <div
+                      aria-hidden="true"
+                      className="mt-5 h-px w-[82%] bg-gradient-to-r from-neutral-900/25 from-0% via-neutral-900/20 via-60% to-transparent to-100% dark:from-[#F9F7EF]/25 dark:via-[#F9F7EF]/20 dark:to-transparent"
+                    />
                   </div>
                 ))}
               </div>

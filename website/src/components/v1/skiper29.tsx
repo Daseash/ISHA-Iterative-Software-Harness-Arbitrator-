@@ -1,13 +1,12 @@
 import { useEffect, useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Lenis from "lenis";
-import { RollingText } from "./skiper27";
+import { HoverMember, type TeamMember } from "./skiper6";
 import { TextRoll } from "./skiper58";
 import { Navbar_001 } from "./skiper13";
 import { PipelinePlanes } from "../ui/PipelinePlanes";
 import { ScrollHighlight } from "./ScrollHighlight";
 import { AboutSection } from "./AboutSection";
-import { MovingDotsHero } from "./MovingDotsHero";
 import { VercelSnapText } from "../unlumen-ui/vercel-snap-text";
 import { CliSection } from "./CliSection";
 import { HoverExpand_001 } from "./skiper52";
@@ -52,6 +51,33 @@ export function Skiper29() {
 
   // Photo 1 parallax layer
   const yBg1 = useTransform(scrollYProgress, [0, 0.4], ["0%", "-20%"]);
+
+  const heroMembers: TeamMember[] = [
+    {
+      name: "ITERATIVE",
+      image: "/eyes.jpg",
+      objectPosition: "0% 50%",
+      link: "#about",
+    },
+    {
+      name: "SOFTWARE",
+      image: "/eyes.jpg",
+      objectPosition: "33% 50%",
+      link: "#pipeline",
+    },
+    {
+      name: "HARNESS",
+      image: "/eyes.jpg",
+      objectPosition: "66% 50%",
+      link: "#cli",
+    },
+    {
+      name: "ARBITRATOR",
+      image: "/eyes.jpg",
+      objectPosition: "100% 50%",
+      link: "/stats",
+    },
+  ];
 
   const eyesGallery = [
     {
@@ -146,18 +172,15 @@ export function Skiper29() {
         </defs>
       </svg>
 
-      {/* ================= HERO 1: MOVING DOTS HERO ================= */}
-      <MovingDotsHero />
-
       {/* ================= HERO & ABOUT CONTINUOUS FLOW ================= */}
       <div className="relative w-full bg-[#F9F7EF] dark:bg-black transition-colors">
 
-        {/* ================= HERO: EXACT SKIPER27 ROLLING TEXT & SCROLL INDICATOR ================= */}
+        {/* ================= HERO: SKIPER6 HOVER REVEAL & SCROLL INDICATOR ================= */}
         <section
           id="hero"
-          className="relative z-10 min-h-[85vh] w-full flex flex-col justify-center items-center px-4 sm:px-8 pt-24 pb-16 sm:pt-28 sm:pb-20 bg-transparent"
+          className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center px-4 sm:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20 bg-transparent"
         >
-          {/* Top: Authentic Skiper27 Scroll Down Indicator with Gradient Line */}
+          {/* Top: Authentic Scroll Down Indicator with Gradient Line */}
           <div className="relative mb-6 sm:mb-8 flex flex-col items-center justify-center text-center z-20 select-none">
             <span className="relative max-w-[14ch] text-[10px] sm:text-xs font-mono uppercase tracking-[0.25em] opacity-40 text-neutral-900 dark:text-[#F9F7EF] leading-tight after:absolute after:left-1/2 after:top-full after:mt-2 after:h-10 sm:after:h-14 after:w-px after:bg-gradient-to-b after:from-neutral-900 dark:after:from-[#F9F7EF] after:to-transparent after:content-['']">
               scroll down to see
@@ -166,60 +189,44 @@ export function Skiper29() {
 
           <motion.div
             style={{ scale: heroScale }}
-            className="relative z-10 w-full max-w-5xl flex flex-col items-center justify-center text-center mt-4 sm:mt-6"
+            className="relative z-10 w-full max-w-7xl flex flex-col items-center justify-center text-center mt-4 sm:mt-6"
           >
-            {/* Authentic Skiper27 Stacked Rolling Typography */}
-            <div className="flex flex-col items-center justify-center w-full select-none text-center">
-              <RollingText
-                text="ISHA"
-                speed={0.05}
-                duration={4}
-                className="text-6xl sm:text-8xl md:text-9xl lg:text-[130px] font-black tracking-tight text-red-600 dark:text-red-500 uppercase leading-[0.9]"
-              />
-              <RollingText
-                text="SOFTWARE HARNESS"
-                speed={0.05}
-                duration={4}
-                className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-neutral-900 dark:text-[#F9F7EF] uppercase leading-[0.9] mt-2 sm:mt-3"
-              />
-              <RollingText
-                text="ARBITRATOR"
-                speed={0.05}
-                duration={4}
-                className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-neutral-900 dark:text-[#F9F7EF] uppercase leading-[0.9] mt-2 sm:mt-3"
-              />
-            </div>
+            <HoverMember
+              teamMembers={heroMembers}
+              defaultName="ISHA"
+              hoverTextColor="#dc2626"
+              cursorColor="#dc2626"
+            >
+              {/* Acronym Expansion Tagline */}
+              <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs font-bold tracking-[0.28em] uppercase text-neutral-500 dark:text-neutral-400">
+                <span>ITERATIVE</span>
+                <span className="text-red-600">•</span>
+                <span>SOFTWARE</span>
+                <span className="text-red-600">•</span>
+                <span>HARNESS</span>
+                <span className="text-red-600">•</span>
+                <span>ARBITRATOR</span>
+              </div>
 
-            {/* Acronym Expansion Tagline */}
-            <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs font-bold tracking-[0.28em] uppercase text-neutral-500 dark:text-neutral-400">
-              <span>ITERATIVE</span>
-              <span className="text-red-600">•</span>
-              <span>SOFTWARE</span>
-              <span className="text-red-600">•</span>
-              <span>HARNESS</span>
-              <span className="text-red-600">•</span>
-              <span>ARBITRATOR</span>
-            </div>
+              {/* Direct Hero Action Buttons */}
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4 z-30">
+                <a
+                  href="/fix"
+                  className="group relative inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm tracking-wide shadow-xl shadow-red-600/30 hover:shadow-red-600/50 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
+                >
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                  <span>TRY ISHA FIX</span>
+                  <ArrowUpRight className="w-4 h-4 stroke-[3] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </a>
 
-
-            {/* Direct Hero Action Buttons */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4 z-30">
-              <a
-                href="/fix"
-                className="group relative inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm tracking-wide shadow-xl shadow-red-600/30 hover:shadow-red-600/50 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-              >
-                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                <span>TRY ISHA FIX</span>
-                <ArrowUpRight className="w-4 h-4 stroke-[3] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </a>
-
-              <a
-                href="/stats"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border-2 border-neutral-800 dark:border-neutral-200 hover:border-red-600 dark:hover:border-red-500 text-neutral-900 dark:text-white hover:text-red-600 dark:hover:text-red-500 font-black text-sm tracking-wide hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer backdrop-blur-md"
-              >
-                <span>LIVE BENCHMARKS</span>
-              </a>
-            </div>
+                <a
+                  href="/stats"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border-2 border-neutral-800 dark:border-neutral-200 hover:border-red-600 dark:hover:border-red-500 text-neutral-900 dark:text-white hover:text-red-600 dark:hover:text-red-500 font-black text-sm tracking-wide hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer backdrop-blur-md"
+                >
+                  <span>LIVE BENCHMARKS</span>
+                </a>
+              </div>
+            </HoverMember>
           </motion.div>
         </section>
 
