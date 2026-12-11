@@ -19,6 +19,7 @@ export interface HoverMemberProps {
   textColor?: string;
   hoverTextColor?: string;
   cursorColor?: string;
+  sliceImages?: boolean;
   children?: React.ReactNode;
 }
 
@@ -30,6 +31,7 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
   textColor,
   hoverTextColor = "#dc2626",
   cursorColor = "#dc2626",
+  sliceImages = false,
   children,
 }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -133,7 +135,7 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
               }}
               transition={{ type: "spring", stiffness: 380, damping: 26 }}
               style={{ zIndex: isThisHovered ? 25 : 1 }}
-              className={`relative h-14 w-14 sm:h-16 sm:w-16 md:h-[74px] md:w-[74px] overflow-hidden rounded-xl border transition-colors duration-200 ${
+              className={`relative h-16 w-14 sm:h-20 sm:w-16 md:h-[88px] md:w-[74px] overflow-hidden rounded-xl border transition-colors duration-200 ${
                 isThisHovered
                   ? "border-red-600/80 shadow-xl shadow-red-600/20"
                   : "border-neutral-900/10 dark:border-white/15 shadow-md shadow-black/10"
@@ -143,8 +145,22 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
                 src={member.image}
                 alt={member.name}
                 draggable={false}
-                style={member.objectPosition ? { objectPosition: member.objectPosition } : undefined}
-                className="h-full w-full object-cover transition-transform duration-500 ease-out"
+                style={
+                  sliceImages
+                    ? {
+                        width: `${Math.max(1, teamMembers.length) * 100}%`,
+                        left: `-${idx * 100}%`,
+                        objectPosition: member.objectPosition || "center",
+                      }
+                    : member.objectPosition
+                    ? { objectPosition: member.objectPosition }
+                    : undefined
+                }
+                className={
+                  sliceImages
+                    ? "absolute inset-y-0 h-full max-w-none object-cover object-center transition-transform duration-500 ease-out select-none pointer-events-none"
+                    : "h-full w-full object-cover transition-transform duration-500 ease-out select-none pointer-events-none"
+                }
               />
             </motion.div>
           );
@@ -261,25 +277,21 @@ export const DemoSkiper6: React.FC = () => {
     {
       name: "ITERATIVE",
       image: "/eyes.jpg",
-      objectPosition: "0% 50%",
       link: "/#about",
     },
     {
       name: "SOFTWARE",
       image: "/eyes.jpg",
-      objectPosition: "33% 50%",
       link: "/#pipeline",
     },
     {
       name: "HARNESS",
       image: "/eyes.jpg",
-      objectPosition: "66% 50%",
       link: "/#cli",
     },
     {
       name: "ARBITRATOR",
       image: "/eyes.jpg",
-      objectPosition: "100% 50%",
       link: "/stats",
     },
   ];
@@ -290,6 +302,7 @@ export const DemoSkiper6: React.FC = () => {
       defaultName="ISHA"
       hoverTextColor="#dc2626"
       cursorColor="#dc2626"
+      sliceImages={true}
     />
   );
 };

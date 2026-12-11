@@ -56,25 +56,21 @@ export function Skiper29() {
     {
       name: "ITERATIVE",
       image: "/eyes.jpg",
-      objectPosition: "0% 50%",
       link: "#about",
     },
     {
       name: "SOFTWARE",
       image: "/eyes.jpg",
-      objectPosition: "33% 50%",
       link: "#pipeline",
     },
     {
       name: "HARNESS",
       image: "/eyes.jpg",
-      objectPosition: "66% 50%",
       link: "#cli",
     },
     {
       name: "ARBITRATOR",
       image: "/eyes.jpg",
-      objectPosition: "100% 50%",
       link: "/stats",
     },
   ];
@@ -178,24 +174,25 @@ export function Skiper29() {
         {/* ================= HERO: SKIPER6 HOVER REVEAL & SCROLL INDICATOR ================= */}
         <section
           id="hero"
-          className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center px-4 sm:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20 bg-transparent"
+          className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center px-4 sm:px-8 pt-24 pb-12 sm:pt-28 sm:pb-14 bg-transparent"
         >
           {/* Top: Authentic Scroll Down Indicator with Gradient Line */}
-          <div className="relative mb-6 sm:mb-8 flex flex-col items-center justify-center text-center z-20 select-none">
-            <span className="relative max-w-[14ch] text-[10px] sm:text-xs font-mono uppercase tracking-[0.25em] opacity-40 text-neutral-900 dark:text-[#F9F7EF] leading-tight after:absolute after:left-1/2 after:top-full after:mt-2 after:h-10 sm:after:h-14 after:w-px after:bg-gradient-to-b after:from-neutral-900 dark:after:from-[#F9F7EF] after:to-transparent after:content-['']">
+          <div className="relative mb-4 sm:mb-6 flex flex-col items-center justify-center text-center z-20 select-none">
+            <span className="relative max-w-[14ch] text-[10px] sm:text-xs font-mono uppercase tracking-[0.25em] opacity-40 text-neutral-900 dark:text-[#F9F7EF] leading-tight after:absolute after:left-1/2 after:top-full after:mt-2 after:h-8 sm:after:h-10 after:w-px after:bg-gradient-to-b after:from-neutral-900 dark:after:from-[#F9F7EF] after:to-transparent after:content-['']">
               scroll down to see
             </span>
           </div>
 
           <motion.div
             style={{ scale: heroScale }}
-            className="relative z-10 w-full max-w-7xl flex flex-col items-center justify-center text-center mt-4 sm:mt-6"
+            className="relative z-10 w-full max-w-7xl flex flex-col items-center justify-center text-center mt-2 sm:mt-4"
           >
             <HoverMember
               teamMembers={heroMembers}
               defaultName="ISHA"
               hoverTextColor="#dc2626"
               cursorColor="#dc2626"
+              sliceImages={true}
             >
               {/* Acronym Expansion Tagline */}
               <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs font-bold tracking-[0.28em] uppercase text-neutral-500 dark:text-neutral-400">
@@ -209,7 +206,7 @@ export function Skiper29() {
               </div>
 
               {/* Direct Hero Action Buttons */}
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4 z-30">
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-4 z-30">
                 <a
                   href="/fix"
                   className="group relative inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm tracking-wide shadow-xl shadow-red-600/30 hover:shadow-red-600/50 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
