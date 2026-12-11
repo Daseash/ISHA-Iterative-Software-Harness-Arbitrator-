@@ -171,21 +171,14 @@ export function Skiper29() {
       {/* ================= HERO & ABOUT CONTINUOUS FLOW ================= */}
       <div className="relative w-full bg-[#F9F7EF] dark:bg-black transition-colors">
 
-        {/* ================= HERO: SKIPER6 HOVER REVEAL & SCROLL INDICATOR ================= */}
+        {/* ================= HERO: SKIPER6 HOVER REVEAL ================= */}
         <section
           id="hero"
           className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center px-4 sm:px-8 pt-20 pb-10 sm:pt-24 sm:pb-12 bg-transparent"
         >
-          {/* Top: Authentic Scroll Down Indicator with Gradient Line */}
-          <div className="relative mb-3 sm:mb-4 flex flex-col items-center justify-center text-center z-20 select-none">
-            <span className="relative max-w-[14ch] text-[10px] sm:text-xs font-mono uppercase tracking-[0.25em] opacity-40 text-neutral-900 dark:text-[#F9F7EF] leading-tight after:absolute after:left-1/2 after:top-full after:mt-1.5 after:h-6 sm:after:h-8 after:w-px after:bg-gradient-to-b after:from-neutral-900 dark:after:from-[#F9F7EF] after:to-transparent after:content-['']">
-              scroll down to see
-            </span>
-          </div>
-
           <motion.div
             style={{ scale: heroScale }}
-            className="relative z-10 w-full max-w-7xl flex flex-col items-center justify-center text-center mt-1 sm:mt-2"
+            className="relative z-10 w-full max-w-7xl flex flex-col items-center justify-center text-center"
           >
             <HoverMember
               teamMembers={heroMembers}
@@ -195,7 +188,7 @@ export function Skiper29() {
               sliceImages={true}
             >
               {/* Acronym Expansion Tagline */}
-              <div className="mt-2 sm:mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs font-bold tracking-[0.28em] uppercase text-neutral-500 dark:text-neutral-400">
+              <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-xs font-bold tracking-[0.28em] uppercase text-neutral-500 dark:text-neutral-400">
                 <span>ITERATIVE</span>
                 <span className="text-red-600">•</span>
                 <span>SOFTWARE</span>
@@ -203,25 +196,6 @@ export function Skiper29() {
                 <span>HARNESS</span>
                 <span className="text-red-600">•</span>
                 <span>ARBITRATOR</span>
-              </div>
-
-              {/* Direct Hero Action Buttons */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-4 z-30">
-                <a
-                  href="/fix"
-                  className="group relative inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm tracking-wide shadow-xl shadow-red-600/30 hover:shadow-red-600/50 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-                >
-                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                  <span>TRY ISHA FIX</span>
-                  <ArrowUpRight className="w-4 h-4 stroke-[3] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </a>
-
-                <a
-                  href="/stats"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border-2 border-neutral-800 dark:border-neutral-200 hover:border-red-600 dark:hover:border-red-500 text-neutral-900 dark:text-white hover:text-red-600 dark:hover:text-red-500 font-black text-sm tracking-wide hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer backdrop-blur-md"
-                >
-                  <span>LIVE BENCHMARKS</span>
-                </a>
               </div>
             </HoverMember>
           </motion.div>
