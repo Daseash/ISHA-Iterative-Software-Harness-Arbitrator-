@@ -212,20 +212,22 @@ def ensure_repo_env(
     base_cache = Path(cache_root) if cache_root else Path.home() / ".cache" / "isha" / "envs"
     env_dir = base_cache / f"{repo.name}-{commit}"
     py_bin = _venv_python(env_dir)
+    sentinel = env_dir / ".isha_pytest_ok"
 
-    if py_bin.is_file():
+    if py_bin.is_file() and sentinel.is_file():
         return py_bin
 
     try:
         env_dir.parent.mkdir(parents=True, exist_ok=True)
-        proc = subprocess.run(
-            [uv_bin, "venv", str(env_dir)],
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        if proc.returncode != 0 or not py_bin.is_file():
-            return Path(sys.executable)
+        if not py_bin.is_file():
+            proc = subprocess.run(
+                [uv_bin, "venv", str(env_dir)],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            if proc.returncode != 0 or not py_bin.is_file():
+                return Path(sys.executable)
 
         # Install dependencies if manifests exist
         req_files = sorted(repo.glob("requirements*.txt"))
@@ -239,17 +241,37 @@ def ensure_repo_env(
             )
 
         if (repo / "pyproject.toml").is_file() or (repo / "setup.cfg").is_file():
-            subprocess.run(
-                [uv_bin, "pip", "install", "--python", str(py_bin), "-e", "."],
-                cwd=str(repo),
-                capture_output=True,
-                text=True,
-                timeout=300,
-            )
+            for target_spec in (".[test]", ".[dev]", "."):
+                inst = subprocess.run(
+                    [uv_bin, "pip", "install", "--python", str(py_bin), "-e", target_spec],
+                    cwd=str(repo),
+                    capture_output=True,
+                    text=True,
+                    timeout=300,
+                )
+                if inst.returncode == 0:
+                    break
+
+        subprocess.run(
+            [uv_bin, "pip", "install", "--python", str(py_bin), "pytest"],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        chk = subprocess.run(
+            [str(py_bin), "-m", "pytest", "--version"],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if chk.returncode == 0:
+            sentinel.write_text("ok\n", encoding="utf-8")
+            return py_bin
+        return Path(sys.executable)
     except Exception:
         return Path(sys.executable)
-
-    return py_bin if py_bin.is_file() else Path(sys.executable)
 
 
 def run_repo_tests(

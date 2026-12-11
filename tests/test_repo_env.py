@@ -99,6 +99,7 @@ def test_ensure_repo_env_cache_hit(tmp_path: Path, monkeypatch) -> None:
     )
     py_bin.parent.mkdir(parents=True)
     py_bin.write_text("", encoding="utf-8")
+    (env_dir / ".isha_pytest_ok").write_text("ok\n", encoding="utf-8")
 
     with (
         patch("src.tools.repo_env.shutil.which", return_value="uv"),
@@ -226,3 +227,32 @@ def test_realworld_test_patch_non_leaking(tmp_path: Path, monkeypatch) -> None:
     assert res["stages"]["after"]["must_pass_passed"] is True
     assert res["resolved"] is True
     assert "assert True" in (repo / "test_app.py").read_text(encoding="utf-8")
+
+
+def test_ensure_repo_env_installs_pytest(tmp_path, monkeypatch):
+    from unittest.mock import patch
+    import subprocess
+    from src.tools import repo_env
+
+    monkeypatch.delenv("ISHA_FORCE_OFFLINE", raising=False)
+    repo = tmp_path / "sample_repo"
+    repo.mkdir()
+    (repo / "pyproject.toml").write_text('[project]\nname="sample"\n', encoding="utf-8")
+    cache = tmp_path / "cache"
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if len(cmd) >= 2 and cmd[1] == "venv":
+            venv_dir = Path(cmd[2])
+            py = repo_env._venv_python(venv_dir)
+            py.parent.mkdir(parents=True, exist_ok=True)
+            py.write_text("", encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0, stdout="pytest 8.0", stderr="")
+
+    with patch("shutil.which", return_value="uv"), patch("subprocess.run", side_effect=fake_run):
+        py_bin = repo_env.ensure_repo_env(repo, cache_root=cache)
+
+    assert py_bin.name.startswith("python")
+    assert (py_bin.parent.parent / ".isha_pytest_ok").is_file()
+    assert any("pytest" in c for c in calls)

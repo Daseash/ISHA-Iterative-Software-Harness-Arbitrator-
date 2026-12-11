@@ -56,8 +56,8 @@ def _git(repo: str, *args: str, timeout: int = 300) -> tuple[int, str]:
         return 1, f"{type(exc).__name__}: {exc}"
 
 
-def _pytest(repo: str, target: str | list[str] | None) -> tuple[bool, int, int]:
-    """Run the repo's tests; return (passed, n_passed, n_failed)."""
+def _pytest_detail(repo: str, target: str | list[str] | None) -> tuple[bool, int, int, int, str]:
+    """Run the repo's tests; return (passed, n_passed, n_failed, returncode, stderr_tail)."""
     if isinstance(target, str):
         targets = [target] if target else None
     elif isinstance(target, list):
@@ -70,6 +70,8 @@ def _pytest(repo: str, target: str | list[str] | None) -> tuple[bool, int, int]:
         timeout=900,
     )
     out = res.get("stdout", "") or ""
+    stderr = (res.get("stderr", "") or "")[-300:]
+    rc = int(res.get("returncode", 1))
     passed = failed = 0
     m = re.search(r"(\d+) passed", out)
     if m:
@@ -77,7 +79,13 @@ def _pytest(repo: str, target: str | list[str] | None) -> tuple[bool, int, int]:
     m = re.search(r"(\d+) failed", out)
     if m:
         failed = int(m.group(1))
-    return bool(res.get("passed")) and failed == 0, passed, failed
+    return bool(res.get("passed")) and failed == 0, passed, failed, rc, stderr
+
+
+def _pytest(repo: str, target: str | list[str] | None) -> tuple[bool, int, int]:
+    """Run the repo's tests; return (passed, n_passed, n_failed)."""
+    ok, passed, failed, _, _ = _pytest_detail(repo, target)
+    return ok, passed, failed
 
 
 def _apply_patch(repo: str, patch: str, case_name: str = "realworld") -> tuple[bool, str]:
@@ -225,9 +233,10 @@ def run_case(case: dict, work_root: Path) -> dict:
                 result["error"] = f"baseline test_patch failed: {tp_msg[:300]}"
                 return result
 
-        before_pass, b_p, b_f = _pytest(repo, must_fail or None)
+        before_pass, b_p, b_f, b_rc, b_err = _pytest_detail(repo, must_fail or None)
         result["stages"]["baseline"] = {"must_fail_passed": before_pass,
-                                        "passed": b_p, "failed": b_f}
+                                        "passed": b_p, "failed": b_f,
+                                        "returncode": b_rc, "stderr_tail": b_err}
 
         if test_patch and is_git:
             _rollback_git(repo)
@@ -268,9 +277,10 @@ def run_case(case: dict, work_root: Path) -> dict:
                 result["error"] = f"after test_patch failed: {tp_msg[:300]}"
                 return result
 
-        after_pass, a_p, a_f = _pytest(repo, must_pass or None)
+        after_pass, a_p, a_f, a_rc, a_err = _pytest_detail(repo, must_pass or None)
         result["stages"]["after"] = {"must_pass_passed": after_pass,
-                                     "passed": a_p, "failed": a_f}
+                                     "passed": a_p, "failed": a_f,
+                                     "returncode": a_rc, "stderr_tail": a_err}
         result["resolved"] = bool(after_pass) and (not test_patch or not before_pass)
     finally:
         if is_git:
