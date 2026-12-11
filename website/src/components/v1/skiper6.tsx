@@ -204,25 +204,24 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
         })}
       </div>
 
-      {/* Giant Display Text matching AboutSection font style & Skiper6 scale */}
-      <div className="relative mt-2 sm:mt-3 flex h-[clamp(5.8rem,21vw,16.5rem)] w-full max-w-7xl items-center justify-center overflow-hidden px-3 py-2">
-        <AnimatePresence mode="wait">
+      {/* Giant Display Text matching AboutSection font style & Skiper6 simultaneous per-letter transition */}
+      <div className="relative mt-2 sm:mt-3 h-[clamp(6rem,23vw,18.5rem)] w-full max-w-7xl overflow-hidden px-3">
+        <AnimatePresence initial={false}>
           <motion.h1
             key={activeName}
-            initial={{ y: "105%", opacity: 0 }}
-            animate={{ y: "0%", opacity: 1 }}
-            exit={{ y: "-105%", opacity: 0 }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             style={{
               fontVariationSettings: '"opsz" 50',
               fontSize:
                 characters.length <= 5
-                  ? "clamp(4.8rem, 20vw, 15.5rem)"
+                  ? "clamp(5.2rem, 22.5vw, 18rem)"
                   : characters.length <= 7
-                  ? "clamp(3.6rem, 16.5vw, 13rem)"
+                  ? "clamp(3.8rem, 17vw, 14rem)"
                   : characters.length <= 8
-                  ? "clamp(3.2rem, 14.8vw, 11.8rem)"
-                  : "clamp(2.6rem, 12.2vw, 10rem)",
+                  ? "clamp(3.4rem, 15.2vw, 12.8rem)"
+                  : "clamp(2.8rem, 12.8vw, 10.8rem)",
               color: isHovered
                 ? isCustomHoverColor
                   ? hoverTextColor
@@ -231,7 +230,7 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
                 ? textColor
                 : undefined,
             }}
-            className={`font-sans whitespace-nowrap font-black uppercase tracking-tight leading-none transition-colors duration-200 ${
+            className={`font-sans absolute inset-0 flex items-center justify-center whitespace-nowrap font-black uppercase tracking-tight leading-none ${
               isHovered
                 ? !isCustomHoverColor
                   ? hoverTextColor
@@ -241,7 +240,44 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
                 : ""
             }`}
           >
-            {activeName}
+            {characters.map((char, i) => {
+              const center = (characters.length - 1) / 2;
+              const delay = Math.abs(i - center) * 0.026;
+              return (
+                <span
+                  key={`${activeName}-${i}`}
+                  style={{
+                    marginRight: i < characters.length - 1 ? "-0.028em" : undefined,
+                  }}
+                  className="relative inline-block overflow-hidden py-[0.06em]"
+                >
+                  <motion.span
+                    variants={{
+                      initial: { y: "115%" },
+                      animate: {
+                        y: "0%",
+                        transition: {
+                          duration: 0.42,
+                          delay,
+                          ease: [0.76, 0, 0.24, 1],
+                        },
+                      },
+                      exit: {
+                        y: "-115%",
+                        transition: {
+                          duration: 0.42,
+                          delay,
+                          ease: [0.76, 0, 0.24, 1],
+                        },
+                      },
+                    }}
+                    className="inline-block will-change-transform"
+                  >
+                    {char === " " ? "\u00A0" : char}
+                  </motion.span>
+                </span>
+              );
+            })}
           </motion.h1>
         </AnimatePresence>
       </div>
