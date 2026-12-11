@@ -259,7 +259,10 @@ class DependencyGraph:
                 continue
 
             visitor = ASTVisitor(rel)
-            visitor.visit(tree)
+            try:
+                visitor.visit(tree)
+            except RecursionError:
+                continue
 
             # Store definitions
             for sym in visitor.definitions:
