@@ -35,6 +35,10 @@ def _normalize_repo(repo_path: str) -> str:
 
 def record_fix(state) -> bool:
     """Persist a completed attempt (issue, patch, outcome) to the fix ledger."""
+    from src.memory.store import is_memory_frozen
+
+    if is_memory_frozen():
+        return False
     patch = (state.patch or "").strip()
     if not patch or "ERROR" in patch[:60]:
         return False

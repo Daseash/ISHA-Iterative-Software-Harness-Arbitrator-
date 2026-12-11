@@ -41,6 +41,7 @@ if str(ROOT) not in sys.path:
 from src.agents.graph import compiled_graph          # noqa: E402
 from src.agents.state import AgentState             # noqa: E402
 from src.agents.context import build_repo_context   # noqa: E402
+from src.tools.repo_env import run_repo_tests       # noqa: E402
 
 
 def _git(repo: str, *args: str, timeout: int = 300) -> tuple[int, str]:
@@ -55,23 +56,20 @@ def _git(repo: str, *args: str, timeout: int = 300) -> tuple[int, str]:
         return 1, f"{type(exc).__name__}: {exc}"
 
 
-def _pytest(repo: str, target: str | None) -> tuple[bool, int, int]:
+def _pytest(repo: str, target: str | list[str] | None) -> tuple[bool, int, int]:
     """Run the repo's tests; return (passed, n_passed, n_failed)."""
-    args = [sys.executable, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
-    if target:
-        args += [target]
-    args += ["--tb=no"]
-    try:
-        proc = subprocess.run(
-            args, cwd=repo, capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=900,
-        )
-    except Exception as exc:  # noqa: BLE001
-        return False, 0, 0
-    out = proc.stdout or ""
-    # pytest -q summary line: "3 failed, 1 passed in 0.02s" (counts and words
-    # are separate tokens, so parse the whole line, not single tokens).
-    import re
+    if isinstance(target, str):
+        targets = [target] if target else None
+    elif isinstance(target, list):
+        targets = [str(t) for t in target if t] or None
+    else:
+        targets = None
+    res = run_repo_tests(
+        repo,
+        test_targets=targets,
+        timeout=900,
+    )
+    out = res.get("stdout", "") or ""
     passed = failed = 0
     m = re.search(r"(\d+) passed", out)
     if m:
@@ -79,7 +77,7 @@ def _pytest(repo: str, target: str | None) -> tuple[bool, int, int]:
     m = re.search(r"(\d+) failed", out)
     if m:
         failed = int(m.group(1))
-    return failed == 0 and proc.returncode == 0, passed, failed
+    return bool(res.get("passed")) and failed == 0, passed, failed
 
 
 def _apply_patch(repo: str, patch: str, case_name: str = "realworld") -> tuple[bool, str]:
@@ -129,6 +127,30 @@ def _apply_patch(repo: str, patch: str, case_name: str = "realworld") -> tuple[b
     return True, out
 
 
+def _apply_test_patch(repo: str, test_patch: str) -> tuple[bool, str]:
+    """Apply a raw unified diff test_patch directly via git apply."""
+    if not test_patch.strip():
+        return True, ""
+    for extra in ([], ["--3way"]):
+        proc = subprocess.run(
+            ["git", "-C", repo, "apply", *extra, "-"],
+            input=test_patch,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+        )
+        if proc.returncode == 0:
+            return True, (proc.stdout or "").strip()
+    return False, ((proc.stdout or "") + (proc.stderr or "")).strip()
+
+
+def _rollback_git(repo: str) -> None:
+    _git(repo, "checkout", "--", ".")
+    _git(repo, "clean", "-fd")
+
+
 def run_case(case: dict, work_root: Path) -> dict:
     started = time.time()
     result: dict = {"case": case.get("name", "?"), "resolved": False,
@@ -146,10 +168,22 @@ def run_case(case: dict, work_root: Path) -> dict:
         return result
 
     if repo_url and not local:
-        clone_dir = work_root / "clone"
+        repo_slug = re.sub(
+            r"[^A-Za-z0-9_.-]+",
+            "_",
+            repo_url.rstrip("/").split("/")[-1].removesuffix(".git"),
+        ) or "repo"
+        clone_dir = work_root / repo_slug
         if not (clone_dir / ".git").exists():
             subprocess.run(["git", "clone", "--depth", "50", repo_url, str(clone_dir)],
                            capture_output=True, timeout=900)
+        base_commit = str(case.get("base_commit") or "").strip()
+        if base_commit and (clone_dir / ".git").exists():
+            rc, _ = _git(str(clone_dir), "fetch", "origin", base_commit, "--depth", "1")
+            if rc != 0:
+                _git(str(clone_dir), "fetch", "origin")
+            _git(str(clone_dir), "checkout", "-f", base_commit)
+            _git(str(clone_dir), "clean", "-fd")
         local = str(clone_dir)
     if not local or not Path(local).is_dir():
         result["error"] = "repo not available (clone failed or no path)"
@@ -181,53 +215,68 @@ def run_case(case: dict, work_root: Path) -> dict:
     # Baseline: is the bug actually reproducible? Run must_fail tests first.
     must_fail = case.get("must_fail", "")
     must_pass = case.get("must_pass", must_fail)
+    test_patch = str(case.get("test_patch") or "")
 
-    before_pass, b_p, b_f = _pytest(repo, must_fail or None)
-    result["stages"]["baseline"] = {"must_fail_passed": before_pass,
-                                    "passed": b_p, "failed": b_f}
+    try:
+        if test_patch:
+            tp_ok, tp_msg = _apply_test_patch(repo, test_patch)
+            result["stages"]["baseline_test_patch_applied"] = tp_ok
+            if not tp_ok:
+                result["error"] = f"baseline test_patch failed: {tp_msg[:300]}"
+                return result
 
-    state = AgentState(
-        issue_text=issue,
-        repo_path=repo,
-        repo_context=build_repo_context(issue, repo),
-    )
-    out = compiled_graph.invoke(
-        state, config={"configurable": {"thread_id": "realworld",
-                                         "approval_mode": "auto"}})
-    result_state = AgentState(**out) if isinstance(out, dict) else out
-    patch = result_state.patch or ""
-    result["stages"]["patch_chars"] = len(patch)
-    result["stages"]["critic_verdict"] = result_state.critic_verdict
-    result["stages"]["critic_score"] = result_state.critic_score
+        before_pass, b_p, b_f = _pytest(repo, must_fail or None)
+        result["stages"]["baseline"] = {"must_fail_passed": before_pass,
+                                        "passed": b_p, "failed": b_f}
 
-    if not patch.strip():
-        result["error"] = "no patch produced"
+        if test_patch and is_git:
+            _rollback_git(repo)
+
+        state = AgentState(
+            issue_text=issue,
+            repo_path=repo,
+            repo_context=build_repo_context(issue, repo),
+        )
+        out = compiled_graph.invoke(
+            state, config={"configurable": {"thread_id": "realworld",
+                                             "approval_mode": "auto"}})
+        result_state = AgentState(**out) if isinstance(out, dict) else out
+        patch = result_state.patch or ""
+        result["stages"]["patch_chars"] = len(patch)
+        result["stages"]["critic_verdict"] = result_state.critic_verdict
+        result["stages"]["critic_score"] = result_state.critic_score
+
+        if not patch.strip():
+            result["error"] = "no patch produced"
+            return result
+
+        # Keep the model's raw text for post-mortem (the engine may have rewritten it).
+        raw_dir = ROOT / "results" / "realworld"
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        (raw_dir / f"{case.get('name', 'case')}.raw.patch").write_text(
+            patch, encoding="utf-8", newline="\n")
+        ok, apply_msg = _apply_patch(repo, patch, case_name=str(case.get("name", "realworld")))
+        result["stages"]["patch_applied"] = ok
+        if not ok:
+            result["error"] = f"patch did not apply: {apply_msg[:300]}"
+            return result
+
+        if test_patch:
+            tp_ok, tp_msg = _apply_test_patch(repo, test_patch)
+            result["stages"]["after_test_patch_applied"] = tp_ok
+            if not tp_ok:
+                result["error"] = f"after test_patch failed: {tp_msg[:300]}"
+                return result
+
+        after_pass, a_p, a_f = _pytest(repo, must_pass or None)
+        result["stages"]["after"] = {"must_pass_passed": after_pass,
+                                     "passed": a_p, "failed": a_f}
+        result["resolved"] = bool(after_pass) and (not test_patch or not before_pass)
+    finally:
+        if is_git:
+            _rollback_git(repo)
         result["elapsed_s"] = round(time.time() - started, 1)
-        return result
 
-    # Keep the model's raw text for post-mortem (the engine may have rewritten it).
-    raw_dir = ROOT / "results" / "realworld"
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    (raw_dir / f"{case.get('name', 'case')}.raw.patch").write_text(
-        patch, encoding="utf-8", newline="\n")
-    ok, apply_msg = _apply_patch(repo, patch, case_name=str(case.get("name", "realworld")))
-    result["stages"]["patch_applied"] = ok
-    if not ok:
-        result["error"] = f"patch did not apply: {apply_msg[:300]}"
-        result["elapsed_s"] = round(time.time() - started, 1)
-        return result
-
-    after_pass, a_p, a_f = _pytest(repo, must_pass or None)
-    result["stages"]["after"] = {"must_pass_passed": after_pass,
-                                 "passed": a_p, "failed": a_f}
-    result["resolved"] = bool(after_pass)
-
-    # Roll back so a shared checkout is never left dirty (git repos only).
-    if is_git:
-        _git(repo, "checkout", "--", ".")
-        _git(repo, "clean", "-fd")
-
-    result["elapsed_s"] = round(time.time() - started, 1)
     return result
 
 
@@ -236,6 +285,8 @@ def main() -> int:
     parser.add_argument("--cases", required=True,
                         help="JSON list of cases (repo_url/repo_path, issue, must_fail, must_pass)")
     parser.add_argument("--out", default="results/realworld")
+    parser.add_argument("--force", action="store_true",
+                        help="Re-run cases even if <out>/<name>.json already exists")
     args = parser.parse_args()
 
     cases_path = Path(args.cases)
@@ -258,10 +309,17 @@ def main() -> int:
 
     rows = []
     for case in cases:
+        case_name = case.get("name", "case")
+        case_json = out_dir / f"{case_name}.json"
+        if case_json.is_file() and not args.force:
+            r = json.loads(case_json.read_text(encoding="utf-8"))
+            rows.append(r)
+            print(f"\n=== {case_name} (cached) === resolved={r.get('resolved')}")
+            continue
         print(f"\n=== {case.get('name', '?')} ===")
         r = run_case(case, work_root)
         rows.append(r)
-        (out_dir / f"{case.get('name','case')}.json").write_text(
+        case_json.write_text(
             json.dumps(r, indent=2, ensure_ascii=False, default=str),
             encoding="utf-8")
         print(f"  resolved={r['resolved']}  "

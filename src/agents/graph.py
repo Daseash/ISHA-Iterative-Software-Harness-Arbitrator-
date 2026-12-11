@@ -31,15 +31,19 @@ MAX_RETRIES = int(os.getenv("ISHA_MAX_RETRIES", "3"))
 
 
 def get_checkpointer():
-    """Persistent on-disk checkpointer using SqliteSaver with fallback to MemorySaver."""
+    """In-memory by default; on-disk SqliteSaver only when ISHA_CHECKPOINTS_DB is set.
+
+    The old always-on default appended every run's full state to
+    checkpoints.db and grew it without bound (11 GB observed).
+    """
+    db_env = os.getenv("ISHA_CHECKPOINTS_DB", "").strip()
+    if not db_env:
+        return MemorySaver()
     try:
         import sqlite3
         from langgraph.checkpoint.sqlite import SqliteSaver
 
-        db_path = Path(
-            os.getenv("ISHA_CHECKPOINTS_DB")
-            or Path(__file__).resolve().parents[2] / "checkpoints.db"
-        )
+        db_path = Path(db_env)
         conn = sqlite3.connect(str(db_path), check_same_thread=False)
         saver = SqliteSaver(conn)
         saver.setup()

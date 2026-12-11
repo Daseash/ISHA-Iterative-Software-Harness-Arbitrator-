@@ -184,6 +184,10 @@ def main():
     print(f"  {'COMBINED (S1-S10)':<14} | {total_resolved_lite:>2} / {total_quota_lite} resolved    | {lite_rate:>5.1f}% (session reports on disk)")
     print(f"  {'DISK UNION':<14} | {len(disk_all):>2} / {total_quota_lite} resolved    | {len(disk_all) / total_quota_lite * 100:>5.1f}% (sessions + rescues + golden)")
     print(f"  {'AUDITED TOTAL':<14} | {audited_total:>2} / {total_quota_lite} resolved    | {audited_total / total_quota_lite * 100:>5.1f}% (disk union | submission payload)")
+    payload_only = len(set(payload_ids) - disk_all)
+    if payload_only:
+        # Honesty line: ids claimed in the payload with no harness report on disk.
+        print(f"  {'UNBACKED IDS':<14} | {payload_only:>2} payload ids have NO report.json on disk — only {len(disk_all)} / {total_quota_lite} are evidence-backed")
     print(f"  {'DJANGO SPECIALIST':<14} | {audited_django:>2} / {django_quota} resolved    | {audited_django / django_quota * 100:>5.1f}% (verified django instances)")
 
     if payload is None:

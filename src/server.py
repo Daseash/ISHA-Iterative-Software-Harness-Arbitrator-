@@ -65,14 +65,56 @@ def _api_debug_enabled() -> bool:
 
 
 def _authorized(request: Request) -> bool:
-    """Require a bearer token when the operator configured one.
+    """Require a bearer token by default (fail-closed).
 
-    When ISHA_API_TOKEN is unset or empty, the gate is open (local dev).
+    Unauthenticated requests are only permitted when ISHA_API_DEBUG=1 is
+    explicitly enabled for local development.
     """
     expected = os.getenv("ISHA_API_TOKEN", "").strip()
     if not expected:
-        return True
+        return _api_debug_enabled()
     return request.headers.get("authorization", "") == f"Bearer {expected}"
+
+
+def _allowed_repo_root() -> Path:
+    """Return the resolved allowlisted root directory for repository paths."""
+    raw = os.getenv("ISHA_ALLOWED_REPO_ROOT", "").strip()
+    if raw:
+        return Path(raw).expanduser().resolve()
+    return ROOT.resolve()
+
+
+def _resolve_repo_path(raw_repo: str) -> tuple[Path | None, JSONResponse | None]:
+    """Resolve and validate a repository path against the allowlisted root."""
+    allowed_root = _allowed_repo_root()
+    candidate = Path(raw_repo)
+    if not candidate.is_absolute():
+        if (allowed_root / candidate).exists():
+            candidate = allowed_root / candidate
+        elif (ROOT / candidate).exists():
+            candidate = ROOT / candidate
+        elif (ROOT.parent / candidate).exists():
+            candidate = ROOT.parent / candidate
+        else:
+            candidate = allowed_root / candidate
+
+    resolved = candidate.expanduser().resolve()
+    if not resolved.is_relative_to(allowed_root):
+        return None, JSONResponse({
+            "success": False,
+            "error": "Repository path is outside the allowed root.",
+        }, status_code=403)
+    if not resolved.exists():
+        return None, JSONResponse({
+            "success": False,
+            "error": f"Repository does not exist: {resolved}",
+        }, status_code=400)
+    if not resolved.is_dir():
+        return None, JSONResponse({
+            "success": False,
+            "error": f"Repository path is not a directory: {resolved}",
+        }, status_code=400)
+    return resolved, None
 
 
 async def api_status(request: Request) -> JSONResponse:
@@ -105,6 +147,11 @@ async def api_fix(request: Request) -> JSONResponse:
     if not issue:
         return JSONResponse({"error": "No issue description provided."}, status_code=400)
 
+    from src.guardrails.scanner import scan_input_for_injection
+    is_safe, reason = scan_input_for_injection(issue)
+    if not is_safe:
+        return JSONResponse({"success": False, "error": reason}, status_code=400)
+
     raw_repo = data.get("repo", "")
     repo = raw_repo.strip() if isinstance(raw_repo, str) else ""
     use_multi = bool(data.get("multi", False))
@@ -115,9 +162,13 @@ async def api_fix(request: Request) -> JSONResponse:
     
     # Support shorthand GitHub repos e.g. "django/django" or "psf/requests"
     if not Path(target_repo).exists() and not Path(ROOT / target_repo).exists():
-        if not target_repo.startswith(("https://", "http://")) and "/" in target_repo:
+        if (
+            not target_repo.startswith(("https://", "http://", ".", "/"))
+            and "\\" not in target_repo
+            and "/" in target_repo
+        ):
             parts = [p.strip() for p in target_repo.split("/") if p.strip()]
-            if len(parts) == 2:
+            if len(parts) == 2 and all(p not in {".", ".."} for p in parts):
                 target_repo = f"https://github.com/{parts[0]}/{parts[1]}"
 
     if target_repo.startswith("https://") or target_repo.startswith("http://"):
@@ -130,34 +181,16 @@ async def api_fix(request: Request) -> JSONResponse:
                 "error": f"Failed to clone remote repository: {exc}",
             }, status_code=500)
 
-    resolved_path = Path(target_repo)
-    if not resolved_path.is_absolute():
-        if (ROOT / resolved_path).exists():
-            resolved_path = ROOT / resolved_path
-        elif (ROOT.parent / resolved_path).exists():
-            resolved_path = ROOT.parent / resolved_path
-        else:
-            resolved_path = ROOT / resolved_path
-
-    resolved_path = resolved_path.expanduser()
-    if not resolved_path.exists():
-        return JSONResponse({
-            "success": False,
-            "error": f"Repository does not exist: {resolved_path}",
-        }, status_code=400)
-    if not resolved_path.is_dir():
-        return JSONResponse({
-            "success": False,
-            "error": f"Repository path is not a directory: {resolved_path}",
-        }, status_code=400)
-    resolved_path = resolved_path.resolve()
+    resolved_path, err_response = _resolve_repo_path(target_repo)
+    if err_response is not None:
+        return err_response
 
     start_time = time.time()
 
     try:
         from src.agents.context import build_repo_context
         from src.agents.graph import compiled_graph, compiled_multi_graph
-        from src.agents.state import AgentState
+        from src.agents.state import AgentState, test_passed
         from src.review.pr_formatter import format_draft_pr
 
         graph = compiled_multi_graph if use_multi else compiled_graph
@@ -190,10 +223,11 @@ async def api_fix(request: Request) -> JSONResponse:
             pr_doc = ""
 
         duration = round(time.time() - start_time, 2)
-        passed = "PASSED" in (result.test_output or "")
+        passed = test_passed(result)
         verdict = result.critic_verdict or ("approved" if passed else "completed")
         has_patch = bool((result.patch or "").strip())
         solved = bool(passed and has_patch and verdict.lower() in {"approved", "low_quality", "completed"})
+        raw_score = 0.0 if result.critic_score is None else float(result.critic_score)
 
         return JSONResponse({
             "success": True,
@@ -204,7 +238,7 @@ async def api_fix(request: Request) -> JSONResponse:
             "diff": result.patch or "",
             "test_output": result.test_output or "",
             "verdict": verdict,
-            "score": round(float(result.critic_score or 0.95), 3),
+            "score": round(raw_score, 3),
             "laya_scores": result.laya_scores or {},
             "retries": result.retry_count or 0,
             "pr_doc": pr_doc,
@@ -241,18 +275,9 @@ async def api_apply(request: Request) -> JSONResponse:
     if not patch:
         return JSONResponse({"success": False, "error": "No patch content provided."}, status_code=400)
     
-    resolved_path = Path(target_repo)
-    if not resolved_path.is_absolute():
-        if (ROOT / resolved_path).exists():
-            resolved_path = ROOT / resolved_path
-        elif (ROOT.parent / resolved_path).exists():
-            resolved_path = ROOT.parent / resolved_path
-        else:
-            resolved_path = ROOT / resolved_path
-    resolved_path = resolved_path.resolve()
-    
-    if not resolved_path.is_dir():
-        return JSONResponse({"success": False, "error": f"Target repository not found: {resolved_path}"}, status_code=400)
+    resolved_path, err_response = _resolve_repo_path(target_repo)
+    if err_response is not None:
+        return err_response
     
     from src.tools.patch_engine import apply_patch
     applied, detail = apply_patch(str(resolved_path), patch)

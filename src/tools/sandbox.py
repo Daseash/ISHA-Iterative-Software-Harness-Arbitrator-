@@ -19,6 +19,7 @@ from pathlib import Path
 from src.ingestion.parser import SKIP_DIRS
 from src.tools import docker_sandbox
 from src.tools.patch_engine import apply_patch
+from src.tools.repo_env import run_repo_tests
 
 DEFAULT_TIMEOUT = 180
 
@@ -72,40 +73,30 @@ def _run_tests_local(
     if not repo_path or not os.path.isdir(repo_path):
         return "FAILED: sandbox directory missing"
 
-    target = "."
+    targets: list[str] | None = None
     if test_file:
         candidate = os.path.join(repo_path, test_file)
         if not os.path.exists(candidate):
             return f"FAILED: missing test file {test_file}"
-        target = test_file
+        targets = [test_file]
 
-    # Minimal env: only variables pytest needs — never leak API keys to target
-    # repo tests.  A malicious test reading os.environ would see nothing useful.
-    _SAFE_ENV_KEYS = {
-        "PATH", "SYSTEMROOT", "TEMP", "TMP", "HOME", "USERPROFILE",
-        "APPDATA", "LOCALAPPDATA",
-        "LANG", "LC_ALL", "LC_CTYPE", "COMSPEC", "PATHEXT",
-        "VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME",
-    }
-    env = {k: v for k, v in os.environ.items() if k in _SAFE_ENV_KEYS}
-    env["PYTHONIOENCODING"] = "utf-8"
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    try:
-        proc = subprocess.run(
-            [sys.executable, "-m", "pytest", target, "-q", "--tb=short", "-p", "no:cacheprovider"],
-            cwd=repo_path,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            env=env,
-        )
-        return (proc.stdout + proc.stderr).strip()
-    except subprocess.TimeoutExpired:
-        return f"FAILED: tests timed out after {timeout}s"
-    except Exception as exc:
-        return f"FAILED: sandbox error: {exc}"
+    res = run_repo_tests(repo_path, test_targets=targets, timeout=timeout)
+    if res["runner"] == "unittest" and res["returncode"] == 5:
+        target = test_file if test_file else "."
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-m", "pytest", target, "-q", "--tb=short", "-p", "no:cacheprovider"],
+                cwd=repo_path,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+            )
+            return (proc.stdout + proc.stderr).strip()
+        except Exception as exc:
+            return f"FAILED: sandbox error: {exc}"
+    return (res["stdout"] + res["stderr"]).strip()
 
 
 def run_in_sandbox(

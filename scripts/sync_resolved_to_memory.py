@@ -47,6 +47,12 @@ def org_of(iid: str, repo: str) -> str:
 def sync_all():
     import sys
     sys.path.insert(0, str(ROOT))
+    from src.memory.store import is_memory_frozen
+
+    if is_memory_frozen():
+        print("ISHA_MEMORY_FROZEN=1: refusing to sync resolved instances to memory.")
+        return
+
     from src.rag.indexer import embed_text
 
     print(f"=== Syncing Resolved & Graded Instances to ISHA Memory ===")

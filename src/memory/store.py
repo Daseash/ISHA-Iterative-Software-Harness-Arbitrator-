@@ -51,8 +51,17 @@ _DEFAULT_EPISODIC_RULES: dict[str, list[str]] = {
 }
 
 
+def is_memory_frozen() -> bool:
+    """Return True when ISHA_MEMORY_FROZEN=1 (benchmark/eval read-only mode)."""
+    import os
+
+    return os.getenv("ISHA_MEMORY_FROZEN", "0") == "1"
+
+
 def reap_orphans(conn: sqlite3.Connection) -> int:
     """Subsystem 9: Close interrupted Write-A attempts older than 15 minutes."""
+    if is_memory_frozen():
+        return 0
     cutoff = time.time() - 900.0  # 15 minutes
     try:
         cur = conn.execute(
@@ -68,6 +77,8 @@ def reap_orphans(conn: sqlite3.Connection) -> int:
 
 def _ensure_seed_invariants(conn: sqlite3.Connection) -> None:
     """Pre-seed framework-specific episodic domain invariants."""
+    if is_memory_frozen():
+        return
     now = time.time()
     try:
         for org, rules in _DEFAULT_EPISODIC_RULES.items():
@@ -99,6 +110,8 @@ def get_episodic_invariants(repo_org: str, path: Path | None = None) -> list[str
 
 def record_episodic_invariant(repo_org: str, rule_text: str, path: Path | None = None) -> bool:
     """Subsystem 10: Dynamically learn/store a framework/org specific invariant rule."""
+    if is_memory_frozen():
+        return False
     org = (repo_org or "").strip().lower()
     rule = (rule_text or "").strip()
     if not (org and rule):
@@ -165,6 +178,8 @@ def record_attempt(
     path: Path | None = None,
 ) -> bool:
     """Write-A: insert attempt, resolved=NULL. Returns False if already present."""
+    if is_memory_frozen():
+        return False
     iid = (instance_id or "").strip() or f"local-{hash_text(repo + issue + patch)[:12]}"
     conn = _connect(path)
     try:
@@ -204,6 +219,8 @@ def resolve(
     path: Path | None = None,
 ) -> bool:
     """Write-B: set Docker truth for an instance. Inserts stub row if missing."""
+    if is_memory_frozen():
+        return False
     iid = (instance_id or "").strip()
     if not iid:
         return False

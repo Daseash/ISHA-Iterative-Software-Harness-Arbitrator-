@@ -33,20 +33,34 @@ CACHE_PATH = DATA_DIR / "swebench_lite.json"
 AGENT_FIELDS = ("instance_id", "repo", "base_commit", "problem_statement", "version")
 
 
+def _cache_path_for(dataset_name: str) -> Path:
+    """Return the cache file path for a given dataset name without colliding with Lite."""
+    lower = (dataset_name or "").lower()
+    if "verified" in lower:
+        return DATA_DIR / "swebench_verified.json"
+    if "lite" in lower or not lower:
+        return DATA_DIR / "swebench_lite.json"
+    slug = "".join(c if c.isalnum() or c in "._-" else "_" for c in dataset_name.split("/")[-1].lower())
+    return DATA_DIR / f"{slug or 'dataset'}.json"
+
+
 def load_records(refresh: bool = False) -> list[dict]:
     """Return every record of the benchmark split (cached on disk)."""
-    if CACHE_PATH.is_file() and not refresh:
-        return json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+    dataset_name = os.getenv("ISHA_BENCH_DATASET", DATASET_NAME)
+    split = os.getenv("ISHA_BENCH_SPLIT", SPLIT)
+    cache_path = _cache_path_for(dataset_name)
+    if cache_path.is_file() and not refresh:
+        return json.loads(cache_path.read_text(encoding="utf-8"))
 
     from datasets import load_dataset
 
-    ds = load_dataset(DATASET_NAME, split=SPLIT)
+    ds = load_dataset(dataset_name, split=split)
     rows = [{k: ds[i][k] for k in ds[i].keys()} for i in range(len(ds))]
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     # P1-09: atomic cache write (was direct write, corrupt on crash).
-    tmp = CACHE_PATH.with_suffix(".tmp")
+    tmp = cache_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(CACHE_PATH)
+    tmp.replace(cache_path)
     return rows
 
 

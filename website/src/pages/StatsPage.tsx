@@ -10,12 +10,12 @@ export const statsProjects: Project[] = [
   {
     id: "swebench-s4",
     name: "SWE-bench Lite S4 Peak",
-    description: "22 / 30 official resolutions in Session 4 (86 / 300 full Lite-300).",
+    description: "22 / 30 official resolutions in Session 4 (55 / 300 full Lite-300).",
     badge: "Official Docker Ladder",
     bgColor: "#38bdf8", // Sky blue matching skiper24 screenshot
     image: "/images/stats/swebench.svg",
     date: "73.3% Peak",
-    metric: "22 / 30 S4 • 86 / 300 Total",
+    metric: "22 / 30 S4 • 55 / 300 Total",
     auditProof: "python scripts/score.py (results/ & submission/.../results.json)",
   },
   {
@@ -26,7 +26,7 @@ export const statsProjects: Project[] = [
     bgColor: "#059669", // Rich Emerald Green
     image: "/images/stats/django.svg",
     date: "69 Resolved",
-    metric: "60.5% Solve Rate (69/114)",
+    metric: "35.1% Solve Rate (40/114)",
     auditProof: "python scripts/score.py (scans results/ & submission/)",
   },
   {

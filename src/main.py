@@ -51,7 +51,7 @@ DEFAULT_ISSUE = (
 
 # Phase 7 — subcommands live in src.cli; with no subcommand the historical
 # single-issue behaviour below runs unchanged.
-_CLI_COMMANDS = ("fix", "bench", "doctor", "report", "ui")
+_CLI_COMMANDS = ("fix", "bench", "doctor", "report", "ui", "setup", "init")
 
 
 def _chain_line(label: str, chain: list) -> str:
@@ -71,7 +71,12 @@ def print_status_diagnostics() -> None:
     print(border)
     print(_chain_line("Planner", PLANNER_CHAIN))
     print(_chain_line("Coder", CODER_CHAIN))
-    print("|  Judgment: LAYA calibrated gate (ECE 0.0214)  |")
+    try:
+        from src.review import calibration
+        ece = (calibration.load() or {}).get("val_ece_scaled", "n/a")
+    except Exception:
+        ece = "n/a"
+    print(f"|  Judgment: LAYA gate (ECE {ece})".ljust(48) + "|")
     print("|  Sandbox : Ephemeral Git worktree isolation   |")
     print(border)
 
@@ -233,7 +238,7 @@ def main() -> int:
 
     from src.agents.context import build_repo_context
     from src.agents.graph import compiled_graph, compiled_multi_graph
-    from src.agents.state import AgentState
+    from src.agents.state import AgentState, test_passed
 
     graph = compiled_multi_graph if args.multi else compiled_graph
     if args.multi:
@@ -259,8 +264,9 @@ def main() -> int:
     if isinstance(result, dict):
         result = AgentState(**result)
 
-    # Autonomous self-repair improvement loop is active by default; runs if initial solution needs targeted repair
-    if not getattr(args, "no_improve", False) and not args.multi:
+    # Autonomous self-repair improvement loop: only run when initial solution needs repair
+    already_clean = test_passed(result) and float(result.critic_score or 0.0) >= 0.85 and bool((result.patch or "").strip())
+    if not getattr(args, "no_improve", False) and not args.multi and not already_clean:
         from src.agents.improvement_loop import ImprovementLoopConfig, run_improvement_loop
         loop_cfg = ImprovementLoopConfig(
             max_iterations=args.max_rounds,

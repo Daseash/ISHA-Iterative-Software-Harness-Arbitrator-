@@ -72,8 +72,8 @@ def isha_localize(repo_path: str, issue_description: str, top_k: int = 5) -> dic
     ranked = []
     for c in candidates:
         ranked.append({
-            "file_path": getattr(c, "file_path", str(c)),
-            "symbol": getattr(c, "symbol_name", ""),
+            "file_path": c.file,
+            "symbol": c.symbol,
             "score": round(getattr(c, "score", 0.0), 4),
         })
 
@@ -155,45 +155,49 @@ def isha_verify_patch(
         patch_diff: Unified diff patch content.
         test_file: Optional path to a specific pytest file to execute.
     """
-    from src.tools.sandbox import make_sandbox
+    from src.tools.sandbox import cleanup_sandbox, make_sandbox
     from src.tools.patch_engine import apply_patch
     from src.bench.gates import compile_gate
     from src.tools.docker_sandbox import run_tests_docker, docker_available
+    from src.agents.nodes import _verdict
 
     sbx_path = make_sandbox(repo_path)
-    ok, msg = apply_patch(sbx_path, patch_diff)
-    if not ok:
-        return {
-            "applied": False,
-            "error": f"Patch application failed: {msg}",
-            "passed": False,
-        }
+    try:
+        ok, msg = apply_patch(sbx_path, patch_diff)
+        if not ok:
+            return {
+                "applied": False,
+                "error": f"Patch application failed: {msg}",
+                "passed": False,
+            }
 
-    # Static AST compilation gate
-    gate = compile_gate(sbx_path, patch_diff, baseline_repo=repo_path)
-    if not gate.ok:
+        # Static AST compilation gate
+        gate = compile_gate(sbx_path, patch_diff, baseline_repo=repo_path)
+        if not gate.ok:
+            return {
+                "applied": True,
+                "gate_ok": False,
+                "gate_errors": gate.errors,
+                "passed": False,
+            }
+
+        # Sandbox test execution
+        test_output = None
+        if docker_available():
+            test_output = run_tests_docker(sbx_path, test_file=test_file or None)
+
+        if test_output is None:
+            from src.tools.sandbox import _run_tests_local
+            test_output = _run_tests_local(sbx_path, test_file=test_file or None)
+
         return {
             "applied": True,
-            "gate_ok": False,
-            "gate_errors": gate.errors,
-            "passed": False,
+            "gate_ok": True,
+            "test_output": test_output,
+            "passed": _verdict(test_output or "") == "PASSED",
         }
-
-    # Sandbox test execution
-    test_output = None
-    if docker_available():
-        test_output = run_tests_docker(sbx_path, test_file=test_file or None)
-
-    if test_output is None:
-        from src.tools.sandbox import _run_tests_local
-        test_output = _run_tests_local(sbx_path)
-
-    return {
-        "applied": True,
-        "gate_ok": True,
-        "test_output": test_output,
-        "passed": "failed" not in (test_output or "").lower() and "error" not in (test_output or "").lower(),
-    }
+    finally:
+        cleanup_sandbox(sbx_path)
 
 
 @mcp.tool()

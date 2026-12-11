@@ -119,52 +119,6 @@ def _benchmark_blacklist() -> set:
 _BENCH_BLACKLIST: set | None = None
 
 
-def _record_flywheel(meta: dict, record: dict) -> None:
-    """Gap-12 flywheel glue: every sweep instance feeds the RLVR tables
-    (trajectories + auto DPO pairs) so the next build/cycle has fresh fuel.
-    Decontamination: instances inside the Lite benchmark file are dropped
-    BEFORE anything is written. Patch text here is the model's own output;
-    `resolved` carries the in-loop verification outcome, never the official
-    container truth (report.json remains the only ground truth for scores)."""
-    iid = record.get("instance_id", "")
-    if iid in _benchmark_blacklist():
-        return
-    from isha.memory.rlvr_flywheel import record_rlvr_outcome
-
-    db_path = os.environ.get("ISHA_MEMORY_DB") or str(ROOT / "data" / "memory.db")
-    candidates_payload = []
-    for idx, cand in enumerate(meta.get("candidates") or []):
-        if not isinstance(cand, dict):
-            continue
-        patch = cand.get("patch") or cand.get("diff") or cand.get("model_patch") or ""
-        critic = cand.get("critic") or cand.get("critic_scores") or {}
-        try:
-            composite = float(critic.get("composite") or cand.get("composite") or 0.0)
-        except (TypeError, ValueError):
-            composite = 0.0
-        candidates_payload.append({
-            "candidate_id": cand.get("id", idx),
-            "strategy": cand.get("strategy") or "",
-            "model": cand.get("model") or meta.get("model") or "",
-            "patch": (patch or "")[:8000],
-            "resolved": bool(cand.get("verified") or cand.get("passed") or cand.get("resolved")),
-            "repro_valid": int(cand.get("repro_valid", 1)) if cand.get("repro_valid") is not None else 1,
-            "fail_bucket": cand.get("failure_category") or meta.get("failure_category") or "unknown",
-            "critic_scores": critic if isinstance(critic, dict) else {},
-            "composite": composite,
-            "pytest_stderr": (cand.get("test_output") or cand.get("stderr") or "")[:1500],
-        })
-    if candidates_payload:
-        repo = str(meta.get("repo") or record.get("repo") or "")
-        record_rlvr_outcome(
-            instance_id=iid,
-            repo_org=repo.split("/")[-1].lower() if repo else "",
-            prompt_text=(record.get("problem_statement") or "")[:3000],
-            candidates_results=candidates_payload,
-            db_path=db_path,
-        )
-
-
 def _append(path: Path, payload: dict) -> None:
     """Append one JSONL line. Lock-guarded: with workers>1 the parent thread
     (attempt/timeout/model events) and the pool worker thread (LLM call-event
@@ -186,7 +140,10 @@ def load_checkpoint(path: Path) -> dict | None:
 
 
 def save_checkpoint(path: Path, meta: dict) -> None:
+    from src.memory.store import is_memory_frozen
+
     path.mkdir(parents=True, exist_ok=True)
+    meta["memory_frozen"] = is_memory_frozen()
     tmp = path / "meta.json.tmp"
     tmp.write_text(json.dumps(meta, indent=2, ensure_ascii=False, default=str),
                    encoding="utf-8")
@@ -862,11 +819,6 @@ def run_bench(
         }
         meta["api_metrics"] = delta_api
         save_checkpoint(path, meta)
-        try:
-            _record_flywheel(meta, record)
-        except Exception as flywheel_exc:  # noqa: BLE001
-            with print_lock:
-                print(f"      [flywheel] skipped ({type(flywheel_exc).__name__})", flush=True)
         patch = (path / "patch.diff").read_text(encoding="utf-8") if (path / "patch.diff").is_file() else ""
         with print_lock:
             print(

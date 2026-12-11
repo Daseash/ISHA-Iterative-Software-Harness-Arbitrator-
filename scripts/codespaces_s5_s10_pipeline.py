@@ -100,13 +100,22 @@ def run_patch_generation(session_name: str, timeout: int = 360, candidates: int 
         log(f"All {len(instances)} instances in {session_name} already have non-empty patches! Skipping patch generation.")
         return True
 
-    log(f"Targeting {len(unpatched)} unpatched instances in {session_name} with 3-candidate tournament (workers={workers})...")
+    docker_ok = False
+    if shutil.which("docker"):
+        try:
+            docker_ok = subprocess.run(
+                ["docker", "info"], capture_output=True, timeout=5
+            ).returncode == 0
+        except Exception:
+            docker_ok = False
+
+    log(f"Targeting {len(unpatched)} unpatched instances in {session_name} with 3-candidate tournament (workers={workers}, docker_verify={docker_ok})...")
     cmd = [
         PYTHON, "-u", "-m", "src.bench.runner",
         "--run-id", session_name,
         "--candidates", str(candidates),
         "--workers", str(workers),
-        "--no-verify",
+        *([] if docker_ok else ["--no-verify"]),
         "--timeout", str(timeout),
         "--max-retries", "2",
         "--instances", *unpatched,

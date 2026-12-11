@@ -51,7 +51,7 @@ def test_config_mode_defaults_and_self_hosted(monkeypatch):
     import src.config as config
 
     _reload(config, monkeypatch)
-    assert config.ISHA_MODE == "hybrid"
+    assert config.ISHA_MODE == "cloud"
 
     _reload(
         config,
@@ -68,10 +68,11 @@ def test_config_mode_defaults_and_self_hosted(monkeypatch):
     _reload(config, monkeypatch)
 
 
-def test_candidate_tournament_spec():
-    import src.gateway.model_router as router
+def test_unified_router_defaults(monkeypatch):
+    import src.config as config
 
-    spec = router.CANDIDATE_TOURNAMENT_SPEC
-    assert len(spec) == 4
-    assert {c["temperature"] for c in spec} == {0.20}
-    assert all(c["candidate_id"] for c in spec)
+    _reload(config, monkeypatch)
+    assert config.MAX_IN_FLIGHT_CANDIDATES == 3
+    assert config.CANDIDATE_1_MODEL
+    assert config.CANDIDATE_2_MODEL
+    assert config.CANDIDATE_3_MODEL

@@ -523,7 +523,9 @@ def cmd_fix(args: argparse.Namespace) -> int:
         forwarded += ["--multi"]
     if getattr(args, "candidates", None) is not None:
         forwarded += ["--candidates", str(args.candidates)]
-    if getattr(args, "improve", False):
+    if getattr(args, "no_improve", False):
+        forwarded += ["--no-improve"]
+    elif getattr(args, "improve", False):
         forwarded += ["--improve"]
     if getattr(args, "max_rounds", None) is not None:
         forwarded += ["--max-rounds", str(args.max_rounds)]
@@ -555,6 +557,7 @@ def _parser() -> argparse.ArgumentParser:
     fix.add_argument("--apply", action="store_true")
     fix.add_argument("--pr", action="store_true", help="Create a git branch, commit, push, and open a GitHub PR")
     fix.add_argument("--multi", action="store_true")
+    fix.add_argument("--candidates", type=int, default=None, help="Number of diverse strategy candidates")
     fix.add_argument("--no-improve", action="store_true", help="Disable automatic self-repair loop")
     fix.add_argument("--improve", "--loop", action="store_true", default=True, help=argparse.SUPPRESS)
     fix.add_argument("--max-rounds", type=int, default=3, help=argparse.SUPPRESS)

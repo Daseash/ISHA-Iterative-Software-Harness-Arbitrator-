@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from src.agents.state import AgentState, coerce_state
+from src.agents.state import AgentState, coerce_state, test_passed
 from src.config import (
     CANDIDATE_1_MODEL,
     CANDIDATE_2_MODEL,
@@ -121,7 +121,7 @@ def run_improvement_loop(
         current_state = critic_node(current_state)
 
         score = float(current_state.critic_score or 0.0)
-        passed = "PASSED" in (current_state.test_output or "")
+        passed = test_passed(current_state)
         gate_ok = "FAILED: STATIC GATE" not in (current_state.test_output or "")
 
         delta = score - (history[-1].score if history else 0.0)

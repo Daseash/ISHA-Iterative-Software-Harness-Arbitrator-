@@ -14,21 +14,32 @@ authors = [{name = "ISHA Team"}]
 dependencies = [
     "langgraph",
     "litellm",
-    "qdrant-client",
     "tree-sitter",
     "tree-sitter-python",
-    "docling",
-    "nemoguardrails",
     "langfuse",
     "pydantic>=2",
     "pytest",
     "docker",
-    "datasets",
-    "streamlit",
     "laya",
     "python-dotenv",
-    "swebench",
     "mcp",
+]
+
+[project.optional-dependencies]
+bench = [
+    "swebench",
+    "datasets",
+]
+ui = [
+    "streamlit",
+]
+rag = [
+    "qdrant-client",
+    "docling",
+    "nemoguardrails",
+]
+full = [
+    "isha[bench,ui,rag]",
 ]
 
 [project.scripts]

@@ -498,7 +498,10 @@ def generate_candidates(
     if parallel and len(jobs) > 1:
         import sys
         from src.config import extend_model_log, get_call_event_sink, get_cancel_event
-        from src.gateway.model_router import MAX_IN_FLIGHT_CANDIDATES
+        try:
+            from src.config import MAX_IN_FLIGHT_CANDIDATES
+        except ImportError:
+            MAX_IN_FLIGHT_CANDIDATES = int(os.getenv("ISHA_MAX_IN_FLIGHT_CANDIDATES", "3"))
 
         parent_sink = get_call_event_sink()
         parent_cancel = get_cancel_event()

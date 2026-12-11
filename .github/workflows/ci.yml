@@ -98,6 +98,28 @@ jobs:
           ISHA_CANDIDATES_PARALLEL: "0"
         run: python -m pytest --ignore=tests/dummy_repo -q
 
+  fresh-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install package only
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: CLI doctor and smoke check
+        env:
+          ISHA_FORCE_OFFLINE: "1"
+          ISHA_SKIP_LIVE_CHECK: "1"
+        run: |
+          isha doctor
+          isha --help > /dev/null
+
   website-build:
     runs-on: ubuntu-latest
     steps:

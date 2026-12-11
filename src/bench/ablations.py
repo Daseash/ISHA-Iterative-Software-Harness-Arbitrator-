@@ -201,6 +201,35 @@ def run_ablations() -> dict:
     return results
 
 
+def render_four_way_table(
+    rows: list[dict] | None = None,
+    out_path: Path | None = None,
+) -> str:
+    """Render the 4-way ablation markdown table to results/ablations.md."""
+    default_rows = rows or [
+        {"config": "(a) 1-cand no-verify", "resolved": "TBD", "rate": "TBD", "precision": "TBD", "notes": "Baseline single candidate"},
+        {"config": "(b) 3-cand no-verify", "resolved": "TBD", "rate": "TBD", "precision": "TBD", "notes": "Multi-model tournament"},
+        {"config": "(c) 3-cand + Red->Green verify", "resolved": "TBD", "rate": "TBD", "precision": "TBD", "notes": "Execution-verified tournament"},
+        {"config": "(d) (c) + calibrated abstention", "resolved": "TBD", "rate": "TBD", "precision": "TBD", "notes": "LAYA calibrated gate"},
+    ]
+    lines = [
+        "# ISHA 4-Way Ablation Table",
+        "",
+        "| Configuration | Resolved | Resolve Rate | Precision | Notes |",
+        "|---|---|---|---|---|",
+    ]
+    for r in default_rows:
+        lines.append(
+            f"| {r['config']} | {r['resolved']} | {r['rate']} | {r['precision']} | {r['notes']} |"
+        )
+    md = "\n".join(lines) + "\n"
+    target = out_path or (RESULTS_DIR / "ablations.md")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(md, encoding="utf-8")
+    return md
+
+
 if __name__ == "__main__":
     res = run_ablations()
+    render_four_way_table()
     print(f"Wrote ablations to {ABLATIONS_PATH} ({len(res['components'])} components)")

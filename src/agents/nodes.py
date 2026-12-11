@@ -254,13 +254,19 @@ def baseline_red_gate_node(state: AgentState) -> AgentState:
 
     sandbox = make_sandbox(state.repo_path)
     try:
-        test_path = Path(sandbox) / "tests" / "test_isha_generated_repro.py"
+        try:
+            from src.tools.repo_env import detect_test_dir
+            test_dir = detect_test_dir(state.repo_path) or "tests"
+        except Exception:
+            test_dir = "tests"
+        rel_test_file = f"{test_dir.strip('/')}/test_isha_generated_repro.py"
+        test_path = Path(sandbox) / rel_test_file
         test_path.parent.mkdir(parents=True, exist_ok=True)
         test_path.write_text(clean_test_code, encoding="utf-8")
 
         output = run_tests(
             sandbox,
-            test_file="tests/test_isha_generated_repro.py",
+            test_file=rel_test_file,
         )
         state.repro_output = output or ""
         state.baseline_repro_output = state.repro_output
@@ -403,6 +409,9 @@ def candidate_node(state: AgentState) -> AgentState:
         n = int(os.getenv("ISHA_CANDIDATES", str(DEFAULT_CANDIDATES)))
     except Exception:
         n = 3
+    verify_on = os.getenv("ISHA_VERIFY", "1") != "0"
+    if not verify_on:
+        n = 1
     if n <= 1 and os.getenv("ISHA_SINGLE_VERIFY", "0") != "1":
         return state
 
@@ -453,7 +462,32 @@ def candidate_node(state: AgentState) -> AgentState:
             cand.laya = {"error": str(exc)[:200]}
 
     # ── Repro verification in the official image (Phase 5) ──────────────
-    verify_on = os.getenv("ISHA_VERIFY", "1") != "0"
+    import time
+
+    instance_start = time.monotonic()
+    budget_s = float(os.getenv("ISHA_INSTANCE_BUDGET_S", "0") or "0")
+    max_calls = int(os.getenv("ISHA_INSTANCE_MAX_CALLS", "0") or "0")
+    cooldown_s = float(os.getenv("ISHA_PROVIDER_COOLDOWN_S", "0") or "0")
+
+    def _budget_exhausted() -> bool:
+        if budget_s > 0 and (time.monotonic() - instance_start) >= budget_s:
+            return True
+        if max_calls > 0:
+            try:
+                if len(get_model_log()) >= max_calls:
+                    return True
+            except Exception:
+                pass
+        return False
+
+    def _skip_repair_for_budget() -> bool:
+        if _budget_exhausted():
+            return True
+        if budget_s > 0 and cooldown_s > 0:
+            remaining = budget_s - (time.monotonic() - instance_start)
+            if cooldown_s > remaining:
+                return True
+        return False
     if verify_on:
         try:
             _verify_candidates(state, candidates)
@@ -477,7 +511,7 @@ def candidate_node(state: AgentState) -> AgentState:
     from src.agents.candidates import is_survivor
     survivors = [c for c in ordered if is_survivor(c)]
 
-    if not survivors and ordered:
+    if not survivors and ordered and not _skip_repair_for_budget():
         best = ordered[0]
         # Run one repair round on the best candidate
         print(f"[arbitrator] no candidate survived; running 1 repair round on candidate #{best.index}...", file=sys.stderr)
@@ -572,13 +606,36 @@ def candidate_node(state: AgentState) -> AgentState:
               f"strategy='{winner.strategy}' score={winner.combined_score:.3f}",
               file=sys.stderr)
     else:
-        state.patch = ""
-        state.escalation = "no confident fix"
-        state.selected_candidate = ordered[0].as_dict() if ordered else {}
-        state.context_notes = list(state.context_notes) + [
-            "candidate_node: no candidate survived verification; reported 'no confident fix'"
-        ]
-        print("[arbitrator] no candidate survived verification; reported 'no confident fix'", file=sys.stderr)
+        bench_mode = os.getenv("ISHA_BENCH_MODE", "0") == "1"
+        best_gated = (
+            next((c for c in ordered if c.gate_ok and c.patch), None)
+            if (bench_mode or _skip_repair_for_budget()) and ordered
+            else None
+        )
+        if best_gated is not None:
+            state.patch = best_gated.patch
+            state.strategy = best_gated.strategy
+            state.laya_scores = {
+                **best_gated.laya,
+                "combined": best_gated.combined_score,
+                "mode": best_gated.rank_reason,
+                "abstain_recommended": True,
+            }
+            state.selected_candidate = {
+                **best_gated.as_dict(),
+                "beat": len([c for c in ordered if c is not best_gated]),
+            }
+            state.context_notes = list(state.context_notes) + [
+                "candidate_node: no candidate survived verification; preserved best gated candidate (abstain_recommended=True)"
+            ]
+        else:
+            state.patch = ""
+            state.escalation = "no confident fix"
+            state.selected_candidate = ordered[0].as_dict() if ordered else {}
+            state.context_notes = list(state.context_notes) + [
+                "candidate_node: no candidate survived verification; reported 'no confident fix'"
+            ]
+            print("[arbitrator] no candidate survived verification; reported 'no confident fix'", file=sys.stderr)
 
     try:
         from src.agents.candidates import record_candidates_log
@@ -607,7 +664,50 @@ def _verify_candidates(state: AgentState, candidates) -> None:
         record = next((r for r in load_records() if r["instance_id"] == wanted), None)
     except Exception:
         record = None
-    if not record or not record.get("image"):
+    if not record:
+        from src.tools.repo_env import detect_test_dir, run_repo_tests
+        from src.agents.candidates import _apply
+
+        test_dir = detect_test_dir(state.repo_path) or "tests"
+        for cand in valid:
+            wt = cand.worktree if (cand.worktree and Path(cand.worktree).exists()) else None
+            created_sandbox = None
+            if wt is None:
+                created_sandbox = make_sandbox(state.repo_path)
+                ok, msg = _apply(created_sandbox, cand.patch)
+                if not ok:
+                    cand.repro = {"available": True, "passed": False, "after_ok": False, "runner": "worktree", "reason": f"apply failed: {msg}"}
+                    continue
+                wt = created_sandbox
+            try:
+                test_targets = []
+                if state.regression_test:
+                    rel_repro = f"{test_dir.strip('/')}/test_isha_generated_repro.py"
+                    repro_path = Path(wt) / rel_repro
+                    repro_path.parent.mkdir(parents=True, exist_ok=True)
+                    repro_path.write_text(state.regression_test, encoding="utf-8")
+                    test_targets.append(rel_repro)
+                for ch in (cand.changed or []):
+                    stem = Path(ch).stem
+                    candidate_test = Path(wt) / test_dir / f"test_{stem}.py"
+                    if candidate_test.is_file():
+                        test_targets.append(f"{test_dir.strip('/')}/test_{stem}.py")
+                res = run_repo_tests(wt, targets=test_targets or None)
+                passed = bool(res.get("passed", False))
+                cand.repro = {
+                    "available": True,
+                    "passed": passed,
+                    "after_ok": passed,
+                    "runner": res.get("runner", "pytest"),
+                    "after_output": res.get("output", ""),
+                }
+            except Exception as exc:
+                cand.repro = {"available": True, "passed": False, "after_ok": False, "runner": "worktree", "reason": str(exc)}
+            finally:
+                if created_sandbox:
+                    shutil.rmtree(created_sandbox, ignore_errors=True)
+        return
+    if not record.get("image"):
         for cand in candidates:
             cand.repro = {"available": False, "reason": "instance record has no image"}
         return
