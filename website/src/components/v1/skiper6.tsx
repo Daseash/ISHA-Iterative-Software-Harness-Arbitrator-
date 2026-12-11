@@ -205,14 +205,16 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
       </div>
 
       {/* Giant Display Text matching AboutSection font style & Skiper6 scale */}
-      <div className="relative mt-2 sm:mt-3 flex h-[clamp(5.2rem,20vw,15.5rem)] w-full max-w-7xl items-center justify-center overflow-hidden px-3">
+      <div className="relative mt-2 sm:mt-3 flex h-[clamp(5.8rem,21vw,16.5rem)] w-full max-w-7xl items-center justify-center overflow-hidden px-3 py-2">
         <AnimatePresence mode="wait">
           <motion.h1
             key={activeName}
-            initial="initial"
-            animate="animate"
-            exit="exit"
+            initial={{ y: "105%", opacity: 0 }}
+            animate={{ y: "0%", opacity: 1 }}
+            exit={{ y: "-105%", opacity: 0 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             style={{
+              fontVariationSettings: '"opsz" 50',
               fontSize:
                 characters.length <= 5
                   ? "clamp(4.8rem, 20vw, 15.5rem)"
@@ -229,7 +231,7 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
                 ? textColor
                 : undefined,
             }}
-            className={`font-sans flex items-center justify-center whitespace-nowrap font-black uppercase tracking-tight leading-[0.88] transition-colors duration-200 ${
+            className={`font-sans whitespace-nowrap font-black uppercase tracking-tight leading-none transition-colors duration-200 ${
               isHovered
                 ? !isCustomHoverColor
                   ? hoverTextColor
@@ -239,38 +241,7 @@ export const HoverMember: React.FC<HoverMemberProps> = ({
                 : ""
             }`}
           >
-            {characters.map((char, i) => (
-              <span
-                key={`${activeName}-${i}`}
-                className="relative inline-block overflow-hidden py-[0.04em]"
-              >
-                <motion.span
-                  variants={{
-                    initial: { y: "110%", opacity: 0 },
-                    animate: {
-                      y: "0%",
-                      opacity: 1,
-                      transition: {
-                        duration: 0.34,
-                        delay: i * 0.02,
-                        ease: [0.22, 1, 0.36, 1],
-                      },
-                    },
-                    exit: {
-                      y: "-105%",
-                      opacity: 0,
-                      transition: {
-                        duration: 0.16,
-                        ease: [0.4, 0, 1, 1],
-                      },
-                    },
-                  }}
-                  className="inline-block"
-                >
-                  {char === " " ? "\u00A0" : char}
-                </motion.span>
-              </span>
-            ))}
+            {activeName}
           </motion.h1>
         </AnimatePresence>
       </div>
