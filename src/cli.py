@@ -164,8 +164,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     else:
         _warn("GOOGLE_API_KEY", "missing — Gemini models will be skipped")
     if not groq_key and not google_key:
-        _bad("API keys", "no keys configured — running in offline-only mode")
-        failures += 1
+        if os.getenv("ISHA_FORCE_OFFLINE", "").strip() == "1":
+            _warn("API keys", "no keys configured — ISHA_FORCE_OFFLINE=1 active")
+        else:
+            _bad("API keys", "no keys configured — running in offline-only mode")
+            failures += 1
 
     print("\nDisk & Storage")
     try:
@@ -219,8 +222,6 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         ("langgraph", "langgraph"),
         ("litellm", "litellm"),
         ("laya", "laya"),
-        ("swebench", "swebench"),
-        ("datasets", "datasets"),
     ]:
         try:
             __import__(mod)
@@ -228,6 +229,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         except Exception as exc:
             _bad(label, f"{type(exc).__name__}: {exc}")
             failures += 1
+    for mod, label in [
+        ("swebench", "swebench"),
+        ("datasets", "datasets"),
+    ]:
+        try:
+            __import__(mod)
+            _ok(label)
+        except Exception:
+            _warn(label, "optional [bench] extra not installed")
 
     print("\nModel chain")
     try:

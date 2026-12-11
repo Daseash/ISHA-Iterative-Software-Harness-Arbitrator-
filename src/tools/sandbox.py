@@ -81,7 +81,8 @@ def _run_tests_local(
         targets = [test_file]
 
     res = run_repo_tests(repo_path, test_targets=targets, timeout=timeout)
-    if res["runner"] == "unittest" and res["returncode"] == 5:
+    combined = (res["stdout"] + res["stderr"]).strip()
+    if res["runner"] == "unittest" and (res["returncode"] == 5 or "Ran 0 tests" in combined):
         target = test_file if test_file else "."
         try:
             proc = subprocess.run(
@@ -96,7 +97,7 @@ def _run_tests_local(
             return (proc.stdout + proc.stderr).strip()
         except Exception as exc:
             return f"FAILED: sandbox error: {exc}"
-    return (res["stdout"] + res["stderr"]).strip()
+    return combined
 
 
 def run_in_sandbox(

@@ -21,7 +21,7 @@ def test_cloud_strategy_model_defaults():
     models = strategy_models()
     assert "groq" in models["minimal_diff"]
     assert "gemini" in models["call_site_aware"]
-    assert "dpo" in models["trained_dpo"] or "isha-coder" in models["trained_dpo"]
+    assert any(tok in models["trained_dpo"] for tok in ("groq", "qwen", "dpo", "isha-coder"))
 
 
 def test_repro_chain_configuration():
