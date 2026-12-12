@@ -67,11 +67,11 @@ def _clip_issue(text: str | None, limit: int) -> str:
 # Prompt section budgets
 _PLANNER_CONTEXT_CHARS = int(os.getenv("ISHA_PLANNER_CONTEXT_CHARS", "10000"))
 _REGRESSION_CONTEXT_CHARS = int(os.getenv("ISHA_REGRESSION_CONTEXT_CHARS", "6000"))
-_CODER_CONTEXT_CHARS = int(os.getenv("ISHA_CODER_CONTEXT_CHARS", "4000"))
+_CODER_CONTEXT_CHARS = int(os.getenv("ISHA_CODER_CONTEXT_CHARS", "8000"))
 
 _ISSUE_CHARS = int(os.getenv("ISHA_ISSUE_CHARS", "6000"))
 _PLAN_CHARS = int(os.getenv("ISHA_PLAN_CHARS", "3500"))
-_CODE_BLOCK_CHARS = int(os.getenv("ISHA_CODE_BLOCK_CHARS", "8000"))
+_CODE_BLOCK_CHARS = int(os.getenv("ISHA_CODE_BLOCK_CHARS", "16000"))
 _HISTORY_CHARS = int(os.getenv("ISHA_HISTORY_CHARS", "800"))
 _STYLE_CHARS = int(os.getenv("ISHA_STYLE_CHARS", "600"))
 _HINT_CHARS = int(os.getenv("ISHA_HINT_CHARS", "8000"))
@@ -99,10 +99,20 @@ def _unfence(text: str) -> str:
     return re.sub(r"^[ \t]*```[^\n]*$", "", text, flags=re.M).strip()
 
 
-def _extract_diff(text: str) -> str:
-    """Pull a unified diff out of an LLM response."""
+def _extract_diff(text: str, repo_path: str | None = None) -> str:
+    """Pull a unified diff out of an LLM response (converting SEARCH/REPLACE if present)."""
     if not text:
         return ""
+    if repo_path:
+        try:
+            from src.tools.search_replace import has_search_replace, search_replace_to_unified_diff
+
+            if has_search_replace(text):
+                converted = search_replace_to_unified_diff(text, repo_path)
+                if converted:
+                    return converted.strip()
+        except Exception:
+            pass
     cleaned = _strip_tool_markup(_strip_fences(text))
     markers = ["diff --git", "--- a/", "--- ", "Index:"]
     starts = [cleaned.find(m) for m in markers if cleaned.find(m) != -1]
@@ -354,9 +364,15 @@ def build_coder_prompt(
                   code=code_block, history=history_section, style=style_section,
                   retry=retry_hint, extra=extra_hint, loc=loc_line, fixed=260)
 
-    return f"""Generate a unified diff patch to fix this bug. Output
-ONLY the diff, no explanation. Use standard unified diff format
-(--- a/path  +++ b/path  @@ hunk headers).
+    return f"""Fix this bug by outputting ONLY exact SEARCH/REPLACE edit blocks (preferred — zero line-number errors) OR a standard unified diff (no explanation).
+
+PREFERRED FORMAT (SEARCH/REPLACE):
+File: path/to/file.py
+<<<<<<< SEARCH
+exact lines from the file
+=======
+replacement lines
+>>>>>>> REPLACE
 
 MINIMAL DIFF RULES (non-negotiable — SENIOR INVARIANT MODE):
 - Change only what the fix requires. No refactors, no renames, no

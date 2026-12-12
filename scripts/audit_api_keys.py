@@ -39,7 +39,7 @@ def test_groq_key(key: str, model: str = "groq/openai/gpt-oss-120b"):
         return "ERROR", dt, f"{err_type}: {err_msg}"
 
 
-def test_gemini_key_rest(key: str, model: str = "gemini-3.6-flash"):
+def test_gemini_key_rest(key: str, model: str = "gemini-4-hydrogen"):
     # Direct REST call to Google generative language endpoint to avoid litellm proxy artifacts
     t0 = time.time()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
@@ -106,7 +106,7 @@ def main():
     gemini_keys = [k.strip() for k in gemini_raw.split(",") if k.strip()]
     print(f"\n[3] GOOGLE GEMINI KEYS ({len(gemini_keys)} keys configured)")
     for i, k in enumerate(gemini_keys, 1):
-        status, dt, note = test_gemini_key_rest(k, "gemini-3.6-flash")
+        status, dt, note = test_gemini_key_rest(k, "gemini-4-hydrogen")
         print(f"  Key #{i} [{mask_key(k)}]: [{status}] ({dt}s) -> {note}")
 
     # 4. OpenRouter Key

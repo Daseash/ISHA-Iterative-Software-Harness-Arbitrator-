@@ -73,7 +73,8 @@ def test_coder_chain_excludes_flash_lite_and_supports_paid_openrouter(monkeypatc
     for fb_list in cfg.STRATEGY_FALLBACK_MODELS.values():
         assert "gemini/gemini-3.5-flash-lite" not in fb_list
     assert cfg.LOCALIZER_MODEL == "gemini/gemini-3.5-flash-lite"
-    assert cfg.CODER_CHAIN[0] == "groq/openai/gpt-oss-120b"
+    assert cfg.CODER_CHAIN[0] == "gemini/gemini-4-hydrogen"
+    assert "gemini/gemini-3-flash-preview" in cfg.CODER_CHAIN
     assert "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" in cfg.CODER_CHAIN
     assert "openrouter/qwen/qwen3-coder" not in cfg.CODER_CHAIN
     assert "openrouter/deepseek/deepseek-chat" not in cfg.CODER_CHAIN
@@ -125,14 +126,14 @@ def test_402_marks_only_model_dead_and_rotates_gemini_keys(monkeypatch):
     def fake_gem_completion(**kwargs):
         seen_keys.append(kwargs.get("api_key"))
         if len(seen_keys) == 1:
-            raise Exception("429 RateLimitError")
+            raise Exception("503 This model is currently experiencing high demand")
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content="ok-from-key2"))],
             usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1),
         )
 
     monkeypatch.setattr(cfg.litellm, "completion", fake_gem_completion)
-    out_gem = cfg._call_chain(["gemini/gemini-3.6-flash"], "coder", "fix bug")
+    out_gem = cfg._call_chain(["gemini/gemini-4-hydrogen"], "coder", "fix bug")
     assert out_gem == "ok-from-key2"
     assert len(seen_keys) == 2
     assert seen_keys[0] != seen_keys[1]

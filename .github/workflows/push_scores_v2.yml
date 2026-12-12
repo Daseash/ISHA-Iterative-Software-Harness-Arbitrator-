@@ -96,7 +96,8 @@ jobs:
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_VERIFY_KEEP_IMAGES: "0"
-          ISHA_INSTANCE_BUDGET_S: "300"
+          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v2 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
       - name: Docker evaluation ${{ matrix.session }}
@@ -192,7 +193,8 @@ jobs:
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_VERIFY_KEEP_IMAGES: "0"
-          ISHA_INSTANCE_BUDGET_S: "300"
+          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v2 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
       - name: Docker evaluation ${{ matrix.session }}
@@ -273,7 +275,8 @@ jobs:
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_VERIFY_KEEP_IMAGES: "0"
-          ISHA_INSTANCE_BUDGET_S: "300"
+          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python -m src.bench.runner --run-id verified-mini-v2-s${{ matrix.shard }} --slice-file data/slices/verified-mini-v2-s${{ matrix.shard }}.json --limit 25 --workers 1 --no-prefilter
       - name: Docker evaluation shard ${{ matrix.shard }}
@@ -297,11 +300,11 @@ jobs:
   live30-v2:
     if: ${{ inputs.target == 'live30' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        half: [0, 1]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -315,7 +318,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install -e .
-      - name: Run live30 half ${{ matrix.half }}
+      - name: Run live30 shard ${{ matrix.shard }} (5 cases)
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
@@ -330,22 +333,23 @@ jobs:
           ISHA_VERIFY: "1"
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
-          ISHA_INSTANCE_BUDGET_S: "300"
+          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           cases = json.loads(Path("data/live30_cases.json").read_text(encoding="utf-8"))
-          h = int("${{ matrix.half }}")
-          Path("data/live30_half.json").write_text(json.dumps(cases[h*15:(h+1)*15], indent=2) + "\n", encoding="utf-8")
+          s = int("${{ matrix.shard }}")
+          Path("data/live30_shard.json").write_text(json.dumps(cases[s*5:(s+1)*5], indent=2) + "\n", encoding="utf-8")
           PY
-          python scripts/realworld.py --cases data/live30_half.json --out results/live30_h${{ matrix.half }}
+          python scripts/realworld.py --cases data/live30_shard.json --out results/live30_s${{ matrix.shard }}
       - name: Upload live30 artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v2-live30-h${{ matrix.half }}
-          path: results/live30_h${{ matrix.half }}
+          name: v2-live30-s${{ matrix.shard }}
+          path: results/live30_s${{ matrix.shard }}
           if-no-files-found: ignore
 
   commit-results:

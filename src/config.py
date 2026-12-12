@@ -40,12 +40,12 @@ _OR_PAID_CODERS = (
     else []
 )
 PLANNER_CHAIN = _parse_chain(
-    "ISHA_PLANNER_MODEL", "gemini/gemini-3.6-flash",
-    "ISHA_PLANNER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3.5-flash,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
+    "ISHA_PLANNER_MODEL", "gemini/gemini-4-hydrogen",
+    "ISHA_PLANNER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3-flash-preview,gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
 )
 CODER_CHAIN = _parse_chain(
-    "ISHA_CODER_MODEL", "groq/openai/gpt-oss-120b",
-    "ISHA_CODER_FALLBACKS", f"gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b,gemini/gemini-3.5-flash,{_OR_FREE_CODER}",
+    "ISHA_CODER_MODEL", "gemini/gemini-4-hydrogen",
+    "ISHA_CODER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3-flash-preview,gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
 )
 if _OR_PAID_CODERS and ISHA_MODE != "self-hosted":
     for _m in _OR_PAID_CODERS:
@@ -56,15 +56,15 @@ if (os.getenv("MISTRAL_API_KEYS") or os.getenv("MISTRAL_API_KEY")) and ISHA_MODE
         CODER_CHAIN.append("mistral/codestral-latest")
 LOCALIZER_CHAIN = _parse_chain(
     "ISHA_LOCALIZER_MODEL", "gemini/gemini-3.5-flash-lite",
-    "ISHA_LOCALIZER_FALLBACKS", "gemini/gemini-3.6-flash,gemini/gemini-3.5-flash,groq/qwen/qwen3.8-27b",
+    "ISHA_LOCALIZER_FALLBACKS", "gemini/gemini-3-flash-preview,gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b",
 )
 CRITIC_CHAIN = _parse_chain(
-    "ISHA_CRITIC_MODEL", "gemini/gemini-3.6-flash",
-    "ISHA_CRITIC_FALLBACKS", "gemini/gemini-3.5-flash,groq/openai/gpt-oss-120b,groq/qwen/qwen3.8-27b",
+    "ISHA_CRITIC_MODEL", "gemini/gemini-4-hydrogen",
+    "ISHA_CRITIC_FALLBACKS", "groq/openai/gpt-oss-120b,gemini/gemini-3-flash-preview,groq/qwen/qwen3.8-27b",
 )
 REPRO_CHAIN = _parse_chain(
     "ISHA_REPRO_MODEL", "groq/openai/gpt-oss-120b",
-    "ISHA_REPRO_FALLBACKS", f"groq/qwen/qwen3.8-27b,gemini/gemini-3.6-flash,gemini/gemini-3.5-flash,{_OR_FREE_CODER}",
+    "ISHA_REPRO_FALLBACKS", f"gemini/gemini-4-hydrogen,groq/qwen/qwen3.8-27b,gemini/gemini-3-flash-preview,{_OR_FREE_CODER}",
 )
 if ISHA_MODE == "self-hosted":
     _SELF_HOSTED_MODEL = "openai/isha-coder-7b-dpo"
@@ -81,7 +81,7 @@ PLANNER_MODEL, CODER_MODEL, LOCALIZER_MODEL, CRITIC_MODEL, REPRO_MODEL = (
 )
 PLANNER_FALLBACKS, CODER_FALLBACKS, REPRO_FALLBACKS = PLANNER_CHAIN[1:], CODER_CHAIN[1:], REPRO_CHAIN[1:]
 CANDIDATE_1_MODEL = os.getenv("ISHA_CANDIDATE_1_MODEL", "groq/openai/gpt-oss-120b")
-CANDIDATE_2_MODEL = os.getenv("ISHA_CANDIDATE_2_MODEL", "gemini/gemini-3.6-flash")
+CANDIDATE_2_MODEL = os.getenv("ISHA_CANDIDATE_2_MODEL", "gemini/gemini-4-hydrogen")
 CANDIDATE_3_MODEL = os.getenv(
     "ISHA_CANDIDATE_3_MODEL",
     "groq/qwen/qwen3.8-27b" if ISHA_MODE == "cloud" else "openai/isha-coder-7b-dpo",
@@ -109,7 +109,7 @@ try:
         litellm.failure_callback = ["langfuse"]
 except ImportError:
     litellm = None
-# ── Transparent Model Usage Log ────────────────────────────────────────────
+# Transparent Model Usage Log
 _tls = threading.local()
 _events_tls = threading.local()
 def _model_log() -> list:
@@ -178,7 +178,7 @@ def _sleep_interruptible(seconds: float) -> bool:
         return bool(ev.wait(timeout=max(0.0, seconds)))
     time.sleep(max(0.0, seconds))
     return False
-# ── Provider Health, Rate-Limits, Pacing & Cache ───────────────────────────
+# Provider Health, Rate-Limits, Pacing & Cache
 _AUTH_FATAL_TYPES = ("AuthenticationError", "PermissionDeniedError")
 _MODEL_FATAL_TYPES = ("NotFoundError", "BadRequestError")
 _QUOTA_HINTS = ("resource_exhausted", "quota", "insufficient_quota", "billing", "exceeded your current quota")
@@ -325,7 +325,7 @@ def _call_chain(chain: list[str], role: str, prompt: str, temperature: float | N
     if litellm is None or OFFLINE_MODE:
         _log_model(role, "offline_brain", "offline", 1)
         return _offline(prompt, role)
-    timeout = int(os.getenv("ISHA_MODEL_TIMEOUT", "90"))
+    timeout = int(os.getenv("ISHA_MODEL_TIMEOUT", "120"))
     for idx, model in enumerate(chain):
         if is_cancelled() or _attempt_deadline_hit():
             break
@@ -388,7 +388,7 @@ def _call_chain(chain: list[str], role: str, prompt: str, temperature: float | N
                 if _is_payment_error(exc):
                     _dead_models.add(model)
                     break
-                if prov == "gemini" and used_key and (_is_rate_limit(exc) or _quota_fatal(exc)):
+                if prov == "gemini" and used_key and (_is_rate_limit(exc) or _quota_fatal(exc) or "503" in str(exc) or "high demand" in str(exc).lower() or "overloaded" in str(exc).lower()):
                     if mark_gemini_key_dead(used_key, model=model):
                         continue
                     _note_rate_limit(prov, model=model)
@@ -416,12 +416,14 @@ def call_planner(prompt: str, temperature: float | None = None) -> str:
 def call_repro(prompt: str, temperature: float | None = None) -> str:
     return _call_chain(REPRO_CHAIN, "repro", prompt, temperature)
 STRATEGY_FALLBACK_MODELS: dict[str, list[str]] = {
-    "gemini/gemini-3.6-flash": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "gemini/gemini-3.5-flash": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "gemini/gemini-3.8-flash": ["gemini/gemini-3.6-flash", "groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "groq/openai/gpt-oss-120b": ["gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", "gemini/gemini-3.5-flash", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "groq/qwen/qwen3.8-27b": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "openai/isha-coder-7b-dpo": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER],
+    "gemini/gemini-4-hydrogen": ["groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "gemini/gemini-3-flash-preview": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "gemini/gemini-3.6-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "gemini/gemini-3.5-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "gemini/gemini-3.8-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "groq/openai/gpt-oss-120b": ["gemini/gemini-4-hydrogen", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "groq/qwen/qwen3.8-27b": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "openai/isha-coder-7b-dpo": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER],
 }
 def call_coder(prompt: str, temperature: float | None = None, model: str | None = None) -> str:
     if model:

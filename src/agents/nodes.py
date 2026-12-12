@@ -378,7 +378,7 @@ def coder_node(state: AgentState) -> AgentState:
     prompt = build_coder_prompt(state)
     try:
         raw = call_coder(prompt, temperature=0.20, model=assigned)
-        patch = _extract_diff(raw)
+        patch = _extract_diff(raw, repo_path=state.repo_path)
         state.patch = patch or f"[CODER ERROR] no diff produced: {raw[:300]}"
         if assigned:
             state.assigned_model = assigned
@@ -387,6 +387,63 @@ def coder_node(state: AgentState) -> AgentState:
         state.patch = f"[CODER ERROR] {exc}"
     state.model_log = get_model_log()
     return state
+
+
+def _extract_traceback_context(
+    tb_text: str,
+    repo_path: str | None,
+    max_files: int = 3,
+    radius: int = 35,
+    max_chars: int = 4000,
+) -> str:
+    """Read real source lines around traceback file:line frames inside ``repo_path``."""
+    if not tb_text or not repo_path:
+        return ""
+    root = Path(repo_path)
+    if not root.is_dir():
+        return ""
+    frames = re.findall(r'File "([^"]+\.py)", line (\d+)', tb_text)
+    if not frames:
+        return ""
+    chunks: list[str] = []
+    seen_files: set[str] = set()
+    used_chars = 0
+    for raw_path, line_s in frames:
+        norm = raw_path.replace("\\", "/")
+        if any(skip in norm for skip in ("site-packages", "/usr/lib", "test_isha_generated_repro.py")):
+            continue
+        rel = norm.split("/testbed/", 1)[1] if "/testbed/" in norm else norm
+        cand_path = root / rel if not Path(rel).is_absolute() else Path(rel)
+        if not cand_path.is_file():
+            tail = Path(norm).name
+            hits = list(root.rglob(tail)) if tail else []
+            cand_path = hits[0] if len(hits) == 1 else Path()
+        if not cand_path or not cand_path.is_file():
+            continue
+        key = str(cand_path)
+        if key in seen_files:
+            continue
+        seen_files.add(key)
+        try:
+            lines = cand_path.read_text(encoding="utf-8", errors="replace").splitlines()
+            ln = max(1, int(line_s))
+            lo = max(1, ln - radius)
+            hi = min(len(lines), ln + radius)
+            snippet = "\n".join(f"{i:4d}: {lines[i - 1]}" for i in range(lo, hi + 1))
+            try:
+                disp = cand_path.relative_to(root).as_posix()
+            except ValueError:
+                disp = cand_path.name
+            block = f"--- {disp} (lines {lo}-{hi}) ---\n{snippet}"
+            if used_chars + len(block) > max_chars and chunks:
+                break
+            chunks.append(block)
+            used_chars += len(block)
+        except Exception:
+            continue
+        if len(seen_files) >= max_files:
+            break
+    return "\n\n".join(chunks)
 
 
 def candidate_node(state: AgentState) -> AgentState:
@@ -576,9 +633,11 @@ def candidate_node(state: AgentState) -> AgentState:
                 prior_ctx = ""
                 if prior_failures:
                     prior_ctx = "\n\nPRIOR FAILED ATTEMPTS (do not repeat):\n- " + "\n- ".join(prior_failures[-2:])
+                tb_src = _extract_traceback_context(err_hint, best.worktree or state.repo_path)
+                tb_src_block = f"\n\nREFERENCED SOURCE FROM TRACEBACK:\n{tb_src}" if tb_src else ""
                 repair_prompt = (
                     f"\n\nNO CANDIDATE SURVIVED. REPAIR TURN {repair_round}/{max_repair_rounds} "
-                    f"on best candidate:\n{err_hint}{prior_ctx}\nProduce a corrected minimal diff."
+                    f"on best candidate:\n{err_hint}{tb_src_block}{prior_ctx}\nProduce a corrected minimal diff."
                 )
                 print(
                     f"[arbitrator] repair turn {repair_round}/{max_repair_rounds} on candidate #{best.index} ({turn_model or 'default'})...",
@@ -594,7 +653,7 @@ def candidate_node(state: AgentState) -> AgentState:
                     print(f"[arbitrator] repair turn {repair_round} coder error on candidate #{best.index}: {exc}", file=sys.stderr)
                     break
 
-                repaired_patch = _extract_diff(raw)
+                repaired_patch = _extract_diff(raw, repo_path=best.worktree or state.repo_path)
                 if not repaired_patch:
                     last_turn_error = "Model output contained no valid unified diff."
                     prior_failures.append(f"Turn {repair_round}: empty diff")
@@ -759,14 +818,15 @@ def _verify_local_worktree(state: AgentState, cand) -> None:
             candidate_test = Path(wt) / test_dir / f"test_{stem}.py"
             if candidate_test.is_file():
                 test_targets.append(f"{test_dir.strip('/')}/test_{stem}.py")
-        res = run_repo_tests(wt, targets=test_targets or None)
+        res = run_repo_tests(wt, test_targets=test_targets or None)
         passed = bool(res.get("passed", False))
+        out_text = res.get("output") or ((res.get("stdout", "") + "\n" + res.get("stderr", "")).strip())
         cand.repro = {
             "available": True,
             "passed": passed,
             "after_ok": passed,
             "runner": res.get("runner", "pytest"),
-            "after_output": res.get("output", ""),
+            "after_output": out_text,
         }
     except Exception as exc:
         cand.repro = {"available": True, "passed": False, "after_ok": False, "runner": "worktree", "reason": str(exc)}
@@ -892,7 +952,7 @@ def _verify_candidates(state: AgentState, candidates) -> None:
                         temperature=cand.temperature,
                         model=preferred,
                     )
-                    new_patch = _extract_diff(raw)
+                    new_patch = _extract_diff(raw, repo_path=cand.worktree or state.repo_path)
                     if not new_patch:
                         break
 

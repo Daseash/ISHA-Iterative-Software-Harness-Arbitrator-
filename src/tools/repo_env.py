@@ -279,11 +279,14 @@ def run_repo_tests(
     test_targets: list[str] | None = None,
     timeout: int = 120,
     use_venv: bool = True,
+    targets: list[str] | None = None,
 ) -> dict[str, Any]:
     """Run tests for ``repo_path`` using the auto-detected runner.
 
-    Returns ``{"passed": bool, "returncode": int, "stdout": str, "stderr": str, "runner": str, "cmd": list[str]}``.
+    Returns ``{"passed": bool, "returncode": int, "stdout": str, "stderr": str, "output": str, "runner": str, "cmd": list[str]}``.
     """
+    if test_targets is None and targets is not None:
+        test_targets = targets
     repo = Path(repo_path)
     if not repo.is_dir():
         return {
@@ -291,6 +294,7 @@ def run_repo_tests(
             "returncode": 1,
             "stdout": "",
             "stderr": f"Missing repository directory: {repo}",
+            "output": f"Missing repository directory: {repo}",
             "runner": "unknown",
             "cmd": [],
         }
@@ -323,29 +327,36 @@ def run_repo_tests(
             timeout=timeout,
             env=_safe_env(),
         )
+        out_s = proc.stdout or ""
+        err_s = proc.stderr or ""
         return {
             "passed": proc.returncode == 0,
             "returncode": proc.returncode,
-            "stdout": proc.stdout or "",
-            "stderr": proc.stderr or "",
+            "stdout": out_s,
+            "stderr": err_s,
+            "output": (out_s + "\n" + err_s).strip(),
             "runner": runner,
             "cmd": cmd,
         }
     except subprocess.TimeoutExpired:
+        msg = f"FAILED: tests timed out after {timeout}s"
         return {
             "passed": False,
             "returncode": 124,
             "stdout": "",
-            "stderr": f"FAILED: tests timed out after {timeout}s",
+            "stderr": msg,
+            "output": msg,
             "runner": runner,
             "cmd": cmd,
         }
     except Exception as exc:
+        msg = f"FAILED: {exc}"
         return {
             "passed": False,
             "returncode": 1,
             "stdout": "",
-            "stderr": f"FAILED: {exc}",
+            "stderr": msg,
+            "output": msg,
             "runner": runner,
             "cmd": cmd,
         }

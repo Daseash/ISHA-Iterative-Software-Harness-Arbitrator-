@@ -190,7 +190,7 @@ def test_multi_turn_repair_loop_feeds_traceback_and_rotates_model(monkeypatch, t
 
     run_count = {"n": 0}
 
-    def fake_run_tests(wt_path, targets=None):
+    def fake_run_tests(wt_path, test_targets=None, **kwargs):
         run_count["n"] += 1
         if run_count["n"] == 1:
             return {"passed": False, "runner": "pytest", "output": "AssertionError: expected 42"}
@@ -271,3 +271,60 @@ def test_multi_turn_repair_recovers_from_apply_error_and_preserves_valid_snapsho
     assert "hunk #1 FAILED" in calls[1]
     assert out.patch == orig_patch
     assert out.laya_scores.get("abstain_recommended") is True
+
+
+def test_repair_loop_injects_traceback_source_context(monkeypatch, tmp_path):
+    wt = tmp_path / "wt3"
+    wt.mkdir()
+    (wt / "helper.py").write_text("def compute(x):\n    return x - 1\n", encoding="utf-8")
+    cand = _make_cand(index=1, patch_text="diff --git a/helper.py b/helper.py\n+x = 0\n", gate_ok=True, score=0.4, worktree=str(wt))
+    cand.model = "gemini/gemini-4-hydrogen"
+    cand.repro = {
+        "available": True,
+        "passed": False,
+        "after_ok": False,
+        "after_output": f'File "{wt / "helper.py"}", line 2, in compute\nAssertionError: expected x + 1',
+    }
+
+    state = AgentState(
+        repo_path=str(tmp_path),
+        issue_text="Fix compute in helper.py",
+        instance_id="custom-org__repo-tb-ctx",
+        patch=cand.patch,
+    )
+    monkeypatch.setenv("ISHA_VERIFY", "1")
+    monkeypatch.setenv("ISHA_CANDIDATES", "2")
+    monkeypatch.setenv("ISHA_REPAIR_ROUNDS", "1")
+    monkeypatch.setenv("ISHA_INSTANCE_BUDGET_S", "0")
+    monkeypatch.setenv("ISHA_INSTANCE_MAX_CALLS", "0")
+
+    seen_prompts = []
+
+    def fake_coder(prompt, temperature=None, model=None):
+        seen_prompts.append(prompt)
+        return "```diff\ndiff --git a/helper.py b/helper.py\n+x = 1\n```"
+
+    with (
+        patch("src.agents.candidates.generate_candidates", return_value=[cand]),
+        patch("src.agents.candidates.rank_candidates", return_value=[cand]),
+        patch("src.agents.candidates.is_survivor", side_effect=lambda c: bool(c.repro.get("after_ok"))),
+        patch("src.agents.candidates.cleanup_candidates"),
+        patch("src.agents.candidates._reset"),
+        patch("src.agents.candidates._apply", return_value=(True, "")),
+        patch("src.bench.gates.compile_gate", return_value=SimpleNamespace(ok=True, errors=[])),
+        patch("src.bench.gates.changed_files", return_value=["helper.py"]),
+        patch("src.bench.gates.diff_stats", return_value=(1, 0)),
+        patch("src.bench.dataset.load_records", return_value=[]),
+        patch("src.tools.repo_env.detect_test_dir", return_value="tests"),
+        patch("src.tools.repo_env.run_repo_tests", return_value={"passed": True, "runner": "pytest", "output": "1 passed"}),
+        patch("src.agents.nodes._verify_candidates"),
+        patch("src.agents.nodes.call_coder", side_effect=fake_coder),
+        patch("src.review.calibration.load", return_value={}),
+        patch("src.review.calibration.features_for", return_value={}),
+        patch("src.review.calibration.combine", return_value={"score": 0.9, "mode": "test"}),
+    ):
+        candidate_node(state)
+
+    assert len(seen_prompts) == 1
+    assert "REFERENCED SOURCE FROM TRACEBACK:" in seen_prompts[0]
+    assert "return x - 1" in seen_prompts[0]

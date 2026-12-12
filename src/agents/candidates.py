@@ -297,7 +297,7 @@ def _build_candidate(
                 if cand.requested_model:
                     from src.config import _short_name
                     cand.substituted = (_short_name(cand.model) != _short_name(cand.requested_model))
-            patch = _extract_diff(raw)
+            patch = _extract_diff(raw, repo_path=cand.worktree or state.repo_path)
         _reset(cand.worktree)
         ok, message = _apply(cand.worktree, patch)
         if not ok:
