@@ -1,0 +1,19 @@
+{
+  "case": "marshmallow__pr-3084",
+  "resolved": false,
+  "stages": {
+    "baseline_test_patch_applied": true,
+    "baseline": {
+      "must_fail_passed": false,
+      "passed": 0,
+      "failed": 0,
+      "returncode": 4,
+      "stderr_tail": "Arbitrator-/ISHA-Iterative-Software-Harness-Arbitrator-/results/live30_s3/work/marshmallow/tests/conftest.py'.\ntests/conftest.py:5: in <module>\n    from tests.base import Blog, User, UserSchema\ntests/base.py:10: in <module>\n    import simplejson\nE   ModuleNotFoundError: No module named 'simplejson'\n"
+    },
+    "patch_chars": 0,
+    "critic_verdict": null,
+    "critic_score": 0.0
+  },
+  "error": "no patch produced",
+  "elapsed_s": 50.7
+}
