@@ -1,0 +1,81 @@
+{
+  "total": 5,
+  "resolved": 0,
+  "cases": [
+    {
+      "case": "marshmallow__pr-3082",
+      "resolved": false,
+      "stages": {
+        "baseline_test_patch_applied": true,
+        "baseline": {
+          "must_fail_passed": false,
+          "passed": 108,
+          "failed": 2,
+          "returncode": 1,
+          "stderr_tail": ""
+        },
+        "patch_chars": 0,
+        "critic_verdict": null,
+        "critic_score": 0.0
+      },
+      "error": "no patch produced",
+      "elapsed_s": 47.3
+    },
+    {
+      "case": "marshmallow__pr-3084",
+      "resolved": false,
+      "stages": {
+        "baseline_test_patch_applied": true,
+        "baseline": {
+          "must_fail_passed": false,
+          "passed": 396,
+          "failed": 3,
+          "returncode": 1,
+          "stderr_tail": ""
+        },
+        "patch_chars": 0,
+        "critic_verdict": null,
+        "critic_score": 0.0
+      },
+      "error": "no patch produced",
+      "elapsed_s": 36.5
+    },
+    {
+      "case": "pylint__pr-11821",
+      "resolved": false,
+      "stages": {
+        "baseline_test_patch_applied": true,
+        "baseline": {
+          "must_fail_passed": false,
+          "passed": 68,
+          "failed": 1,
+          "returncode": 1,
+          "stderr_tail": ""
+        },
+        "patch_chars": 0,
+        "critic_verdict": null,
+        "critic_score": 0.0
+      },
+      "error": "no patch produced",
+      "elapsed_s": 66.6
+    },
+    {
+      "case": "pylint__pr-11945",
+      "resolved": false,
+      "stages": {
+        "baseline_test_patch_applied": false
+      },
+      "error": "baseline test_patch failed: error: tests/functional/n/no/no_member_super_typevar.py: does not exist in index",
+      "elapsed_s": 0.3
+    },
+    {
+      "case": "pylint__pr-11947",
+      "resolved": false,
+      "stages": {
+        "baseline_test_patch_applied": false
+      },
+      "error": "baseline test_patch failed: error: tests/functional/r/regression_04/regression_11946.py: does not exist in index",
+      "elapsed_s": 1.4
+    }
+  ]
+}
