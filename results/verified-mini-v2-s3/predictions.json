@@ -1,0 +1,122 @@
+[
+  {
+    "instance_id": "scikit-learn__scikit-learn-25102",
+    "model_patch": "diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py\nindex 335773c..85eb091 100644\n--- a/sklearn/utils/_set_output.py\n+++ b/sklearn/utils/_set_output.py\n@@ -59,7 +59,10 @@ def _wrap_in_pandas_container(\n             data_to_wrap.index = index\n         return data_to_wrap\n \n-    return pd.DataFrame(data_to_wrap, index=index, columns=columns)\n+    df = pd.DataFrame(data_to_wrap, index=index, columns=columns)\n+    if original_input is not None and hasattr(original_input, 'dtypes'):\n+        df = df.astype(original_input.dtypes)\n+    return df\n \n \n def _get_output_config(method, estimator=None):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25973",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-26323",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-11510",
+    "model_patch": "diff --git a/sphinx/io.py b/sphinx/io.py\nindex 4874fdf..1651fa6 100644\n--- a/sphinx/io.py\n+++ b/sphinx/io.py\n@@ -109,10 +109,26 @@ class SphinxStandaloneReader(SphinxBaseReader):\n         \"\"\"Read content from source and do post-process.\"\"\"\n         content = self.source.read()\n \n-        # emit \"source-read\" event\n-        arg = [content]\n-        env.events.emit('source-read', env.docname, arg)\n-        return arg[0]\n+        # emit \"source-read\" event for the main document\n+        if env.docname == self.source.source_path:\n+            arg = [content]\n+            env.events.emit('source-read', env.docname, arg)\n+            content = arg[0]\n+\n+        # emit \"source-read\" event for included files\n+        if hasattr(self.source, 'included'):\n+            for included_file in self.source.included:\n+                with open(included_file, 'r') as f:\n+                    included_content = f.read()\n+                    arg = [included_content]\n+                    env.events.emit('source-read', included_file, arg)\n+                    included_content = arg[0]\n+                # Replace the included content in the main content\n+                with open(included_file, 'r') as f:\n+                    original_content = f.read()\n+                content = content.replace(original_content, included_content)\n+\n+        return content\n \n \n class SphinxI18nReader(SphinxBaseReader):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-7454",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-7889",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-9229",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-9230",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-9258",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-9711",
+    "model_patch": "diff --git a/sphinx/extension.py b/sphinx/extension.py\nindex 7ec6c85..842de29 100644\n--- a/sphinx/extension.py\n+++ b/sphinx/extension.py\n@@ -51,7 +51,9 @@ def verify_needs_extensions(app: \"Sphinx\", config: Config) -> None:\n                               'but it is not loaded.'), extname)\n             continue\n \n-        if extension.version == 'unknown version' or reqversion > extension.version:\n+        from packaging import version as packaging_version\n+        if (extension.version == 'unknown version' or\n+            packaging_version.parse(reqversion) > packaging_version.parse(extension.version)):\n             raise VersionRequirementError(__('This project needs the extension %s at least in '\n                                              'version %s and therefore cannot be built with '\n                                              'the loaded version (%s).') %\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13480",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-14531",
+    "model_patch": "diff --git a/sympy/printing/str.py b/sympy/printing/str.py\nindex cc1d19f..801be94 100644\n--- a/sympy/printing/str.py\n+++ b/sympy/printing/str.py\n@@ -86,7 +86,7 @@ def _print_Or(self, expr):\n         return self.stringify(expr.args, \" | \", PRECEDENCE[\"BitwiseOr\"])\n \n     def _print_AppliedPredicate(self, expr):\n-        return '%s(%s)' % (expr.func, expr.arg)\n+        return '%s(%s)' % (expr.func, self._print(expr.arg))\n \n     def _print_Basic(self, expr):\n         l = [self._print(o) for o in expr.args]\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-14711",
+    "model_patch": "diff --git a/sympy/physics/vector/vector.py b/sympy/physics/vector/vector.py\nindex a048ee5..fa23c24 100644\n--- a/sympy/physics/vector/vector.py\n+++ b/sympy/physics/vector/vector.py\n@@ -721,6 +721,6 @@ def __init__(self, other, want):\n \n \n def _check_vector(other):\n-    if not isinstance(other, Vector):\n-        raise TypeError('A Vector must be supplied')\n+    if not isinstance(other, (Vector, int, float)):\n+        raise TypeError('A Vector, int, or float must be supplied')\n     return other\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-15017",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-16450",
+    "model_patch": "diff --git a/sympy/assumptions/handlers/calculus.py b/sympy/assumptions/handlers/calculus.py\nindex aa0d00a..1679b3f 100644\n--- a/sympy/assumptions/handlers/calculus.py\n+++ b/sympy/assumptions/handlers/calculus.py\n@@ -50,6 +50,8 @@ def Symbol(expr, assumptions):\n             return expr.is_finite\n         if Q.finite(expr) in conjuncts(assumptions):\n             return True\n+        if 'finite' in assumptions and assumptions['finite']:\n+            return True\n         return None\n \n     @staticmethod\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-16766",
+    "model_patch": "diff --git a/sympy/printing/pycode.py b/sympy/printing/pycode.py\nindex a3f0310..3ec8d76 100644\n--- a/sympy/printing/pycode.py\n+++ b/sympy/printing/pycode.py\n@@ -65,6 +65,9 @@\n }\n \n def _print_known_func(self, expr):\n+    if expr.__class__.__name__ == 'Indexed':\n+        base, *index = expr.args\n+        return \"{}[{}]\".format(str(base), \", \".join([self._print(ind) for ind in index]))\n     known = self.known_functions[expr.__class__.__name__]\n     return '{name}({args})'.format(name=self._module_format(known),\n                                    args=', '.join(map(lambda arg: self._print(arg), expr.args)))\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-18199",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-19495",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-20801",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-21379",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-21847",
+    "model_patch": "diff --git a/sympy/polys/monomials.py b/sympy/polys/monomials.py\nindex 0e84403..548771b 100644\n--- a/sympy/polys/monomials.py\n+++ b/sympy/polys/monomials.py\n@@ -127,8 +127,8 @@ def itermonomials(variables, max_degrees, min_degrees=None):\n                 for variable in item:\n                     if variable != 1:\n                         powers[variable] += 1\n-                if max(powers.values()) >= min_degree:\n-                    monomials_list_comm.append(Mul(*item))\n+        if sum(powers.values()) >= min_degree:\n+            monomials_list_comm.append(Mul(*item))\n             yield from set(monomials_list_comm)\n         else:\n             monomials_list_non_comm = []\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-22456",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-23413",
+    "model_patch": "diff --git a/sympy/matrices/normalforms.py b/sympy/matrices/normalforms.py\nindex 7bce95d..9b797ff 100644\n--- a/sympy/matrices/normalforms.py\n+++ b/sympy/matrices/normalforms.py\n@@ -124,4 +124,4 @@ def hermite_normal_form(A, *, D=None, check_rank=False):\n     # Accept any of Python int, SymPy Integer, and ZZ itself:\n     if D is not None and not ZZ.of_type(D):\n         D = ZZ(int(D))\n-    return _hnf(A._rep, D=D, check_rank=check_rank).to_Matrix()\n+    return _hnf(A._rep, D=D, check_rank=check_rank).to_Matrix().reshape(A.rows, A.cols)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-24443",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]
