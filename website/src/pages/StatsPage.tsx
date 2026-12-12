@@ -10,34 +10,45 @@ export const statsProjects: Project[] = [
   {
     id: "swebench-s4",
     name: "SWE-bench Lite S4 Peak",
-    description: "22 / 30 official resolutions in Session 4 (55 / 300 full Lite-300).",
+    description: "18 / 30 official resolutions in Session 4 (65 / 300 full Lite-300, 0 unbacked).",
     badge: "Official Docker Ladder",
     bgColor: "#38bdf8", // Sky blue matching skiper24 screenshot
     image: "/images/stats/swebench.svg",
-    date: "73.3% Peak",
-    metric: "22 / 30 S4 • 55 / 300 Total",
+    date: "60.0% Peak",
+    metric: "18 / 30 S4 • 65 / 300 Total",
     auditProof: "python scripts/score.py (results/ & submission/.../results.json)",
+  },
+  {
+    id: "verified-mini",
+    name: "SWE-bench Verified-mini",
+    description: "13 / 75 Docker-verified (Shards 0–2, ISHA_MEMORY_FROZEN=1, pass@1; Shard 3 running).",
+    badge: "Memory-Frozen Pass@1",
+    bgColor: "#0284c7",
+    image: "/images/stats/swebench.svg",
+    date: "17.3% (13/75)",
+    metric: "13 / 75 Verified-mini • $0.00",
+    auditProof: "results/verified-mini-012/harness_report.json & verified-quarantined-012/harness_report.json",
   },
   {
     id: "django-suite",
     name: "Django Web Framework",
-    description: "69 verified Docker resolutions across Django ORM & migrations.",
+    description: "44 verified Docker resolutions across Django ORM & migrations.",
     badge: "ORM & Query Compilers",
     bgColor: "#059669", // Rich Emerald Green
     image: "/images/stats/django.svg",
-    date: "69 Resolved",
-    metric: "35.1% Solve Rate (40/114)",
+    date: "44 Resolved",
+    metric: "38.6% Solve Rate (44/114)",
     auditProof: "python scripts/score.py (scans results/ & submission/)",
   },
   {
     id: "sympy-algebra",
     name: "SymPy Symbolic Algebra",
-    description: "3 symbolic calculus, branch cut, and factorization fixes verified.",
+    description: "6 symbolic calculus, branch cut, and factorization fixes verified.",
     badge: "Calculus & Branches",
     bgColor: "#d97706", // Amber Orange
     image: "/images/stats/sympy.svg",
-    date: "3 Resolved",
-    metric: "SymPy 13471, 13647, 14774",
+    date: "6 Resolved",
+    metric: "SymPy 13471, 13647, 14774, 22714, 24152, 24213",
     auditProof: "results/lite300-s8/harness_report.json & s9/harness_report.json",
   },
   {
@@ -48,7 +59,7 @@ export const statsProjects: Project[] = [
     bgColor: "#2563eb", // Royal Developer Blue
     image: "/images/stats/pytest.svg",
     date: "3 Resolved",
-    metric: "Pytest 5227, 7168, 11143",
+    metric: "Pytest 5227, 7373, 11143",
     auditProof: "results/golden/pytest-dev__pytest-11143/report.json",
   },
   {

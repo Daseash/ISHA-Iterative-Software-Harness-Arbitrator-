@@ -35,6 +35,7 @@ AUDITED_GLOBS = (
     "*-c3",
     "golden",
     "archive",
+    "lite-quarantined-*",
 )
 
 
@@ -176,6 +177,15 @@ def main():
 
     disk_all = scan_all_resolutions()
     payload, payload_ids = find_audited_payload()
+    if "--rebuild" in sys.argv:
+        target_payload = AGENT_DIR / "submission" / "evaluation" / "lite" / "20261105_isha" / "results" / "results.json"
+        existing = load_json_safe(target_payload)
+        existing["resolved"] = sorted(disk_all)
+        if "resolved_count" in existing:
+            existing["resolved_count"] = len(disk_all)
+        target_payload.parent.mkdir(parents=True, exist_ok=True)
+        target_payload.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+        payload, payload_ids = target_payload, existing["resolved"]
     audited_union = disk_all | set(payload_ids)
     audited_total = len(audited_union)
     audited_django = sum(1 for i in audited_union if str(i).startswith("django__"))

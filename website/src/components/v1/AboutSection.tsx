@@ -19,7 +19,7 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
   {
     id: "benchmark",
     tag: "01 · BENCHMARK RESOLUTION",
-    badge: "8.7× LIFT",
+    badge: "6.5× LIFT",
     badgeClass: "bg-[#FFF4CC] text-amber-950",
     x: (
       <>
@@ -38,13 +38,17 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
       <>
         Solved{" "}
         <ScrollHighlight variant="round" color="coral" delay={0.15} strokeWidth={2.5}>
-          86/300 (28.7%)
+          65/300 (21.7%)
         </ScrollHighlight>{" "}
-        on SWE-bench Lite &amp;{" "}
+        on SWE-bench Lite,{" "}
         <ScrollHighlight variant="underline" color="sun" delay={0.2}>
-          69/114 (60.5%)
+          44/114 (38.6%)
         </ScrollHighlight>{" "}
-        on Django in Docker (up from{" "}
+        on Django &amp;{" "}
+        <span className="font-black text-neutral-950 dark:text-white">
+          13/75 (17.3%)
+        </span>{" "}
+        on Verified-mini (memory-frozen) in Docker (up from{" "}
         <span className="font-black text-neutral-950 dark:text-white">
           1/30, 3.3%
         </span>{" "}
@@ -353,13 +357,13 @@ export const AboutSection: React.FC = () => {
                   GOLDEN SUITE VERIFIED
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/30 text-amber-900 font-black">
-                  86 RESOLVED
+                  65 RESOLVED
                 </span>
               </div>
               <p className="text-base font-extrabold leading-snug tracking-tight text-neutral-900">
-                86 / 300 official Docker resolved.
+                65 / 300 official Docker resolved.
                 <br />
-                227 / 227 schema-clean predictions.
+                13 / 75 Verified-mini (Shards 0–2).
                 <br />
                 0.0% DEV patch abort rate.
               </p>

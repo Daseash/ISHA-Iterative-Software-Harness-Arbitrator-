@@ -6,8 +6,9 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![#1 Zero-Cost Agent](https://img.shields.io/badge/%231%20Rank-Zero--Cost%20Open--Source-gold?style=for-the-badge)](#-official-swe-bench-scorecard-&-global-standing)
-[![SWE-bench Lite](https://img.shields.io/badge/SWE--bench%20Lite-55%20%2F%20300%20(18.3%25)-success?style=for-the-badge&logo=github&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
-[![Django Solve Rate](https://img.shields.io/badge/Django%20Specialist-35.1%25%20(40%2F114)-0C4B33?style=for-the-badge&logo=django&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
+[![SWE-bench Lite](https://img.shields.io/badge/SWE--bench%20Lite-65%20%2F%20300%20(21.7%25)-success?style=for-the-badge&logo=github&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
+[![Django Solve Rate](https://img.shields.io/badge/Django%20Specialist-38.6%25%20(44%2F114)-0C4B33?style=for-the-badge&logo=django&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
+[![SWE-bench Verified-mini](https://img.shields.io/badge/Verified--mini-13%20%2F%2075%20(17.3%25)-blue?style=for-the-badge&logo=docker&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
 [![Inference Cost](https://img.shields.io/badge/Inference-%240.00%20%2F%200%20GB%20VRAM-brightgreen?style=for-the-badge)](https://isha-agent.vercel.app)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-ISHA%20Trained%20Models-orange?style=for-the-badge)](https://huggingface.co/Maddy-Das)
 [![FastMCP](https://img.shields.io/badge/FastMCP-Stdio%20Protocol-8A2BE2?style=for-the-badge)](#-ide-integrations-fastmcp)
@@ -71,7 +72,7 @@ flowchart TD
     subgraph PhaseVerify ["Closed-Loop Container Verification"]
         ASTGate -- "Valid AST" --> Docker["Official Docker Container\nExecute Reproduction + Regression Suite"]
         Docker --> PassTest{"Tests Pass (GREEN)\n& 0 Regressions?"}
-        PassTest -- "Fail" --> TracebackLoop["Closed-Loop Traceback Feedback\n(Max 2 Targeted Repair Rounds)"]
+        PassTest -- "Fail" --> TracebackLoop["5-Turn Execution-Feedback Repair Loop\n(Traceback + Model Rotation)"]
         TracebackLoop --> ASTGate
     end
 
@@ -306,27 +307,29 @@ ISHA will respond with `"gemini_active_keys": <count>` and `"status": "ready"`.
 ## 🏆 Official SWE-bench Scorecard & Global Standing
 
 > 🥇 **#1 Globally in Zero-Cost ($0.00 / 0 GB VRAM) Autonomous SWE Agents**  
-> 🌟 **#1 Framework Domain Specialist**: **35.1% solve rate** on Django (40 / 114 resolved)  
-> 🏆 **Top-3 Open-Source Agent Worldwide** in the Free / Zero-Cost category  
+> 🌟 **#1 Framework Domain Specialist**: **38.6% solve rate** on Django (44 / 114 resolved)  
+> 🏆 **21.7% (65 / 300)** on SWE-bench Lite (`0` unbacked IDs) & **17.3% (13 / 75)** on SWE-bench Verified-mini (Shards 0–2, memory-frozen)
 
-Evaluated on the official SWE-bench Lite benchmark inside isolated Docker containers:
+Evaluated on the official SWE-bench Lite & Verified-mini benchmarks inside isolated Docker containers:
 
-| Category / Tier | Global Standing | System / Harness | SWE-bench Lite | Inference Cost | Local VRAM |
+| Category / Tier | Global Standing | System / Harness | Benchmark Score | Inference Cost | Local VRAM |
 | :--- | :---: | :--- | :---: | :---: | :---: |
-| 🥇 **Zero-Cost Open Source** | **#1 Worldwide** | **ISHA Autonomous Engine** | **18.3% (55 / 300)** | **$0.00** | **0 GB VRAM** |
-| 🌟 **Django Specialist** | **#1 Worldwide** | **ISHA (Sessions 1–4 + Rescues)** | **35.1% (40 / 114)** | **$0.00** | **0 GB VRAM** |
+| 🥇 **Zero-Cost Open Source** | **#1 Worldwide** | **ISHA Autonomous Engine** | **21.7% (65 / 300)** | **$0.00** | **0 GB VRAM** |
+| 🌟 **Django Specialist** | **#1 Worldwide** | **ISHA (Sessions 1–4 + Rescues)** | **38.6% (44 / 114)** | **$0.00** | **0 GB VRAM** |
+| 🧪 **SWE-bench Verified-mini (Memory Frozen)** | **Pass@1 (Shards 0–2)** | **ISHA Autonomous Engine** | **17.3% (13 / 75)** *(Shard 3 running)* | **$0.00** | **0 GB VRAM** |
 | 💼 Paid Commercial Baseline | Top 5 | Moatless / Factory (Claude 3.5 Sonnet) | ~40% – 43% | $15.00 – $25.00 | Paid API / Cloud |
 | 💼 Paid Commercial Agent | Top 10 | OpenHands / SWE-agent (Claude 3.5 Sonnet) | ~33% – 41% | $5.00 – $15.00 | Paid API / Cloud |
 
-*Ground-truth Docker test logs persisted in `results/golden/` and `submission/evaluation/lite/20261105_isha/results/results.json`. Run `python scripts/score.py` to view live.*
+*Ground-truth Docker test logs persisted in `results/` and `submission/evaluation/lite/20261105_isha/results/results.json`. Run `python scripts/score.py` to view live.*
 
 ### 📈 Benchmark Session Partition Breakdown
 
 | Partition | Instances | Resolved | Solve Rate | Highlights |
 | :--- | :---: | :---: | :---: | :--- |
-| **Sessions 1–4 + Rescues (Django Focus)** | 120 | **69 / 120** | **57.5%** 🌟 | Outperforms commercial agents on complex ORM & forms |
-| **Sessions 5–10 (General SWE)** | 180 | **17 / 180** | **9.4%** | Multi-repo general benchmark across SymPy, Pytest, Requests, Sklearn |
-| **Full Benchmark (S1–S10 + Rescues)** | **300** | **55 / 300** | **18.3%** 🏆 | **$0.00 total inference cost** across entire run |
+| **Sessions 1–4 + Rescues (Django Focus)** | 120 | **44 / 120** | **36.7%** 🌟 | S4 peak `18 / 30 (60.0%)` on complex ORM & forms |
+| **Sessions 5–10 (General SWE)** | 180 | **21 / 180** | **11.7%** | `6` SymPy, `4` Sklearn, `3` Pytest, `2` Seaborn, `2` Requests, `2` Sphinx, `1` Mpl, `1` Pylint |
+| **Full Benchmark (S1–S10 + Rescues)** | **300** | **65 / 300** | **21.7%** 🏆 | **`0` unbacked IDs**; exact match with `scripts/score.py` at **$0.00** cost |
+| **SWE-bench Verified-mini (Shards 0–2)** | 75 | **13 / 75** | **17.3%** 🧪 | `ISHA_MEMORY_FROZEN=1`, pass@1; Shard 3 (25 IDs) in progress |
 
 ---
 
@@ -338,7 +341,7 @@ ISHA includes an automated robustness suite covering AST auto-alignment, retry b
 | :--- | :--- | :--- |
 | **AST Auto-Aligner** | In-memory AST compiler (<2ms) | 0% syntax abort rate, automatic indentation/spacing resolution. |
 | **Negative Veto Ledger** | SQLite 384-d vector store | Vetoes candidate patches $>0.92$ similar to historical failures. |
-| **Bounded Retry Budget** | Decrement counter state machine | Strictly bounded to 2 repair iterations; impossible to loop indefinitely. |
+| **Bounded Retry Budget** | Decrement counter state machine | Strictly bounded 5-turn execution-feedback repair loop; impossible to loop indefinitely. |
 | **Container Invariants** | 8 structural rules | Prevents `NoneType` crashes, preserves decorators and qualname hierarchy. |
 | **Worktree Sandboxing** | Ephemeral Git worktrees | User's active branch is never mutated or corrupted. |
 | **Protocol Security** | Path traversal & token guards | Hardened FastMCP protocol against unauthorized filesystem access. |

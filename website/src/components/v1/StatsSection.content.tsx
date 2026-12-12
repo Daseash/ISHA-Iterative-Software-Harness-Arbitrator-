@@ -30,10 +30,10 @@ export const StatsSection: React.FC = () => {
   // Real audited metrics from isha-agent/results/ & data/laya_combiner.json
   const statsMetrics = [
     {
-      value: "73.3%",
-      delta: "22/30 S4 PEAK · 86/300 TOTAL",
+      value: "60.0%",
+      delta: "18/30 S4 PEAK · 65/300 TOTAL",
       label: "SWE-BENCH LITE (SESSION 4)",
-      detail: "69/120 across S1-S4 (57.5%); 86/300 full Lite-300 (28.7%)",
+      detail: "44/120 S1–S4 (36.7%) · 65/300 Lite (21.7%) · 13/75 Verified-mini (17.3%)",
       icon: TrendingUp,
     },
     {

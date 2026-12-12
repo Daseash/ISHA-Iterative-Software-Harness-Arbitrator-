@@ -39,14 +39,19 @@ def main() -> int:
     metrics = parse_score_output(proc.stdout)
     print(f"score.py metrics: {metrics}")
     docs = [ROOT / "README.md", PARENT / "AGENTS.md", ROOT / "AGENTS.md"]
+    website_src = ROOT / "website" / "src"
+    if website_src.is_dir():
+        docs.extend(sorted(website_src.rglob("*.ts")))
+        docs.extend(sorted(website_src.rglob("*.tsx")))
+    stale_tokens = ("86 / 300", "86/300", "69 / 120", "69/120", "69 / 114", "69/114", "55 / 300", "55/300", "40 / 114", "40/114")
     errors = 0
     for doc in docs:
         if not doc.exists():
             continue
         content = doc.read_text(encoding="utf-8", errors="replace")
-        if "86 / 300" in content or "86/300" in content:
-            if metrics.get("disk_union") != "86/300":
-                print(f"WARN: {doc} cites 86/300 while DISK UNION is {metrics.get('disk_union')}")
+        for tok in stale_tokens:
+            if tok in content and metrics.get("disk_union") not in (tok.replace(" ", ""),):
+                print(f"WARN: {doc} cites stale '{tok}' while DISK UNION is {metrics.get('disk_union')}")
                 errors += 1
     return 1 if errors else 0
 
