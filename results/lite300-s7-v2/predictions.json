@@ -1,0 +1,127 @@
+[
+  {
+    "instance_id": "pytest-dev__pytest-7490",
+    "model_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\nindex 335e109..86a632b 100644\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -262,6 +262,8 @@ def pytest_runtest_makereport(item: Item, call: CallInfo[None]):\n     outcome = yield\n     rep = outcome.get_result()\n     xfailed = item._store.get(xfailed_key, None)\n+    if xfailed is None and not item.config.option.runxfail:\n+        item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)\n     # unittest special case, see setting of unexpectedsuccess_key\n     if unexpectedsuccess_key in item._store and rep.when == \"call\":\n         reason = item._store[unexpectedsuccess_key]\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-8365",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-8906",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-9359",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-10508",
+    "model_patch": "diff --git a/sklearn/preprocessing/label.py b/sklearn/preprocessing/label.py\nindex 61b8d4a..0c56f78 100644\n--- a/sklearn/preprocessing/label.py\n+++ b/sklearn/preprocessing/label.py\n@@ -132,7 +132,7 @@ class LabelEncoder(BaseEstimator, TransformerMixin):\n             diff = np.setdiff1d(classes, self.classes_)\n             raise ValueError(\n                     \"y contains previously unseen labels: %s\" % str(diff))\n-        return np.searchsorted(self.classes_, y)\n+        return np.searchsorted(self.classes_, y, sorter=np.argsort(self.classes_))\n \n     def inverse_transform(self, y):\n         \"\"\"Transform labels back to original encoding.\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-10949",
+    "model_patch": "diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py\nindex fe1f723..afcf8b3 100644\n--- a/sklearn/utils/validation.py\n+++ b/sklearn/utils/validation.py\n@@ -41,6 +41,8 @@ def _assert_all_finite(X, allow_nan=False):\n     \"\"\"Like assert_all_finite, but only for ndarray.\"\"\"\n     if _get_config()['assume_finite']:\n         return\n+    if isinstance(X, pd.DataFrame):\n+        X = X.values\n     X = np.asanyarray(X)\n     # First try an O(n) time, O(1) space solution for the common case that\n     # everything is finite; fall back to O(n) space np.isfinite to prevent\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-11040",
+    "model_patch": "diff --git a/sklearn/neighbors/base.py b/sklearn/neighbors/base.py\nindex 3e5e729..66ffe1d 100644\n--- a/sklearn/neighbors/base.py\n+++ b/sklearn/neighbors/base.py\n@@ -107,6 +107,8 @@ class NeighborsBase(six.with_metaclass(ABCMeta, BaseEstimator)):\n                  algorithm='auto', leaf_size=30, metric='minkowski',\n                  p=2, metric_params=None, n_jobs=1):\n \n+        if not isinstance(n_neighbors, (int, float)):\n+            raise TypeError(\"n_neighbors must be an integer or float\")\n         self.n_neighbors = n_neighbors\n         self.radius = radius\n         self.algorithm = algorithm\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-11281",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13241",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13439",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13497",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13779",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14087",
+    "model_patch": "diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py\nindex 1999f1d..67c57e2 100644\n--- a/sklearn/linear_model/logistic.py\n+++ b/sklearn/linear_model/logistic.py\n@@ -73,6 +73,8 @@ def _intercept_dot(w, X, y):\n         c = w[-1]\n         w = w[:-1]\n \n+    if w is None or X is None or y is None:\n+        raise TypeError(\"Operands cannot be None\")\n     z = safe_sparse_dot(X, w) + c\n     yz = y * z\n     return w, c, yz\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14092",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14894",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14983",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-15512",
+    "model_patch": "diff --git a/sklearn/cluster/_affinity_propagation.py b/sklearn/cluster/_affinity_propagation.py\nindex 4806afe..59bcf6a 100644\n--- a/sklearn/cluster/_affinity_propagation.py\n+++ b/sklearn/cluster/_affinity_propagation.py\n@@ -27,7 +27,7 @@ def _equal_similarities_and_preferences(S, preference):\n \n         return np.all(S[mask].flat == S[mask].flat[0])\n \n-    return all_equal_preferences() and all_equal_similarities()\n+    return all_equal_preferences() or all_equal_similarities()\n \n \n def affinity_propagation(S, preference=None, convergence_iter=15, max_iter=200,\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-15535",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25500",
+    "model_patch": "diff --git a/sklearn/calibration.py b/sklearn/calibration.py\nindex 2c4a336..9d34eb3 100644\n--- a/sklearn/calibration.py\n+++ b/sklearn/calibration.py\n@@ -760,7 +760,7 @@ class _CalibratedClassifier:\n                 # When binary, `predictions` consists only of predictions for\n                 # clf.classes_[1] but `pos_class_indices` = 0\n                 class_idx += 1\n-            proba[:, class_idx] = calibrator.predict(this_pred)\n+            proba[:, class_idx] = calibrator.predict(this_pred).values.ravel()\n \n         # Normalize the probabilities\n         if n_classes == 2:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25570",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25638",
+    "model_patch": "diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py\nindex 5eaef2f..82e70bb 100644\n--- a/sklearn/utils/multiclass.py\n+++ b/sklearn/utils/multiclass.py\n@@ -79,7 +79,7 @@ def unique_labels(*ys):\n     # Check that we don't mix label format\n \n     ys_types = set(type_of_target(x) for x in ys)\n-    if ys_types == {\"binary\", \"multiclass\"}:\n+    if ys_types == {\"binary\", \"multiclass\"} or ys_types == {\"binary\", \"multiclass\", \"unknown\"}:\n         ys_types = {\"multiclass\"}\n \n     if len(ys_types) > 1:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25747",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-10325",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-10451",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-11445",
+    "model_patch": "diff --git a/sphinx/util/rst.py b/sphinx/util/rst.py\nindex 7a15383..8e87510 100644\n--- a/sphinx/util/rst.py\n+++ b/sphinx/util/rst.py\n@@ -55,6 +55,9 @@ def textwidth(text: str, widechars: str = 'WF') -> int:\n def heading(env: Environment, text: str, level: int = 1) -> str:\n     \"\"\"Create a heading for *level*.\"\"\"\n     assert level <= 3\n+    # Handle domain directives in headings by escaping them\n+    if text.startswith(':') and ':' in text[1:]:\n+        text = f'\\\\{text}'\n     width = textwidth(text, WIDECHARS[env.language])\n     sectioning_char = SECTIONING_CHARS[level - 1]\n     return f'{text}\\n{sectioning_char * width}'\n",
+    "model_name_or_path": "offline_brain"
+  }
+]

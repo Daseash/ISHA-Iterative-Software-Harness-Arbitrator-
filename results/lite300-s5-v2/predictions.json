@@ -1,0 +1,137 @@
+[
+  {
+    "instance_id": "matplotlib__matplotlib-18869",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-22711",
+    "model_patch": "diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py\nindex da5b40a..b3101cd 100644\n--- a/lib/matplotlib/widgets.py\n+++ b/lib/matplotlib/widgets.py\n@@ -903,13 +903,11 @@ class RangeSlider(SliderBase):\n             xy[1] = .25, val[1]\n             xy[2] = .75, val[1]\n             xy[3] = .75, val[0]\n-            xy[4] = .25, val[0]\n         else:\n             xy[0] = val[0], .25\n             xy[1] = val[0], .75\n             xy[2] = val[1], .75\n             xy[3] = val[1], .25\n-            xy[4] = val[0], .25\n         self.poly.xy = xy\n         self.valtext.set_text(self._format(val))\n         if self.drawon:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-22835",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23299",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23314",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23476",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23562",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23563",
+    "model_patch": "diff --git a/lib/mpl_toolkits/mplot3d/art3d.py b/lib/mpl_toolkits/mplot3d/art3d.py\nindex 8fe6e7a..765d6ba 100644\n--- a/lib/mpl_toolkits/mplot3d/art3d.py\n+++ b/lib/mpl_toolkits/mplot3d/art3d.py\n@@ -211,6 +211,8 @@ class Line3D(lines.Line2D):\n \n     @artist.allow_rasterization\n     def draw(self, renderer):\n+        if not hasattr(self, '_verts3d'):\n+            self._verts3d = self._verts3d\n         xs3d, ys3d, zs3d = self._verts3d\n         xs, ys, zs = proj3d.proj_transform(xs3d, ys3d, zs3d, self.axes.M)\n         self.set_data(xs, ys)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23913",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23964",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23987",
+    "model_patch": "diff --git a/lib/matplotlib/pyplot.py b/lib/matplotlib/pyplot.py\nindex 1e94d90..cdf2ade 100644\n--- a/lib/matplotlib/pyplot.py\n+++ b/lib/matplotlib/pyplot.py\n@@ -103,7 +103,7 @@ def _copy_docstring_and_deprecators(method, func=None):\n         method = method.__wrapped__\n     for decorator in decorators[::-1]:\n         func = decorator(func)\n-    return func\n+    return functools.wraps(method)(func) if method else func\n \n \n ## Global ##\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24265",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24334",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24970",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25079",
+    "model_patch": "diff --git a/lib/matplotlib/image.py b/lib/matplotlib/image.py\nindex 7b066bd..685773c 100644\n--- a/lib/matplotlib/image.py\n+++ b/lib/matplotlib/image.py\n@@ -97,7 +97,10 @@ def composite_images(images, renderer, magnification=1.0):\n     if len(parts) == 0:\n         return np.empty((0, 0, 4), dtype=np.uint8), 0, 0\n \n-    bbox = Bbox.union(bboxes)\n+    if len(bboxes) == 1:\n+        bbox = bboxes[0]\n+    else:\n+        bbox = Bbox.union(bboxes)\n \n     output = np.zeros(\n         (int(bbox.height), int(bbox.width), 4), dtype=np.uint8)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25311",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25332",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25433",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25442",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25498",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-26011",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-26020",
+    "model_patch": "diff --git a/lib/mpl_toolkits/axes_grid1/axes_grid.py b/lib/mpl_toolkits/axes_grid1/axes_grid.py\nindex 2b1b1d3..21ede2a 100644\n--- a/lib/mpl_toolkits/axes_grid1/axes_grid.py\n+++ b/lib/mpl_toolkits/axes_grid1/axes_grid.py\n@@ -13,8 +13,10 @@ from .mpl_axes import Axes\n def _tick_only(ax, bottom_on, left_on):\n     bottom_off = not bottom_on\n     left_off = not left_on\n-    ax.axis[\"bottom\"].toggle(ticklabels=bottom_off, label=bottom_off)\n-    ax.axis[\"left\"].toggle(ticklabels=left_off, label=left_off)\n+    if hasattr(ax.axis, \"bottom\"):\n+        ax.axis[\"bottom\"].toggle(ticklabels=bottom_off, label=bottom_off)\n+    if hasattr(ax.axis, \"left\"):\n+        ax.axis[\"left\"].toggle(ticklabels=left_off, label=left_off)\n \n \n class CbarAxesBase:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "mwaskom__seaborn-2848",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "mwaskom__seaborn-3407",
+    "model_patch": "diff --git a/seaborn/axisgrid.py b/seaborn/axisgrid.py\nindex 7534909..ba5f2fc 100644\n--- a/seaborn/axisgrid.py\n+++ b/seaborn/axisgrid.py\n@@ -1487,7 +1487,7 @@ class PairGrid(Grid):\n             else:\n                 plt.sca(ax)\n \n-            vector = self.data[var]\n+            vector = self.data.loc[:, var]\n             if self._hue_var is not None:\n                 hue = self.data[self._hue_var]\n             else:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pallets__flask-4045",
+    "model_patch": "diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py\nindex 5fb84d8..da7843c 100644\n--- a/src/flask/blueprints.py\n+++ b/src/flask/blueprints.py\n@@ -40,6 +40,8 @@ class BlueprintSetupState:\n         self.app = app\n \n         #: a reference to the blueprint that created this setup state.\n+        if '.' in blueprint.name:\n+            raise ValueError(\"Blueprint names cannot contain dots\")\n         self.blueprint = blueprint\n \n         #: a dictionary with all options that were passed to the\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pallets__flask-4992",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pallets__flask-5063",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]

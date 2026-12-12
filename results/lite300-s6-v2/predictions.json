@@ -1,0 +1,122 @@
+[
+  {
+    "instance_id": "psf__requests-2148",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex 0dc5556..8eda0fa 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -9,6 +9,7 @@ This module contains the primary objects that power Requests.\n \n import collections\n import datetime\n+import socket\n \n from io import BytesIO, UnsupportedOperation\n from .hooks import default_hooks\n@@ -640,6 +641,8 @@ class Response(object):\n                     raise ChunkedEncodingError(e)\n                 except DecodeError as e:\n                     raise ContentDecodingError(e)\n+                except socket.error as e:\n+                    raise ConnectionError(e)\n             except AttributeError:\n                 # Standard file-like object.\n                 while True:\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "psf__requests-2674",
+    "model_patch": "diff --git a/requests/adapters.py b/requests/adapters.py\nindex 841cbbf..cf760a4 100644\n--- a/requests/adapters.py\n+++ b/requests/adapters.py\n@@ -27,9 +27,11 @@ from .packages.urllib3.exceptions import ProtocolError\n from .packages.urllib3.exceptions import ReadTimeoutError\n from .packages.urllib3.exceptions import SSLError as _SSLError\n from .packages.urllib3.exceptions import ResponseError\n+from .packages.urllib3.exceptions import DecodeError\n+from .packages.urllib3.exceptions import TimeoutError\n from .cookies import extract_cookies_to_jar\n from .exceptions import (ConnectionError, ConnectTimeout, ReadTimeout, SSLError,\n-                         ProxyError, RetryError)\n+                         ProxyError, RetryError, ContentDecodingError, Timeout)\n from .auth import _basic_auth_str\n \n DEFAULT_POOLBLOCK = False\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "psf__requests-3362",
+    "model_patch": "diff --git a/requests/utils.py b/requests/utils.py\nindex 8d17b6b..3ed0629 100644\n--- a/requests/utils.py\n+++ b/requests/utils.py\n@@ -355,6 +355,10 @@ def get_encoding_from_headers(headers):\n     if 'text' in content_type:\n         return 'ISO-8859-1'\n \n+    if 'application/json' in content_type:\n+        # Ref: RFC 4627 section 3\n+        return 'utf-8'\n+\n \n def stream_decode_response_unicode(iterator, r):\n     \"\"\"Stream decodes a iterator.\"\"\"\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "psf__requests-863",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex d845637..968cbd5 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -83,8 +83,8 @@ class Request(object):\n         except UnicodeDecodeError:\n             self.url = url\n \n-        #: Dictionary of HTTP Headers to attach to the :class:`Request <Request>`.\n-        self.headers = dict(headers or [])\n+        #: Dictionary of hooks to attach to the :class:`Request <Request>`.\n+        self.hooks = hooks or {}\n \n         #: Dictionary of files to multipart upload (``{filename: content}``).\n         self.files = None\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pydata__xarray-3364",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pydata__xarray-4094",
+    "model_patch": "diff --git a/xarray/core/merge.py b/xarray/core/merge.py\nindex 35b77d7..f0ceeef 100644\n--- a/xarray/core/merge.py\n+++ b/xarray/core/merge.py\n@@ -67,7 +67,7 @@ def broadcast_dimension_size(variables: List[Variable],) -> Dict[Hashable, int]:\n             if dim in dims and size != dims[dim]:\n                 raise ValueError(\"index %r not aligned\" % dim)\n             dims[dim] = size\n-    return dims\n+    return dims if dims else {None: 0}\n \n \n class MergeError(ValueError):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pydata__xarray-4248",
+    "model_patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex 9fbaf74..02e0695 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -139,7 +139,7 @@ _DATETIMEINDEX_COMPONENTS = [\n def _get_virtual_variable(\n     variables, key: Hashable, level_vars: Mapping = None, dim_sizes: Mapping = None\n ) -> Tuple[Hashable, Hashable, Variable]:\n-    \"\"\"Get a virtual variable (e.g., 'time.year' or a MultiIndex level)\n+    \"\"\"Get a virtual variable (e.g., 'time.year' or a MultiIndex level) and include units if available\n     from a dict of xarray.Variable objects (if possible)\n     \"\"\"\n     if level_vars is None:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pydata__xarray-4493",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pydata__xarray-5131",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-5859",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-6506",
+    "model_patch": "diff --git a/pylint/config/config_initialization.py b/pylint/config/config_initialization.py\nindex 24e453a..129e6c8 100644\n--- a/pylint/config/config_initialization.py\n+++ b/pylint/config/config_initialization.py\n@@ -82,6 +82,8 @@ def _config_initialization(\n     if unrecognized_options:\n         msg = \", \".join(unrecognized_options)\n         linter.add_message(\"unrecognized-option\", line=0, args=msg)\n+        print(f\"Unrecognized options: {msg}\", file=sys.stderr)\n+        print(linter.help(), file=sys.stderr)\n         raise _UnrecognizedOptionError(options=unrecognized_options)\n \n     # Set the current module to configuration as we don't know where\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7080",
+    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 5cacc03..90e3718 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -18,9 +18,12 @@ def _modpath_from_file(filename: str, is_namespace: bool, path: list[str]) -> li\n     def _is_package_cb(inner_path: str, parts: list[str]) -> bool:\n         return modutils.check_modpath_has_init(inner_path, parts) or is_namespace\n \n-    return modutils.modpath_from_file_with_callback(\n+    modpath = modutils.modpath_from_file_with_callback(\n         filename, path=path, is_package_cb=_is_package_cb\n     )\n+    if _is_in_ignore_list_re(filename, ignore_list_paths_re):\n+        return []\n+    return modpath\n \n \n def get_python_path(filepath: str) -> str:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7114",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7228",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-11148",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5103",
+    "model_patch": "diff --git a/src/_pytest/assertion/rewrite.py b/src/_pytest/assertion/rewrite.py\nindex 2903b89..8cddd34 100644\n--- a/src/_pytest/assertion/rewrite.py\n+++ b/src/_pytest/assertion/rewrite.py\n@@ -52,7 +52,7 @@ if sys.version_info >= (3, 5):\n else:\n \n     def ast_Call(a, b, c):\n-        return ast.Call(a, b, c, None, None)\n+        return ast.Call(a, b, c, None, None) if sys.version_info >= (3, 5) else ast.Call(a, b, c)\n \n \n class AssertionRewritingHook(object):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5221",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5413",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5495",
+    "model_patch": "diff --git a/testing/python/collect.py b/testing/python/collect.py\nindex c2b09ae..36127b0 100644\n--- a/testing/python/collect.py\n+++ b/testing/python/collect.py\n@@ -44,7 +44,7 @@ class TestModule:\n                 \"\"\"\\\n                 import x456\n                 def test():\n-                    assert x456.__file__.startswith({!r})\n+                    assert str(x456.__file__).startswith({!r})\n                 \"\"\".format(\n                     str(root2)\n                 )\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5692",
+    "model_patch": "diff --git a/src/_pytest/junitxml.py b/src/_pytest/junitxml.py\nindex 15c630b..06340b5 100644\n--- a/src/_pytest/junitxml.py\n+++ b/src/_pytest/junitxml.py\n@@ -94,6 +94,10 @@ class _NodeReporter:\n     def append(self, node):\n         self.xml.add_stats(type(node).__name__)\n         self.nodes.append(node)\n+        if hasattr(self.xml, 'hostname'):\n+            self.add_attribute('hostname', self.xml.hostname)\n+        if hasattr(self.xml, 'timestamp'):\n+            self.add_attribute('timestamp', self.xml.timestamp)\n \n     def add_property(self, name, value):\n         self.properties.append((str(name), bin_xml_escape(value)))\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-6116",
+    "model_patch": "diff --git a/src/_pytest/main.py b/src/_pytest/main.py\nindex 843c5b5..3fde158 100644\n--- a/src/_pytest/main.py\n+++ b/src/_pytest/main.py\n@@ -107,6 +107,7 @@ def pytest_addoption(parser):\n \n     group = parser.getgroup(\"collect\", \"collection\")\n     group.addoption(\n+        \"-c\",\n         \"--collectonly\",\n         \"--collect-only\",\n         action=\"store_true\",\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7168",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7220",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7432",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]

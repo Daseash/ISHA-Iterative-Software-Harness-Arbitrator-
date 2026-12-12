@@ -1,0 +1,132 @@
+[
+  {
+    "instance_id": "sphinx-doc__sphinx-7686",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-7738",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-7975",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8273",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8282",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8435",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8474",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8506",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8595",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8627",
+    "model_patch": "diff --git a/doc/conf.py b/doc/conf.py\nindex b995cca..99b03ea 100644\n--- a/doc/conf.py\n+++ b/doc/conf.py\n@@ -7,6 +7,7 @@ import sphinx\n extensions = ['sphinx.ext.autodoc', 'sphinx.ext.doctest', 'sphinx.ext.todo',\n               'sphinx.ext.autosummary', 'sphinx.ext.extlinks',\n               'sphinx.ext.intersphinx',\n+    'sphinx.ext.autosummary',\n               'sphinx.ext.viewcode', 'sphinx.ext.inheritance_diagram']\n \n master_doc = 'contents'\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8801",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-11400",
+    "model_patch": "diff --git a/sympy/functions/elementary/trigonometric.py b/sympy/functions/elementary/trigonometric.py\nindex 682a57f..db3b1c6 100644\n--- a/sympy/functions/elementary/trigonometric.py\n+++ b/sympy/functions/elementary/trigonometric.py\n@@ -30,7 +30,7 @@ class TrigonometricFunction(Function):\n     def _eval_is_rational(self):\n         s = self.func(*self.args)\n         if s.func == self.func:\n-            if s.args[0].is_rational and fuzzy_not(s.args[0].is_zero):\n+            if s.args[0].is_rational and not s.args[0].is_zero:\n                 return False\n         else:\n             return s.is_rational\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-11870",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-11897",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-12171",
+    "model_patch": "diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex 59158e4..f73b858 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -79,12 +79,8 @@ def _print_Symbol(self, e):\n     _print_RandomSymbol = _print_Symbol\n \n     def _print_Float(self, e):\n-        # we will use StrPrinter's Float printer, but we need to handle the\n-        # full_prec ourselves, according to the self._print_level\n-        full_prec = self._settings[\"full_prec\"]\n-        if full_prec == \"auto\":\n-            full_prec = self._print_level == 1\n-        return prettyForm(sstr(e, full_prec=full_prec))\n+        res = str(e)\n+        return res.replace('e', '*^')\n \n     def _print_Atom(self, e):\n         try:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-12236",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-12419",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-12454",
+    "model_patch": "diff --git a/sympy/matrices/matrices.py b/sympy/matrices/matrices.py\nindex 90ea232..f218409 100644\n--- a/sympy/matrices/matrices.py\n+++ b/sympy/matrices/matrices.py\n@@ -1112,7 +1112,7 @@ def is_upper(self):\n         \"\"\"\n         return all(self[i, j].is_zero\n                    for i in range(1, self.rows)\n-                   for j in range(i))\n+                   for j in range(i) if j < self.cols)\n \n     @property\n     def is_zero(self):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-12481",
+    "model_patch": "diff --git a/sympy/combinatorics/permutations.py b/sympy/combinatorics/permutations.py\nindex 136ed5a..f5c76d5 100644\n--- a/sympy/combinatorics/permutations.py\n+++ b/sympy/combinatorics/permutations.py\n@@ -42,7 +42,7 @@ def _af_rmul(a, b):\n     ========\n     rmul, _af_rmuln\n     \"\"\"\n-    return [a[i] for i in b]\n+    return [b[i] for i in a]\n \n \n def _af_rmuln(*abc):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13031",
+    "model_patch": "diff --git a/sympy/matrices/matrices.py b/sympy/matrices/matrices.py\nindex da1d307..589fa19 100644\n--- a/sympy/matrices/matrices.py\n+++ b/sympy/matrices/matrices.py\n@@ -30,6 +30,8 @@\n \n def _iszero(x):\n     \"\"\"Returns True if x is zero.\"\"\"\n+    if x is None:\n+        return None\n     try:\n         return x.is_zero\n     except AttributeError:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13043",
+    "model_patch": "diff --git a/sympy/integrals/intpoly.py b/sympy/integrals/intpoly.py\nindex fc72bd2..c03cc8a 100644\n--- a/sympy/integrals/intpoly.py\n+++ b/sympy/integrals/intpoly.py\n@@ -83,7 +83,7 @@ def polytope_integrate(poly, expr, **kwargs):\n                     result[S.Zero] = S.Zero\n                     continue\n                 integral_value = S.Zero\n-                monoms = decompose(polys, separate=True)\n+                monoms = sorted(decompose(polys, separate=True))\n                 for monom in monoms:\n                     if monom.is_number:\n                         integral_value += result_dict[1] * monom\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13146",
+    "model_patch": "diff --git a/sympy/core/evalf.py b/sympy/core/evalf.py\nindex 2ddc332..4765c70 100644\n--- a/sympy/core/evalf.py\n+++ b/sympy/core/evalf.py\n@@ -34,7 +34,7 @@\n def bitcount(n):\n     \"\"\"Return smallest integer, b, such that |n|/2**b < 1.\n     \"\"\"\n-    return mpmath_bitcount(abs(int(n)))\n+    return mpmath_bitcount(abs(int(n))) if n != 0 else 0\n \n # Used in a few places as placeholder values to denote exponents and\n # precision levels, e.g. of exact numbers. Must be careful to avoid\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13177",
+    "model_patch": "diff --git a/sympy/core/mod.py b/sympy/core/mod.py\nindex 11c8007..153bc98 100644\n--- a/sympy/core/mod.py\n+++ b/sympy/core/mod.py\n@@ -40,7 +40,8 @@ def doit(p, q):\n                 return nan\n             if (p == q or p == -q or\n                     p.is_Pow and p.exp.is_Integer and p.base == q or\n-                    p.is_integer and q == 1):\n+                    p.is_integer and q == 1 or\n+                    q == 0):\n                 return S.Zero\n \n             if q.is_Number:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13437",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13480",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-13773",
+    "model_patch": "diff --git a/sympy/tensor/array/ndim_array.py b/sympy/tensor/array/ndim_array.py\nindex 188cabf..a2d220c 100644\n--- a/sympy/tensor/array/ndim_array.py\n+++ b/sympy/tensor/array/ndim_array.py\n@@ -62,6 +62,8 @@ class NDimArray(object):\n \n     def __new__(cls, *args, **kwargs):\n         from sympy.tensor.array import ImmutableDenseNDimArray\n+        if len(args) == 1 and isinstance(args[0], (int, float)):\n+            raise TypeError(\"Scalar operands are not allowed, use '*' instead\")\n         return ImmutableDenseNDimArray(*args, **kwargs)\n \n     def _parse_index(self, index):\n",
+    "model_name_or_path": "offline_brain"
+  }
+]
