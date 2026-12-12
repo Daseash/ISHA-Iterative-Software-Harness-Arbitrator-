@@ -241,7 +241,7 @@ def ensure_repo_env(
             )
 
         if (repo / "pyproject.toml").is_file() or (repo / "setup.cfg").is_file():
-            for target_spec in (".[test]", ".[dev]", "."):
+            for target_spec in (".[test]", ".[tests]", ".[dev]", "."):
                 inst = subprocess.run(
                     [uv_bin, "pip", "install", "--python", str(py_bin), "-e", target_spec],
                     cwd=str(repo),
@@ -251,6 +251,24 @@ def ensure_repo_env(
                 )
                 if inst.returncode == 0:
                     break
+
+        dep_groups = _read_pyproject(repo).get("dependency-groups", {})
+        if isinstance(dep_groups, dict):
+            group_deps = [
+                d
+                for g in ("tests", "test", "dev", "testing")
+                if isinstance(dep_groups.get(g), list)
+                for d in dep_groups[g]
+                if isinstance(d, str) and d.strip()
+            ]
+            if group_deps:
+                subprocess.run(
+                    [uv_bin, "pip", "install", "--python", str(py_bin), *group_deps],
+                    cwd=str(repo),
+                    capture_output=True,
+                    text=True,
+                    timeout=300,
+                )
 
         subprocess.run(
             [uv_bin, "pip", "install", "--python", str(py_bin), "pytest"],

@@ -328,6 +328,7 @@ jobs:
           ISHA_MEMORY_FROZEN: "1"
           ISHA_MODE: "cloud"
           ISHA_VERIFY: "1"
+          ISHA_BENCH_MODE: "1"
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_MODEL_TIMEOUT: "120"
@@ -346,7 +347,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: v2-live30-s${{ matrix.shard }}
-          path: results/live30_s${{ matrix.shard }}
+          path: |
+            results/live30_s${{ matrix.shard }}/scorecard.md
+            results/live30_s${{ matrix.shard }}/*.json
           if-no-files-found: ignore
 
   commit-results:
@@ -407,26 +410,29 @@ jobs:
               vm.parent.mkdir(parents=True, exist_ok=True)
               vm.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
 
-          # Merge Live-30 shard summaries if any landed
+          # Merge Live-30 shard case JSONs if any landed
           live_dirs = sorted(Path("results").glob("live30_s*"))
           if live_dirs:
               cases = []
               for ld in live_dirs:
-                  sp = ld / "summary.json"
-                  if sp.exists():
+                  for jp in sorted(ld.glob("*.json")):
+                      if jp.name == "summary.json":
+                          continue
                       try:
-                          data = json.loads(sp.read_text(encoding="utf-8"))
-                          cases.extend(data if isinstance(data, list) else data.get("cases", []))
+                          c = json.loads(jp.read_text(encoding="utf-8"))
+                          if isinstance(c, dict) and ("case" in c or "resolved" in c):
+                              c.setdefault("case", jp.stem)
+                              cases.append(c)
                       except Exception:
                           pass
               if cases:
                   out_dir = Path("results/live30")
                   out_dir.mkdir(parents=True, exist_ok=True)
-                  resolved_n = sum(1 for c in cases if c.get("resolved"))
+                  resolved_n = sum(1 for c in cases if c.get("resolved") is True)
                   (out_dir / "summary.json").write_text(json.dumps({"total": len(cases), "resolved": resolved_n, "cases": cases}, indent=2) + "\n", encoding="utf-8")
                   lines = ["# ISHA-Live-30 Scorecard", "", f"**Resolved:** {resolved_n} / {len(cases)}", ""]
                   for c in cases:
-                      lines.append(f"- `{c.get('id', c.get('name', '?'))}`: {'RESOLVED' if c.get('resolved') else 'UNRESOLVED'}")
+                      lines.append(f"- `{c.get('case', c.get('id', '?'))}`: {'RESOLVED' if c.get('resolved') else 'UNRESOLVED'}")
                   (out_dir / "scorecard.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           python scripts/score.py --rebuild || true
