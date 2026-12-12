@@ -270,6 +270,7 @@ jobs:
           ISHA_MODE: "cloud"
           ISHA_VERIFY: "1"
           ISHA_BENCH_MODE: "1"
+          ISHA_CONFIDENCE_THRESHOLD: "0"
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_VERIFY_KEEP_IMAGES: "0"
@@ -329,6 +330,7 @@ jobs:
           ISHA_MODE: "cloud"
           ISHA_VERIFY: "1"
           ISHA_BENCH_MODE: "1"
+          ISHA_CONFIDENCE_THRESHOLD: "0"
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_MODEL_TIMEOUT: "120"

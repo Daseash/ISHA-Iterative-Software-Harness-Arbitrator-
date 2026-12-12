@@ -38,6 +38,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+os.environ.setdefault("ISHA_CONFIDENCE_THRESHOLD", "0")
+os.environ.setdefault("ISHA_BENCH_MODE", "1")
+
 from src.agents.graph import compiled_graph          # noqa: E402
 from src.agents.state import AgentState             # noqa: E402
 from src.agents.context import build_repo_context   # noqa: E402
