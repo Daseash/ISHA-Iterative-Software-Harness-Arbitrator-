@@ -1,0 +1,19 @@
+--- sklearn/utils/validation.py
++++ sklearn/utils/validation.py
+@@ -456,3 +456,15 @@
+ 
+-    dtype_orig = getattr(array, "dtype", None)
++    if warn_on_dtype:
++        dtype_orig = getattr(array, "dtype", None)
++        if dtype_orig is None and hasattr(array, "dtypes"):
++            if len(array.dtypes) > 0:
++                unique_dtypes = set(array.dtypes)
++                if len(unique_dtypes) == 1:
++                    dtype_orig = list(unique_dtypes)[0]
++                else:
++                    try:
++                        dtype_orig = np.result_type(*unique_dtypes)
++                    except TypeError:
++                        dtype_orig = None
++    else:
++        dtype_orig = None

@@ -1,23 +1,117 @@
-{"event": "start", "instance_id": "sphinx-doc__sphinx-10325", "ts": 1792780446.3191545}
-{"event": "attempt", "n": 1, "ts": 1792780446.46603}
-{"ts": 1792780455.876226, "role": "planner", "model": "gemini-3.8-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780455.9487526, "role": "planner", "model": "gemini-3.5-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780456.0005982, "role": "planner", "model": "gemini-3.8-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780456.0007944, "role": "planner", "model": "gemini-3.5-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780456.5365868, "role": "planner", "model": "gemini-3.8-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780456.53691, "role": "planner", "model": "gemini-3.5-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780456.588876, "role": "planner", "model": "gemini-3.8-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780456.5890982, "role": "planner", "model": "gemini-3.5-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780460.042505, "role": "planner", "model": "gemini-3.8-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780460.0430202, "role": "planner", "model": "gemini-3.5-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780518.0934122, "role": "repro", "model": "gemini-3.8-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"ts": 1792780518.0937152, "role": "repro", "model": "gemini-3.5-flash", "position": "skipped", "outcome": "skipped", "note": "model quota exhausted"}
-{"event": "model", "ts": 1792780455.948954, "role": "planner", "model": "offline-brain", "position": "offline", "note": "chain exhausted (3 models): gemini-3.8-flash: skipped (model quota exhausted); gpt-oss-120b: RateLimitError; gemini-3.5-flash: skipped (model quota exhausted)"}
-{"event": "model", "ts": 1792780456.0008945, "role": "planner", "model": "offline-brain", "position": "offline", "note": "chain exhausted (3 models): gemini-3.8-flash: skipped (model quota exhausted); gemini-3.5-flash: skipped (model quota exhausted)"}
-{"event": "model", "ts": 1792780456.537004, "role": "planner", "model": "offline-brain", "position": "offline", "note": "chain exhausted (3 models): gemini-3.8-flash: skipped (model quota exhausted); gemini-3.5-flash: skipped (model quota exhausted)"}
-{"event": "model", "ts": 1792780456.5891714, "role": "planner", "model": "offline-brain", "position": "offline", "note": "chain exhausted (3 models): gemini-3.8-flash: skipped (model quota exhausted); gemini-3.5-flash: skipped (model quota exhausted)"}
-{"event": "model", "ts": 1792780460.043214, "role": "planner", "model": "offline-brain", "position": "offline", "note": "chain exhausted (3 models): gemini-3.8-flash: skipped (model quota exhausted); gemini-3.5-flash: skipped (model quota exhausted)"}
-{"event": "model", "ts": 1792780518.093856, "role": "repro", "model": "offline-brain", "position": "offline", "note": "chain exhausted (3 models): gemini-3.8-flash: skipped (model quota exhausted); gemini-3.5-flash: skipped (model quota exhausted)"}
-{"event": "model", "ts": 1792780551.5453012, "role": "coder", "model": "gemini-3.5-flash-lite", "position": "primary", "note": ""}
-{"event": "model", "ts": 1792780662.990244, "role": "coder", "model": "gemini-3.5-flash-lite", "position": "fallback 1", "note": ""}
-{"event": "finish", "status": "done", "has_patch": false, "ts": 1792780665.42636}
+{"event": "start", "instance_id": "sphinx-doc__sphinx-10325", "ts": 1797043287.096275}
+{"event": "attempt", "n": 1, "ts": 1797043287.3382795}
+{"t": 1797043291.689, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043291.788, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m56t8999e", "attempt": 1}
+{"t": 1797043293.788, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043293.86, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m3f1hstke", "attempt": 2}
+{"t": 1797043293.86, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043294.693, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0022508}
+{"t": 1797043296.727, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043296.789, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m5h41jf6e", "attempt": 1}
+{"t": 1797043298.789, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043300.114, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "ok", "detail": "attempt=2", "cost_usd": 0.0}
+{"t": 1797043302.432, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043302.502, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m56t8999e", "attempt": 1}
+{"t": 1797043304.503, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043304.572, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m3f1hstke", "attempt": 2}
+{"t": 1797043304.572, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043305.342, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.00113535}
+{"t": 1797043307.36, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043309.102, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0}
+{"t": 1797043311.156, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043311.225, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m74nw55ve", "attempt": 1}
+{"t": 1797043313.225, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043313.295, "role": "planner", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m56t8999e", "attempt": 2}
+{"t": 1797043313.295, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043314.657, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0025802}
+{"t": 1797043316.66, "role": "repro", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043316.722, "role": "repro", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m3f1hstke", "attempt": 1}
+{"t": 1797043318.722, "role": "repro", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043318.782, "role": "repro", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m5h41jf6e", "attempt": 2}
+{"t": 1797043319.222, "role": "repro", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043320.624, "role": "repro", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0}
+{"t": 1797043325.38, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043325.453, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m56t8999e", "attempt": 1}
+{"t": 1797043327.453, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043327.525, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m3f1hstke", "attempt": 2}
+{"t": 1797043327.953, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043328.03, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m5h41jf6ewv9", "attempt": 1}
+{"t": 1797043330.03, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043330.106, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m74nw55ve8ct", "attempt": 2}
+{"t": 1797043330.107, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043331.227, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0023643}
+{"t": 1797043339.308, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043340.253, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0022149}
+{"t": 1797043340.334, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043340.486, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m56t8999e", "attempt": 1}
+{"t": 1797043340.518, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043341.835, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0027657}
+{"t": 1797043341.837, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043341.943, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m3f1hstke01a", "attempt": 1}
+{"t": 1797043342.111, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043342.512, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043342.581, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m5h41jf6e", "attempt": 2}
+{"t": 1797043342.842, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0020426}
+{"t": 1797043343.959, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043344.035, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m74nw55ve8ct", "attempt": 2}
+{"t": 1797043344.582, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043344.66, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m56t8999ek4b", "attempt": 1}
+{"t": 1797043346.035, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043346.105, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m3f1hstke", "attempt": 1}
+{"t": 1797043346.661, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043346.737, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m5h41jf6ewv9", "attempt": 2}
+{"t": 1797043346.738, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043347.985, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0026803}
+{"t": 1797043348.11, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043348.233, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m74nw55ve", "attempt": 2}
+{"t": 1797043348.263, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043349.381, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0022464}
+{"t": 1797043350.335, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043350.406, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m56t8999e", "attempt": 1}
+{"t": 1797043351.662, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043351.738, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m3f1hstke01a", "attempt": 1}
+{"t": 1797043352.406, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043352.478, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m5h41jf6e", "attempt": 2}
+{"t": 1797043353.739, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043353.822, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m74nw55ve8ct", "attempt": 2}
+{"t": 1797043354.478, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043354.554, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m56t8999ek4b", "attempt": 1}
+{"t": 1797043355.822, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043355.893, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m3f1hstke", "attempt": 1}
+{"t": 1797043356.554, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043356.632, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m5h41jf6ewv9", "attempt": 2}
+{"t": 1797043356.632, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043357.893, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043357.964, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m74nw55ve", "attempt": 2}
+{"t": 1797043357.965, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043358.025, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0026799}
+{"t": 1797043359.1, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0024952999999999998}
+{"t": 1797043362.337, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043362.413, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m56t8999ek4b", "attempt": 1}
+{"t": 1797043364.414, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043364.494, "role": "coder", "model": "groq/qwen/qwen3.8-27b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m3f1hstke01a", "attempt": 2}
+{"t": 1797043366.494, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043366.563, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m5h41jf6e", "attempt": 1}
+{"t": 1797043368.564, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "start", "detail": "attempt=2"}
+{"t": 1797043368.636, "role": "coder", "model": "groq/openai/gpt-oss-120b", "provider": "groq", "outcome": "rate_limit", "detail": "litellm.RateLimitError: RateLimitError: GroqException - {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m74nw55ve", "attempt": 2}
+{"t": 1797043368.636, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043369.737, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0026942}
+{"t": 1797043394.953, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "start", "detail": "attempt=1"}
+{"t": 1797043396.008, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "provider": "gemini", "outcome": "ok", "detail": "attempt=1", "cost_usd": 0.0026128999999999996}
+{"event": "model", "ts": null, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-3", "note": ""}
+{"event": "model", "ts": null, "role": "planner", "model": "groq/openai/gpt-oss-120b", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-3", "note": ""}
+{"event": "model", "ts": null, "role": "planner", "model": "groq/openai/gpt-oss-120b", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "planner", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-3", "note": ""}
+{"event": "model", "ts": null, "role": "repro", "model": "groq/qwen/qwen3.8-27b", "position": "fallback-1", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-4", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "model", "ts": null, "role": "coder", "model": "gemini/gemini-3.5-flash-lite", "position": "fallback-2", "note": ""}
+{"event": "finish", "status": "done", "has_patch": false, "ts": 1797043397.0397358}

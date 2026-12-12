@@ -1,0 +1,7 @@
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -107,2 +107,4 @@
+     for y in ys:
++        if hasattr(y, "dtypes") and y.dtype.name in {"Int64", "Float64", "boolean"}:
++            y = y.to_numpy(dtype=float if "Float" in y.dtype.name else int, na_value=np.nan)
+         check_consistent_length(y)

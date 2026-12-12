@@ -1,0 +1,25 @@
+diff --git a/sklearn/neighbors/nca.py b/sklearn/neighbors/nca.py
+index 1d278b6..1d2259b 100644
+--- a/sklearn/neighbors/nca.py
++++ b/sklearn/neighbors/nca.py
+@@ -13,6 +13,7 @@ from warnings import warn
+ import numpy as np
+ import sys
+ import time
++from numbers import Integral, Real
+ from scipy.optimize import minimize
+ from ..utils.extmath import softmax
+ from ..metrics import pairwise_distances
+@@ -318,9 +319,9 @@ class NeighborhoodComponentsAnalysis(BaseEstimator, TransformerMixin):
+                                  .format(X.shape[1],
+                                          self.components_.shape[1]))
+ 
+-        check_scalar(self.max_iter, 'max_iter', int, 1)
+-        check_scalar(self.tol, 'tol', float, 0.)
+-        check_scalar(self.verbose, 'verbose', int, 0)
++        check_scalar(self.max_iter, 'max_iter', Integral, 1)
++        check_scalar(self.tol, 'tol', Real, 0.)
++        check_scalar(self.verbose, 'verbose', Integral, 0)
+ 
+         if self.callback is not None:
+             if not callable(self.callback):

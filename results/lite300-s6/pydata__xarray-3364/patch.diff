@@ -1,0 +1,13 @@
+diff --git a/xarray/core/concat.py b/xarray/core/concat.py
+index ecae256..daeee3e 100644
+--- a/xarray/core/concat.py
++++ b/xarray/core/concat.py
+@@ -326,6 +326,8 @@ def _dataset_concat(
+             result_vars[var] = unique_variable(
+                 var, to_merge[var], compat=compat, equals=equals.get(var, None)
+             )
++        if opt == "outer":
++            datasets = [ds.reindex(variables=all_variables, fill_value=fill_value) for ds in datasets]
+     else:
+         result_vars = {}
+     result_vars.update(dim_coords)

@@ -1,0 +1,7 @@
+--- sklearn/svm/base.py
++++ sklearn/svm/base.py
+@@ -298,3 +298,3 @@
+ 
+-        if self._sparse:
++        if self._sparse and n_support.sum() > 0:
+             dual_coef_indices = self.dual_coef_.indices

@@ -1,12 +1,7 @@
 [
   {
-    "instance_id": "psf__requests-1963",
-    "model_patch": "--- a/requests/sessions.py\n+++ b/requests/sessions.py\n@@ -183,2 +183,3 @@\n             i += 1\n+            req = prepared_request\n             yield resp",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "psf__requests-2148",
-    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex 0dc5556..80a6031 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -636,9 +636,11 @@ class Response(object):\n                 try:\n                     for chunk in self.raw.stream(chunk_size, decode_content=True):\n                         yield chunk\n-                except IncompleteRead as e:\n+                except socket.error as e:\n+                    raise ConnectionError(e)\n+                except urllib3_exceptions.IncompleteRead as e:\n                     raise ChunkedEncodingError(e)\n-                except DecodeError as e:\n+                except urllib3_exceptions.DecodeError as e:\n                     raise ContentDecodingError(e)\n             except AttributeError:\n                 # Standard file-like object.",
+    "instance_id": "pytest-dev__pytest-7432",
+    "model_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\nindex 7bd975e5a..f7e0b142d 100644\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -238,7 +238,7 @@ def pytest_runtest_setup(item: Item) -> None:\n         item._store[skipped_by_mark_key] = True\n         skip(skipped.reason)\n \n-    if not item.config.option.runxfail:\n+    if xfailed and item.config.option.runxfail:\n         item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)\n         if xfailed and not xfailed.run:\n             xfail(\"[NOTRUN] \" + xfailed.reason)",
     "model_name_or_path": "ISHA"
   },
   {
@@ -15,38 +10,18 @@
     "model_name_or_path": "ISHA"
   },
   {
-    "instance_id": "pydata__xarray-4248",
-    "model_patch": "diff --git a/xarray/core/formatting.py b/xarray/core/formatting.py\nindex 28eaae5f..b17cbdae 100644\n--- a/xarray/core/formatting.py\n+++ b/xarray/core/formatting.py\n@@ -104,7 +104,9 @@ def format_timestamp(t):\n         datetime_str = str(t)\n \n     try:\n-        date_str, time_str = datetime_str.split()\n+        units = var.attrs.get(\"units\", None)\n+        if units:\n+            first_col += f\", in {units}\"\n     except ValueError:\n         # catch NaT and others that don't split nicely\n         return datetime_str",
+    "instance_id": "pydata__xarray-3364",
+    "model_patch": "diff --git a/xarray/core/concat.py b/xarray/core/concat.py\nindex ecae256..daeee3e 100644\n--- a/xarray/core/concat.py\n+++ b/xarray/core/concat.py\n@@ -326,6 +326,8 @@ def _dataset_concat(\n             result_vars[var] = unique_variable(\n                 var, to_merge[var], compat=compat, equals=equals.get(var, None)\n             )\n+        if opt == \"outer\":\n+            datasets = [ds.reindex(variables=all_variables, fill_value=fill_value) for ds in datasets]\n     else:\n         result_vars = {}\n     result_vars.update(dim_coords)",
     "model_name_or_path": "ISHA"
   },
   {
-    "instance_id": "pylint-dev__pylint-6506",
-    "model_patch": "diff --git a/pylint/__init__.py b/pylint/__init__.py\nindex 3aa4b7f9d..827c54199 100644\n--- a/pylint/__init__.py\n+++ b/pylint/__init__.py\n@@ -10,6 +10,7 @@ from collections.abc import Sequence\n from typing import NoReturn\n \n from pylint.__pkginfo__ import __version__\n+from pylint.config.exceptions import _UnrecognizedOptionError\n \n # pylint: disable=import-outside-toplevel\n \n@@ -25,6 +26,8 @@ def run_pylint(argv: Sequence[str] | None = None) -> None:\n         PylintRun(argv or sys.argv[1:])\n     except KeyboardInterrupt:\n         sys.exit(1)\n+    except _UnrecognizedOptionError:\n+        sys.exit(32)\n \n \n def run_epylint(argv: Sequence[str] | None = None) -> NoReturn:",
+    "instance_id": "pydata__xarray-5131",
+    "model_patch": "diff --git a/xarray/core/groupby.py b/xarray/core/groupby.py\nindex 8a09725..e347af5 100644\n--- a/xarray/core/groupby.py\n+++ b/xarray/core/groupby.py\n@@ -436,12 +436,13 @@ class GroupBy(SupportsArithmetic):\n         return zip(self._unique_coord.values, self._iter_grouped())\n \n     def __repr__(self):\n-        return \"{}, grouped over {!r} \\n{!r} groups with labels {}.\".format(\n+        return \"{}, grouped over {!r}\\n{} groups with labels {}\".formatcha  # type: ignore[name-defined]\n+        return \"{}, grouped over {!r}\\n{} groups with labels {}\".format(  # type: ignore[misc]\n             self.__class__.__name__,\n             self._unique_coord.name,\n             self._unique_coord.size,\n             \", \".join(format_array_flat(self._unique_coord, 30).split()),\n-        )\n+        ).rstrip()\n \n     def _get_index_and_items(self, index, grouper):\n         from .resample_cftime import CFTimeGrouper",
     "model_name_or_path": "ISHA"
   },
   {
-    "instance_id": "pylint-dev__pylint-7114",
-    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 289e1afce..3d2b96855 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -54,7 +54,7 @@ def _is_ignored_file(\n ) -> bool:\n     element = os.path.normpath(element)\n     basename = os.path.basename(element)\n-    return (\n+    return basename != \"__init__.py\" and (\n         basename in ignore_list\n         or _is_in_ignore_list_re(basename, ignore_list_re)\n         or _is_in_ignore_list_re(element, ignore_list_paths_re)",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "pylint-dev__pylint-7228",
-    "model_patch": "diff --git a/pylint/config/option.py b/pylint/config/option.py\nindex 5043fe765..30ce119b7 100644\n--- a/pylint/config/option.py\n+++ b/pylint/config/option.py\n@@ -23,7 +23,7 @@ def _csv_validator(_, name, value):\n def _regexp_validator(_, name, value):\n     if hasattr(value, \"pattern\"):\n         return value\n-    return re.compile(value)\n+    return re.compile(value, re.UNICODE)\n \n \n # pylint: disable=unused-argument",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "pylint-dev__pylint-7993",
-    "model_patch": "diff --git a/pylint/reporters/text.py b/pylint/reporters/text.py\nindex 29bd46798..dd79b588a 100644\n--- a/pylint/reporters/text.py\n+++ b/pylint/reporters/text.py\n@@ -175,7 +175,7 @@ class TextReporter(BaseReporter):\n         self._template = template\n \n         # Check to see if all parameters in the template are attributes of the Message\n-        arguments = re.findall(r\"\\{(.+?)(:.*)?\\}\", template)\n+        arguments = re.findall(r\"(?<!\\{)\\{(?!\\{)(.+?)(:.*)?\\}(?!\\})\", template)\n         for argument in arguments:\n             if argument[0] not in MESSAGE_FIELDS:\n                 warnings.warn(",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "pytest-dev__pytest-11143",
-    "model_patch": "diff --git a/src/_pytest/assertion/rewrite.py b/src/_pytest/assertion/rewrite.py\nindex 157903faf..6de9269e5 100644\n--- a/src/_pytest/assertion/rewrite.py\n+++ b/src/_pytest/assertion/rewrite.py\n@@ -743,7 +743,7 @@ class AssertionRewriter(ast.NodeVisitor):\n \n     @staticmethod\n     def is_rewrite_disabled(docstring: str) -> bool:\n-        return \"PYTEST_DONT_REWRITE\" in docstring\n+        return isinstance(docstring, str) and \"PYTEST_DONT_REWRITE\" in docstring\n \n     def variable(self) -> str:\n         \"\"\"Get a new variable.\"\"\"",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "pytest-dev__pytest-11148",
-    "model_patch": "diff --git a/src/_pytest/pathlib.py b/src/_pytest/pathlib.py\nindex e43310ef0..ea7fd7c8a 100644\n--- a/src/_pytest/pathlib.py\n+++ b/src/_pytest/pathlib.py\n@@ -348,6 +348,7 @@ def cleanup_candidates(root: Path, prefix: str, keep: int) -> Iterator[Path]:\n     max_delete = max_existing - keep\n     paths = find_prefixed(root, prefix)\n     paths, paths2 = itertools.tee(paths)\n+    module.__package__ = modname.rpartition(\".\")[0]\n     numbers = map(parse_num, extract_suffixes(paths2, prefix))\n     for path, number in zip(paths, numbers):\n         if number <= max_delete:",
+    "instance_id": "pytest-dev__pytest-7373",
+    "model_patch": "diff --git a/src/_pytest/mark/evaluate.py b/src/_pytest/mark/evaluate.py\nindex 7591916..6464843 100644\n--- a/src/_pytest/mark/evaluate.py\n+++ b/src/_pytest/mark/evaluate.py\n@@ -15,22 +15,6 @@ from _pytest.nodes import Item\n from _pytest.store import StoreKey\n \n \n-evalcache_key = StoreKey[Dict[str, Any]]()\n-\n-\n-def cached_eval(config: Config, expr: str, d: Dict[str, object]) -> Any:\n-    default = {}  # type: Dict[str, object]\n-    evalcache = config._store.setdefault(evalcache_key, default)\n-    try:\n-        return evalcache[expr]\n-    except KeyError:\n-        import _pytest._code\n-\n-        exprcode = _pytest._code.compile(expr, mode=\"eval\")\n-        evalcache[expr] = x = eval(exprcode, d)\n-        return x\n-\n-\n class MarkEvaluator:\n     def __init__(self, item: Item, name: str) -> None:\n         self.item = item\n@@ -97,8 +81,11 @@ class MarkEvaluator:\n                 for expr in args:\n                     self.expr = expr\n                     if isinstance(expr, str):\n+                        import _pytest._code\n+\n                         d = self._getglobals()\n-                        result = cached_eval(self.item.config, expr, d)\n+                        exprcode = _pytest._code.compile(expr, mode=\"eval\")\n+                        result = eval(exprcode, d)\n                     else:\n                         if \"reason\" not in mark.kwargs:\n                             # XXX better be checked at collection time",
     "model_name_or_path": "ISHA"
   },
   {
@@ -55,18 +30,33 @@
     "model_name_or_path": "ISHA"
   },
   {
-    "instance_id": "pytest-dev__pytest-5227",
-    "model_patch": "--- a/src/_pytest/logging.py\n+++ b/src/_pytest/logging.py\n@@ -17,3 +17,3 @@\n \n-DEFAULT_LOG_FORMAT = \"%(filename)-25s %(lineno)4d %(levelname)-8s %(message)s\"\n+DEFAULT_LOG_FORMAT = \"%(levelname)-8s %(name)s:%(filename)s:%(lineno)d %(message)s\"\n DEFAULT_LOG_DATE_FORMAT = \"%H:%M:%S\"",
-    "model_name_or_path": "ISHA"
-  },
-  {
     "instance_id": "pytest-dev__pytest-5413",
     "model_patch": "diff --git a/src/_pytest/_code/code.py b/src/_pytest/_code/code.py\nindex c4ed961ac..1d4d1e44b 100644\n--- a/src/_pytest/_code/code.py\n+++ b/src/_pytest/_code/code.py\n@@ -627,8 +627,7 @@ class FormattedExcinfo:\n     def get_exconly(self, excinfo, indent=4, markall=False):\n         lines = []\n         indent = \" \" * indent\n-        # get the real exception information out\n-        exlines = excinfo.exconly(tryshort=True).split(\"\\n\")\n+        exlines = str(excinfo.value).split(\"\\n\")\n         failindent = self.fail_marker + indent[1:]\n         for line in exlines:\n             lines.append(failindent + line)",
     "model_name_or_path": "ISHA"
   },
   {
-    "instance_id": "pytest-dev__pytest-5495",
-    "model_patch": "diff --git a/src/_pytest/assertion/util.py b/src/_pytest/assertion/util.py\nindex 762e5761d..eca7b21ee 100644\n--- a/src/_pytest/assertion/util.py\n+++ b/src/_pytest/assertion/util.py\n@@ -114,6 +114,8 @@ def isiterable(obj):\n \n \n def assertrepr_compare(config, op, left, right):\n+    if isinstance(left, bytes) and isinstance(right, bytes):\n+        return None\n     \"\"\"Return specialised explanations for some operators/operands\"\"\"\n     width = 80 - 15 - len(op) - 2  # 15 chars indentation, 1 space around op\n     left_repr = saferepr(left, maxsize=int(width // 2))",
+    "instance_id": "psf__requests-2674",
+    "model_patch": "diff --git a/requests/adapters.py b/requests/adapters.py\nindex 841cbbf..9cdd89a 100644\n--- a/requests/adapters.py\n+++ b/requests/adapters.py\n@@ -26,13 +26,16 @@ from .packages.urllib3.exceptions import ProxyError as _ProxyError\n from .packages.urllib3.exceptions import ProtocolError\n from .packages.urllib3.exceptions import ReadTimeoutError\n from .packages.urllib3.exceptions import SSLError as _SSLError\n+from .packages.urllib3.exceptions import SSLError as _SSLError\n from .packages.urllib3.exceptions import ResponseError\n from .cookies import extract_cookies_to_jar\n from .exceptions import (ConnectionError, ConnectTimeout, ReadTimeout, SSLError,\n-                         ProxyError, RetryError)\n+                         ProxyError, RetryError, ProtocolError)\n+from .exceptions import ContentDecodingError\n+from .packages.urllib3.exceptions import DecodeError\n from .auth import _basic_auth_str\n \n-DEFAULT_POOLBLOCK = False\n+DEFAULT_POOLSIZE = 10\n DEFAULT_POOLSIZE = 10\n DEFAULT_RETRIES = 0\n DEFAULT_POOL_TIMEOUT = None\n@@ -420,6 +423,8 @@ class HTTPAdapter(BaseAdapter):\n                 raise RetryError(e, request=request)\n \n             raise ConnectionError(e, request=request)\n+            if isinstance(e, DecodeError):\n+                raise ContentDecodingError(e, request=request)\n \n         except _ProxyError as e:\n             raise ProxyError(e)\n@@ -429,7 +434,9 @@ class HTTPAdapter(BaseAdapter):\n                 raise SSLError(e, request=request)\n             elif isinstance(e, ReadTimeoutError):\n                 raise ReadTimeout(e, request=request)\n+            elif isinstance(e, _ProxyError):\n+                raise ProxyError(e, request=request)\n             else:\n-                raise\n+                raise ConnectionError(e, request=request)\n \n         return self.build_response(request, resp)",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pydata__xarray-4248",
+    "model_patch": "diff --git a/xarray/core/formatting.py b/xarray/core/formatting.py\nindex 28eaae5f..b17cbdae 100644\n--- a/xarray/core/formatting.py\n+++ b/xarray/core/formatting.py\n@@ -104,7 +104,9 @@ def format_timestamp(t):\n         datetime_str = str(t)\n \n     try:\n-        date_str, time_str = datetime_str.split()\n+        units = var.attrs.get(\"units\", None)\n+        if units:\n+            first_col += f\", in {units}\"\n     except ValueError:\n         # catch NaT and others that don't split nicely\n         return datetime_str",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "psf__requests-3362",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex fbb3c7e..efa733d 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -693,6 +693,11 @@ class Response(object):\n         stream_chunks = generate()\n \n         chunks = reused_chunks if self._content_consumed else stream_chunks\n+        if decode_unicode:\n+            chunks = stream_decode_response_unicode(chunks, self)\n+\n+        if decode_unicode:\n+            chunks = stream_decode_response_unicode(chunks, self)\n \n         if decode_unicode:\n             chunks = stream_decode_response_unicode(chunks, self)",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7080",
+    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 5cacc03..545ae29 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -55,6 +55,7 @@ def _is_ignored_file(\n     basename = os.path.basename(element)\n     return (\n         basename in ignore_list\n+        or _is_in_ignore_list_re(element, ignore_list_paths_re)\n         or _is_in_ignore_list_re(basename, ignore_list_re)\n         or _is_in_ignore_list_re(element, ignore_list_paths_re)\n     )",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "psf__requests-1963",
+    "model_patch": "--- a/requests/sessions.py\n+++ b/requests/sessions.py\n@@ -183,2 +183,3 @@\n             i += 1\n+            req = prepared_request\n             yield resp",
     "model_name_or_path": "ISHA"
   },
   {
@@ -75,8 +65,33 @@
     "model_name_or_path": "ISHA"
   },
   {
-    "instance_id": "pytest-dev__pytest-6116",
-    "model_patch": "diff --git a/src/_pytest/main.py b/src/_pytest/main.py\nindex 843c5b5f7..ff0e8b20e 100644\n--- a/src/_pytest/main.py\n+++ b/src/_pytest/main.py\n@@ -108,6 +108,7 @@ def pytest_addoption(parser):\n     group = parser.getgroup(\"collect\", \"collection\")\n     group.addoption(\n         \"--collectonly\",\n+            \"-c\",\n         \"--collect-only\",\n         action=\"store_true\",\n         help=\"only collect tests, don't execute them.\",",
+    "instance_id": "pylint-dev__pylint-7993",
+    "model_patch": "diff --git a/pylint/reporters/text.py b/pylint/reporters/text.py\nindex 29bd46798..dd79b588a 100644\n--- a/pylint/reporters/text.py\n+++ b/pylint/reporters/text.py\n@@ -175,7 +175,7 @@ class TextReporter(BaseReporter):\n         self._template = template\n \n         # Check to see if all parameters in the template are attributes of the Message\n-        arguments = re.findall(r\"\\{(.+?)(:.*)?\\}\", template)\n+        arguments = re.findall(r\"(?<!\\{)\\{(?!\\{)(.+?)(:.*)?\\}(?!\\})\", template)\n         for argument in arguments:\n             if argument[0] not in MESSAGE_FIELDS:\n                 warnings.warn(",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5227",
+    "model_patch": "--- a/src/_pytest/logging.py\n+++ b/src/_pytest/logging.py\n@@ -17,3 +17,3 @@\n \n-DEFAULT_LOG_FORMAT = \"%(filename)-25s %(lineno)4d %(levelname)-8s %(message)s\"\n+DEFAULT_LOG_FORMAT = \"%(levelname)-8s %(name)s:%(filename)s:%(lineno)d %(message)s\"\n DEFAULT_LOG_DATE_FORMAT = \"%H:%M:%S\"",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-11148",
+    "model_patch": "diff --git a/src/_pytest/pathlib.py b/src/_pytest/pathlib.py\nindex e43310ef0..ea7fd7c8a 100644\n--- a/src/_pytest/pathlib.py\n+++ b/src/_pytest/pathlib.py\n@@ -348,6 +348,7 @@ def cleanup_candidates(root: Path, prefix: str, keep: int) -> Iterator[Path]:\n     max_delete = max_existing - keep\n     paths = find_prefixed(root, prefix)\n     paths, paths2 = itertools.tee(paths)\n+    module.__package__ = modname.rpartition(\".\")[0]\n     numbers = map(parse_num, extract_suffixes(paths2, prefix))\n     for path, number in zip(paths, numbers):\n         if number <= max_delete:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "psf__requests-863",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex d845637..404b4bf 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -463,7 +463,10 @@ class Request(object):\n     def register_hook(self, event, hook):\n         \"\"\"Properly register a hook.\"\"\"\n \n-        self.hooks[event].append(hook)\n+        if isinstance(hook, list):\n+            self.hooks[event].extend(hook)\n+        else:\n+            self.hooks[event].append(hook)\n \n     def deregister_hook(self, event, hook):\n         \"\"\"Deregister a previously registered hook.",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-5859",
+    "model_patch": "diff --git a/pylint/checkers/misc.py b/pylint/checkers/misc.py\nindex 69149e6..eb59868 100644\n--- a/pylint/checkers/misc.py\n+++ b/pylint/checkers/misc.py\n@@ -119,7 +119,12 @@ class EncodingChecker(BaseChecker):\n     def open(self):\n         super().open()\n \n-        notes = \"|\".join(re.escape(note) for note in self.config.notes)\n+        notes_patterns = []\n+        for note in self.config.notes:\n+            escaped = re.escape(note)\n+            boundary = r\"\\b\" if note and note[-1].isalnum() else r\"(?!\\w)\"\n+            notes_patterns.append(f\"{escaped}{boundary}\")\n+        notes = \"|\".join(notes_patterns)\n         if self.config.notes_rgx:\n             regex_string = rf\"#\\s*({notes}|{self.config.notes_rgx})\\b\"\n         else:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7220",
+    "model_patch": "diff --git a/src/_pytest/_code/code.py b/src/_pytest/_code/code.py\nindex 7b17d76..61bdb33 100644\n--- a/src/_pytest/_code/code.py\n+++ b/src/_pytest/_code/code.py\n@@ -79,7 +79,7 @@ class Code:\n         if not self.raw.co_filename:\n             return \"\"\n         try:\n-            p = py.path.local(self.raw.co_filename)\n+            p = py.path.local(os.path.abspath(self.raw.co_filename))\n             # maybe don't try this checking\n             if not p.check():\n                 raise OSError(\"py.path check failed.\")",
     "model_name_or_path": "ISHA"
   },
   {
@@ -85,8 +100,43 @@
     "model_name_or_path": "ISHA"
   },
   {
-    "instance_id": "pytest-dev__pytest-7432",
-    "model_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\nindex 7bd975e5a..f7e0b142d 100644\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -238,7 +238,7 @@ def pytest_runtest_setup(item: Item) -> None:\n         item._store[skipped_by_mark_key] = True\n         skip(skipped.reason)\n \n-    if not item.config.option.runxfail:\n+    if xfailed and item.config.option.runxfail:\n         item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)\n         if xfailed and not xfailed.run:\n             xfail(\"[NOTRUN] \" + xfailed.reason)",
+    "instance_id": "pytest-dev__pytest-5495",
+    "model_patch": "diff --git a/src/_pytest/assertion/util.py b/src/_pytest/assertion/util.py\nindex 762e5761d..eca7b21ee 100644\n--- a/src/_pytest/assertion/util.py\n+++ b/src/_pytest/assertion/util.py\n@@ -114,6 +114,8 @@ def isiterable(obj):\n \n \n def assertrepr_compare(config, op, left, right):\n+    if isinstance(left, bytes) and isinstance(right, bytes):\n+        return None\n     \"\"\"Return specialised explanations for some operators/operands\"\"\"\n     width = 80 - 15 - len(op) - 2  # 15 chars indentation, 1 space around op\n     left_repr = saferepr(left, maxsize=int(width // 2))",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-6506",
+    "model_patch": "diff --git a/pylint/__init__.py b/pylint/__init__.py\nindex 3aa4b7f9d..827c54199 100644\n--- a/pylint/__init__.py\n+++ b/pylint/__init__.py\n@@ -10,6 +10,7 @@ from collections.abc import Sequence\n from typing import NoReturn\n \n from pylint.__pkginfo__ import __version__\n+from pylint.config.exceptions import _UnrecognizedOptionError\n \n # pylint: disable=import-outside-toplevel\n \n@@ -25,6 +26,8 @@ def run_pylint(argv: Sequence[str] | None = None) -> None:\n         PylintRun(argv or sys.argv[1:])\n     except KeyboardInterrupt:\n         sys.exit(1)\n+    except _UnrecognizedOptionError:\n+        sys.exit(32)\n \n \n def run_epylint(argv: Sequence[str] | None = None) -> NoReturn:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7228",
+    "model_patch": "diff --git a/pylint/config/option.py b/pylint/config/option.py\nindex 5043fe765..30ce119b7 100644\n--- a/pylint/config/option.py\n+++ b/pylint/config/option.py\n@@ -23,7 +23,7 @@ def _csv_validator(_, name, value):\n def _regexp_validator(_, name, value):\n     if hasattr(value, \"pattern\"):\n         return value\n-    return re.compile(value)\n+    return re.compile(value, re.UNICODE)\n \n \n # pylint: disable=unused-argument",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-11143",
+    "model_patch": "diff --git a/src/_pytest/assertion/rewrite.py b/src/_pytest/assertion/rewrite.py\nindex 157903faf..6de9269e5 100644\n--- a/src/_pytest/assertion/rewrite.py\n+++ b/src/_pytest/assertion/rewrite.py\n@@ -743,7 +743,7 @@ class AssertionRewriter(ast.NodeVisitor):\n \n     @staticmethod\n     def is_rewrite_disabled(docstring: str) -> bool:\n-        return \"PYTEST_DONT_REWRITE\" in docstring\n+        return isinstance(docstring, str) and \"PYTEST_DONT_REWRITE\" in docstring\n \n     def variable(self) -> str:\n         \"\"\"Get a new variable.\"\"\"",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-6116",
+    "model_patch": "diff --git a/src/_pytest/main.py b/src/_pytest/main.py\nindex 843c5b5f7..ff0e8b20e 100644\n--- a/src/_pytest/main.py\n+++ b/src/_pytest/main.py\n@@ -108,6 +108,7 @@ def pytest_addoption(parser):\n     group = parser.getgroup(\"collect\", \"collection\")\n     group.addoption(\n         \"--collectonly\",\n+            \"-c\",\n         \"--collect-only\",\n         action=\"store_true\",\n         help=\"only collect tests, don't execute them.\",",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7114",
+    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 289e1afce..3d2b96855 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -54,7 +54,7 @@ def _is_ignored_file(\n ) -> bool:\n     element = os.path.normpath(element)\n     basename = os.path.basename(element)\n-    return (\n+    return basename != \"__init__.py\" and (\n         basename in ignore_list\n         or _is_in_ignore_list_re(basename, ignore_list_re)\n         or _is_in_ignore_list_re(element, ignore_list_paths_re)",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "psf__requests-2148",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex 0dc5556..80a6031 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -636,9 +636,11 @@ class Response(object):\n                 try:\n                     for chunk in self.raw.stream(chunk_size, decode_content=True):\n                         yield chunk\n-                except IncompleteRead as e:\n+                except socket.error as e:\n+                    raise ConnectionError(e)\n+                except urllib3_exceptions.IncompleteRead as e:\n                     raise ChunkedEncodingError(e)\n-                except DecodeError as e:\n+                except urllib3_exceptions.DecodeError as e:\n                     raise ContentDecodingError(e)\n             except AttributeError:\n                 # Standard file-like object.",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pydata__xarray-4493",
+    "model_patch": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\nindex 64c1895..08b3028 100644\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -207,7 +207,7 @@ def as_compatible_data(data, fastpath=False):\n     if isinstance(data, NON_NUMPY_SUPPORTED_ARRAY_TYPES):\n         return _maybe_wrap_data(data)\n \n-    if isinstance(data, tuple):\n+    if isinstance(value, tuple) and not hasattr(value[0], \"ndim\"):\n         data = utils.to_0d_object_array(data)\n \n     if isinstance(data, pd.Timestamp):",
     "model_name_or_path": "ISHA"
   }
 ]

@@ -1,0 +1,18 @@
+diff --git a/pylint/checkers/misc.py b/pylint/checkers/misc.py
+index 69149e61a..eb59868d6 100644
+--- a/pylint/checkers/misc.py
++++ b/pylint/checkers/misc.py
+@@ -119,7 +119,12 @@ class EncodingChecker(BaseChecker):
+     def open(self):
+         super().open()
+ 
+-        notes = "|".join(re.escape(note) for note in self.config.notes)
++        notes_patterns = []
++        for note in self.config.notes:
++            escaped = re.escape(note)
++            boundary = r"\b" if note and note[-1].isalnum() else r"(?!\w)"
++            notes_patterns.append(f"{escaped}{boundary}")
++        notes = "|".join(notes_patterns)
+         if self.config.notes_rgx:
+             regex_string = rf"#\s*({notes}|{self.config.notes_rgx})\b"
+         else:
