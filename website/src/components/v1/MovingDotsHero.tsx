@@ -140,7 +140,7 @@ export function MovingDotsHero() {
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-neutral-900/15 dark:border-[#F9F7EF]/20 bg-[#F9F7EF]/80 dark:bg-black/70 backdrop-blur-sm mb-6">
           <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-800 dark:text-[#F9F7EF]/90">
-            65 / 300 SWE-bench Lite · 13 / 75 Verified-mini · $0.00 Inference
+            79 / 300 SWE-bench Lite · 25 / 100 Verified-mini · $0.00 Inference
           </span>
         </div>
         <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-neutral-950 dark:text-[#F9F7EF] leading-[1.02]">

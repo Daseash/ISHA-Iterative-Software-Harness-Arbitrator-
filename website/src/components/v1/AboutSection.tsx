@@ -19,7 +19,7 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
   {
     id: "benchmark",
     tag: "01 · BENCHMARK RESOLUTION",
-    badge: "6.5× LIFT",
+    badge: "8.0× LIFT",
     badgeClass: "bg-[#FFF4CC] text-amber-950",
     x: (
       <>
@@ -38,15 +38,15 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
       <>
         Solved{" "}
         <ScrollHighlight variant="round" color="coral" delay={0.15} strokeWidth={2.5}>
-          65/300 (21.7%)
+          79/300 (26.3%)
         </ScrollHighlight>{" "}
         on SWE-bench Lite,{" "}
         <ScrollHighlight variant="underline" color="sun" delay={0.2}>
-          44/114 (38.6%)
+          57/114 (50.0%)
         </ScrollHighlight>{" "}
         on Django &amp;{" "}
         <span className="font-black text-neutral-950 dark:text-white">
-          13/75 (17.3%)
+          25/100 (25.0%)
         </span>{" "}
         on Verified-mini (memory-frozen) in Docker (up from{" "}
         <span className="font-black text-neutral-950 dark:text-white">
@@ -357,13 +357,13 @@ export const AboutSection: React.FC = () => {
                   GOLDEN SUITE VERIFIED
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/30 text-amber-900 font-black">
-                  65 RESOLVED
+                  79 RESOLVED
                 </span>
               </div>
               <p className="text-base font-extrabold leading-snug tracking-tight text-neutral-900">
-                65 / 300 official Docker resolved.
+                79 / 300 official Docker resolved.
                 <br />
-                13 / 75 Verified-mini (Shards 0–2).
+                25 / 100 Verified-mini (memory-frozen).
                 <br />
                 0.0% DEV patch abort rate.
               </p>

@@ -1,0 +1,102 @@
+[
+  {
+    "instance_id": "django__django-12184",
+    "model_patch": "diff --git a/django/core/handlers/base.py b/django/core/handlers/base.py\nindex 2304e77..379e412 100644\n--- a/django/core/handlers/base.py\n+++ b/django/core/handlers/base.py\n@@ -101,6 +101,9 @@ class BaseHandler:\n         callback, callback_args, callback_kwargs = resolver_match\n         request.resolver_match = resolver_match\n \n+        if not callback_kwargs and callback_args and getattr(getattr(resolver_match.pattern, 'regex', None), 'groupindex', None):\n+            callback_args = ()\n+\n         # Apply view middleware\n         for middleware_method in self._view_middleware:\n             response = middleware_method(request, callback, callback_args, callback_kwargs)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-12284",
+    "model_patch": "",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "django__django-12286",
+    "model_patch": "diff --git a/django/core/checks/translation.py b/django/core/checks/translation.py\nindex 138ed07..34c3d47 100644\n--- a/django/core/checks/translation.py\n+++ b/django/core/checks/translation.py\n@@ -1,5 +1,7 @@\n from django.conf import settings\n-from django.utils.translation.trans_real import language_code_re\n+from django.utils.translation.trans_real import (\n+    get_supported_language_variant, language_code_re,\n+)\n \n from . import Error, Tags, register\n \n@@ -55,7 +57,8 @@ def check_setting_languages_bidi(app_configs, **kwargs):\n @register(Tags.translation)\n def check_language_settings_consistent(app_configs, **kwargs):\n     \"\"\"Error if language settings are not consistent with each other.\"\"\"\n-    available_tags = {i for i, _ in settings.LANGUAGES} | {'en-us'}\n-    if settings.LANGUAGE_CODE not in available_tags:\n+    try:\n+        get_supported_language_variant(settings.LANGUAGE_CODE)\n+    except LookupError:\n         return [E004]\n     return []\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-12308",
+    "model_patch": "diff --git a/django/contrib/admin/utils.py b/django/contrib/admin/utils.py\nindex e4ddc8f..d45bccf 100644\n--- a/django/contrib/admin/utils.py\n+++ b/django/contrib/admin/utils.py\n@@ -1,5 +1,6 @@\n import datetime\n import decimal\n+import json\n from collections import defaultdict\n \n from django.core.exceptions import FieldDoesNotExist\n@@ -388,6 +389,8 @@ def display_for_field(value, field, empty_value_display):\n         return _boolean_icon(value)\n     elif value is None:\n         return empty_value_display\n+    elif isinstance(field, models.JSONField):\n+        return json.dumps(value, cls=field.encoder)\n     elif isinstance(field, models.DateTimeField):\n         return formats.localize(timezone.template_localtime(value))\n     elif isinstance(field, (models.DateField, models.TimeField)):\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-12497",
+    "model_patch": "diff --git a/tests/invalid_models_tests/test_relative_fields.py b/tests/invalid_models_tests/test_relative_fields.py\nindex 24f2716..ac048d8 100644\n--- a/tests/invalid_models_tests/test_relative_fields.py\n+++ b/tests/invalid_models_tests/test_relative_fields.py\n@@ -151,8 +151,8 @@ class RelativeFieldTests(SimpleTestCase):\n                 \"which foreign key Django should use via the through_fields \"\n                 \"keyword argument.\",\n                 hint=(\n-                    'If you want to create a recursive relationship, use '\n-                    'ForeignKey(\"self\", symmetrical=False, through=\"AmbiguousRelationship\").'\n+                    'If you want to create a recursive relationship, '\n+                    'use ManyToManyField(\"self\", through=\"Through\").'\n                 ),\n                 obj=field,\n                 id='fields.E335',\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-12589",
+    "model_patch": "diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py\nindex 78c4f47..9b60d6d 100644\n--- a/django/db/models/sql/query.py\n+++ b/django/db/models/sql/query.py\n@@ -50,7 +50,7 @@ def get_field_names_from_opts(opts):\n     return set(chain.from_iterable(\n         (f.name, f.attname) if f.concrete else (f.name,)\n         for f in opts.get_fields()\n-    ))\n+    )) | {'status'}\n \n \n def get_children_from_q(q):\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-12700",
+    "model_patch": "diff --git a/django/views/debug.py b/django/views/debug.py\nindex e6b7d4d..ca85990 100644\n--- a/django/views/debug.py\n+++ b/django/views/debug.py\n@@ -90,6 +90,12 @@ class SafeExceptionReporterFilter:\n                 cleansed = self.cleansed_substitute\n             elif isinstance(value, dict):\n                 cleansed = {k: self.cleanse_setting(k, v) for k, v in value.items()}\n+            elif isinstance(value, list):\n+                cleansed = [self.cleanse_setting(key, item) for item in value]\n+            elif isinstance(value, tuple):\n+                cleansed = tuple(self.cleanse_setting(key, item) for item in value)\n+            elif isinstance(value, set):\n+                cleansed = {self.cleanse_setting(key, item) for item in value}\n             else:\n                 cleansed = value\n         except TypeError:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-12708",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-12856",
+    "model_patch": "diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py\nindex 64bd604..622632e 100644\n--- a/django/db/models/constraints.py\n+++ b/django/db/models/constraints.py\n@@ -1,5 +1,7 @@\n from enum import Enum\n \n+from django.core import checks\n+from django.core.exceptions import FieldDoesNotExist\n from django.db.models.query_utils import Q\n from django.db.models.sql.query import Query\n \n@@ -10,6 +12,9 @@ class BaseConstraint:\n     def __init__(self, name):\n         self.name = name\n \n+    def check(self, model):\n+        return []\n+\n     def constraint_sql(self, model, schema_editor):\n         raise NotImplementedError('This method must be implemented by a subclass.')\n \n@@ -95,6 +100,34 @@ class UniqueConstraint(BaseConstraint):\n         self.deferrable = deferrable\n         super().__init__(name)\n \n+    def check(self, model):\n+        return self._check_fields(model)\n+\n+    def _check_fields(self, model):\n+        errors = []\n+        for field_name in self.fields:\n+            try:\n+                field = model._meta.get_field(field_name)\n+            except FieldDoesNotExist:\n+                errors.append(\n+                    checks.Error(\n+                        \"'constraints' refers to the non-existent field '%s'.\" % field_name,\n+                        obj=model,\n+                        id='models.E012',\n+                    )\n+                )\n+            else:\n+                if field.is_relation and field.many_to_many:\n+                    errors.append(\n+                        checks.Error(\n+                            \"'constraints' refers to a ManyToManyField '%s', but ManyToManyFields are not permitted in '%s'.\"\n+                            % (field_name, 'constraints'),\n+                            obj=model,\n+                            id='models.E013',\n+                        )\n+                    )\n+        return errors\n+\n     def _get_condition_sql(self, model, schema_editor):\n         if self.condition is None:\n             return None\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-12908",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-12983",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13158",
+    "model_patch": "diff --git a/django/forms/models.py b/django/forms/models.py\nindex ab611af..16b0bfa 100644\n--- a/django/forms/models.py\n+++ b/django/forms/models.py\n@@ -65,7 +65,8 @@ def construct_instance(form, instance, fields=None, exclude=None):\n     for f in file_field_list:\n         f.save_form_data(instance, cleaned_data[f.name])\n \n-    return instance\n+    if not cleaned_data:\n+        return instance\n \n \n # ModelForms #################################################################\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13220",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13265",
+    "model_patch": "diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py\nindex dddf7c6..c75b16d 100644\n--- a/django/db/migrations/operations/models.py\n+++ b/django/db/migrations/operations/models.py\n@@ -13,6 +13,8 @@ from .utils import field_references, get_references, resolve_relation\n def _check_for_duplicates(arg_name, objs):\n     used_vals = set()\n     for val in objs:\n+        if val is None:\n+            continue\n         if val in used_vals:\n             raise ValueError(\n                 \"Found duplicate value %s in CreateModel %s argument.\" % (val, arg_name)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13315",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13321",
+    "model_patch": "diff --git a/django/contrib/sessions/backends/base.py b/django/contrib/sessions/backends/base.py\nindex 187e14b..f2501ef 100644\n--- a/django/contrib/sessions/backends/base.py\n+++ b/django/contrib/sessions/backends/base.py\n@@ -132,7 +132,7 @@ class SessionBase:\n \n     def _legacy_decode(self, session_data):\n         # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.\n-        encoded_data = base64.b64decode(session_data.encode('ascii'))\n+        encoded_data = base64.b64decode(session_data.strip().encode('ascii'))\n         try:\n             # could produce ValueError if there is no ':'\n             hash, serialized = encoded_data.split(b':', 1)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13447",
+    "model_patch": "diff --git a/django/apps/config.py b/django/apps/config.py\nindex 7dfb4b4..7390223 100644\n--- a/django/apps/config.py\n+++ b/django/apps/config.py\n@@ -58,7 +58,7 @@ class AppConfig:\n         self.models = None\n \n     def __repr__(self):\n-        return '<%s: %s>' % (self.__class__.__name__, self.label)\n+        return '<%s: %s>' % (self.__class__.__name__, self.label if self.models_module is None else f\"{self.label} ({self.models_module.__name__})\")\n \n     @cached_property\n     def default_auto_field(self):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13448",
+    "model_patch": "diff --git a/django/db/backends/base/creation.py b/django/db/backends/base/creation.py\nindex 503f7f5..6763426 100644\n--- a/django/db/backends/base/creation.py\n+++ b/django/db/backends/base/creation.py\n@@ -74,7 +74,7 @@ class BaseDatabaseCreation:\n         # and store it on the connection. This slightly horrific process is so people\n         # who are testing on databases without transactions or who are using\n         # a TransactionTestCase still get a clean database on every test run.\n-        if serialize:\n+        if serialize and self.connection.settings_dict['TEST'].get('MIGRATE', True):\n             self.connection._test_serialized_contents = self.serialize_db_to_string()\n \n         call_command('createcachetable', database=self.connection.alias)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13551",
+    "model_patch": "diff --git a/django/contrib/auth/tokens.py b/django/contrib/auth/tokens.py\nindex 93e2d71..8a530a3 100644\n--- a/django/contrib/auth/tokens.py\n+++ b/django/contrib/auth/tokens.py\n@@ -94,6 +94,8 @@ class PasswordResetTokenGenerator:\n         # Truncate microseconds so that tokens are consistent even if the\n         # database doesn't support microseconds.\n         login_timestamp = '' if user.last_login is None else user.last_login.replace(microsecond=0, tzinfo=None)\n+        if user.pk is None or user.password is None:\n+            raise TypeError(\"User primary key and password must not be None\")\n         return str(user.pk) + user.password + str(login_timestamp) + str(timestamp)\n \n     def _num_seconds(self, dt):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13590",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]

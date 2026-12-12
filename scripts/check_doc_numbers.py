@@ -43,7 +43,7 @@ def main() -> int:
     if website_src.is_dir():
         docs.extend(sorted(website_src.rglob("*.ts")))
         docs.extend(sorted(website_src.rglob("*.tsx")))
-    stale_tokens = ("86 / 300", "86/300", "69 / 120", "69/120", "69 / 114", "69/114", "55 / 300", "55/300", "40 / 114", "40/114")
+    stale_tokens = ("86 / 300", "86/300", "69 / 120", "69/120", "69 / 114", "69/114", "55 / 300", "55/300", "40 / 114", "40/114", "65 / 300", "65/300", "44 / 114", "44/114")
     errors = 0
     for doc in docs:
         if not doc.exists():

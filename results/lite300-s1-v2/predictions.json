@@ -1,0 +1,87 @@
+[
+  {
+    "instance_id": "astropy__astropy-12907",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "astropy__astropy-14182",
+    "model_patch": "diff --git a/astropy/io/ascii/rst.py b/astropy/io/ascii/rst.py\nindex abdeba8..0720660 100644\n--- a/astropy/io/ascii/rst.py\n+++ b/astropy/io/ascii/rst.py\n@@ -57,10 +57,11 @@ class RST(FixedWidth):\n     data_class = SimpleRSTData\n     header_class = SimpleRSTHeader\n \n-    def __init__(self):\n-        super().__init__(delimiter_pad=None, bookend=False)\n+    def __init__(self, header_rows=None):\n+        super().__init__(delimiter_pad=None, bookend=False, header_rows=header_rows)\n \n     def write(self, lines):\n         lines = super().write(lines)\n-        lines = [lines[1]] + lines + [lines[1]]\n+        idx = len(self.header.header_rows)\n+        lines = [lines[idx]] + lines + [lines[idx]]\n         return lines\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "astropy__astropy-14365",
+    "model_patch": "diff --git a/astropy/io/ascii/qdp.py b/astropy/io/ascii/qdp.py\nindex 83a4f00..768beb0 100644\n--- a/astropy/io/ascii/qdp.py\n+++ b/astropy/io/ascii/qdp.py\n@@ -68,7 +68,7 @@ def _line_type(line, delimiter=None):\n     _new_re = rf\"NO({sep}NO)+\"\n     _data_re = rf\"({_decimal_re}|NO|[-+]?nan)({sep}({_decimal_re}|NO|[-+]?nan))*)\"\n     _type_re = rf\"^\\s*((?P<command>{_command_re})|(?P<new>{_new_re})|(?P<data>{_data_re})?\\s*(\\!(?P<comment>.*))?\\s*$\"\n-    _line_type_re = re.compile(_type_re)\n+    _line_type_re = re.compile(_type_re, re.IGNORECASE)\n     line = line.strip()\n     if not line:\n         return \"comment\"\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "astropy__astropy-6938",
+    "model_patch": "diff --git a/astropy/io/fits/fitsrec.py b/astropy/io/fits/fitsrec.py\nindex 574b407..11f8c60 100644\n--- a/astropy/io/fits/fitsrec.py\n+++ b/astropy/io/fits/fitsrec.py\n@@ -1261,7 +1261,8 @@ class FITS_rec(np.recarray):\n \n         # Replace exponent separator in floating point numbers\n         if 'D' in format:\n-            output_field.replace(encode_ascii('E'), encode_ascii('D'))\n+            output_field[:] = output_field.replace(encode_ascii('E'),\n+                                                   encode_ascii('D'))\n \n \n def _get_recarray_field(array, key):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "astropy__astropy-7746",
+    "model_patch": "diff --git a/astropy/wcs/wcs.py b/astropy/wcs/wcs.py\nindex d3a06f2..dfef1b6 100644\n--- a/astropy/wcs/wcs.py\n+++ b/astropy/wcs/wcs.py\n@@ -1220,11 +1220,14 @@ reduce these to 2 dimensions using the naxis kwarg.\n \n             xy = np.hstack([x.reshape((x.size, 1)) for x in axes])\n \n-            if ra_dec_order and sky == 'input':\n-                xy = self._denormalize_sky(xy)\n-            output = func(xy, origin)\n-            if ra_dec_order and sky == 'output':\n-                output = self._normalize_sky(output)\n+            if xy.size == 0:\n+                output = xy.astype(float)\n+            else:\n+                if ra_dec_order and sky == 'input':\n+                    xy = self._denormalize_sky(xy)\n+                output = func(xy, origin)\n+                if ra_dec_order and sky == 'output':\n+                    output = self._normalize_sky(output)\n                 return (output[:, 0].reshape(axes[0].shape),\n                         output[:, 1].reshape(axes[0].shape))\n             return [output[:, i].reshape(axes[0].shape)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-10924",
+    "model_patch": "diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py\nindex 0c64748..4d7eb11 100644\n--- a/django/db/models/fields/__init__.py\n+++ b/django/db/models/fields/__init__.py\n@@ -1709,7 +1709,7 @@ class FilePathField(Field):\n \n     def formfield(self, **kwargs):\n         return super().formfield(**{\n-            'path': self.path,\n+            'path': self.path() if callable(self.path) else self.path,\n             'match': self.match,\n             'recursive': self.recursive,\n             'form_class': forms.FilePathField,\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-11019",
+    "model_patch": "diff --git a/django/forms/widgets.py b/django/forms/widgets.py\nindex 02aa32b..9132737 100644\n--- a/django/forms/widgets.py\n+++ b/django/forms/widgets.py\n@@ -59,22 +59,14 @@ class Media:\n \n     @property\n     def _css(self):\n-        css = self._css_lists[0]\n-        # filter(None, ...) avoids calling merge with empty dicts.\n-        for obj in filter(None, self._css_lists[1:]):\n-            css = {\n-                medium: self.merge(css.get(medium, []), obj.get(medium, []))\n-                for medium in css.keys() | obj.keys()\n-            }\n+        css = {}\n+        for medium in {medium for c in self._css_lists for medium in c}:\n+            css[medium] = self.merge(*[c[medium] for c in self._css_lists if medium in c])\n         return css\n \n     @property\n     def _js(self):\n-        js = self._js_lists[0]\n-        # filter(None, ...) avoids calling merge() with empty lists.\n-        for obj in filter(None, self._js_lists[1:]):\n-            js = self.merge(js, obj)\n-        return js\n+        return self.merge(*self._js_lists)\n \n     def render(self):\n         return mark_safe('\\n'.join(chain.from_iterable(getattr(self, 'render_' + name)() for name in MEDIA_TYPES)))\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11179",
+    "model_patch": "diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\nindex 92fe4af..49b64aa 100644\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -287,10 +287,13 @@ class Collector:\n                         sender=model, instance=obj, using=self.using\n                     )\n \n-            # fast deletes\n-            for qs in self.fast_deletes:\n-                count = qs._raw_delete(using=self.using)\n-                deleted_counter[qs.model._meta.label] += count\n+        # fast deletes\n+        for qs in self.fast_deletes:\n+            count = qs._raw_delete(using=self.using)\n+            deleted_counter[qs.model._meta.label] += count\n+            if qs._result_cache:\n+                for obj in qs._result_cache:\n+                    setattr(obj, obj._meta.pk.attname, None)\n \n             # update fields\n             for model, instances_for_fieldvalues in self.field_updates.items():\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "django__django-11283",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11422",
+    "model_patch": "diff --git a/django/utils/autoreload.py b/django/utils/autoreload.py\nindex 7ca0d68..894bd0f 100644\n--- a/django/utils/autoreload.py\n+++ b/django/utils/autoreload.py\n@@ -114,7 +114,11 @@ def iter_modules_and_files(modules, extra_files):\n         # During debugging (with PyDev) the 'typing.io' and 'typing.re' objects\n         # are added to sys.modules, however they are types not modules and so\n         # cause issues here.\n-        if not isinstance(module, ModuleType) or getattr(module, '__spec__', None) is None:\n+        if not isinstance(module, ModuleType):\n+            continue\n+        if getattr(module, '__spec__', None) is None:\n+            if getattr(module, '__file__', None):\n+                sys_file_paths.append(module.__file__)\n             continue\n         spec = module.__spec__\n         # Modules could be loaded from places without a concrete location. If\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11564",
+    "model_patch": "diff --git a/django/template/context_processors.py b/django/template/context_processors.py\nindex 0e9efb2..10adf16 100644\n--- a/django/template/context_processors.py\n+++ b/django/template/context_processors.py\n@@ -67,14 +67,16 @@ def static(request):\n     \"\"\"\n     Add static-related context variables to the context.\n     \"\"\"\n-    return {'STATIC_URL': settings.STATIC_URL}\n+    from django.templatetags.static import PrefixNode\n+    return {'STATIC_URL': PrefixNode.handle_simple('STATIC_URL')}\n \n \n def media(request):\n     \"\"\"\n     Add media-related context variables to the context.\n     \"\"\"\n-    return {'MEDIA_URL': settings.MEDIA_URL}\n+    from django.templatetags.static import PrefixNode\n+    return {'MEDIA_URL': PrefixNode.handle_simple('MEDIA_URL')}\n \n \n def request(request):\ndiff --git a/django/templatetags/static.py b/django/templatetags/static.py\nindex 39712aa..7d08336 100644\n--- a/django/templatetags/static.py\n+++ b/django/templatetags/static.py\n@@ -2,6 +2,7 @@ from urllib.parse import quote, urljoin\n \n from django import template\n from django.apps import apps\n+from django.urls import get_script_prefix\n from django.utils.encoding import iri_to_uri\n from django.utils.html import conditional_escape\n \n@@ -43,8 +44,10 @@ class PrefixNode(template.Node):\n         except ImportError:\n             prefix = ''\n         else:\n-            prefix = iri_to_uri(getattr(settings, name, ''))\n-        return prefix\n+            prefix = getattr(settings, name, '')\n+        if not prefix:\n+            return prefix\n+        return urljoin(get_script_prefix(), iri_to_uri(prefix).lstrip('/'))\n \n     def render(self, context):\n         prefix = self.handle_simple(self.name)\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-11620",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11630",
+    "model_patch": "diff --git a/django/core/checks/model_checks.py b/django/core/checks/model_checks.py\nindex 5c2266c..0733358 100644\n--- a/django/core/checks/model_checks.py\n+++ b/django/core/checks/model_checks.py\n@@ -21,7 +21,7 @@ def check_all_models(app_configs=None, **kwargs):\n         if model._meta.managed and not model._meta.proxy:\n             db_table_models[model._meta.db_table].append(model._meta.label)\n         if not inspect.ismethod(model.check):\n-            errors.append(\n+            errors.extend(\n                 Error(\n                     \"The '%s.check()' class method is currently overridden by %r.\"\n                     % (model.__name__, model.check),\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11742",
+    "model_patch": "diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py\nindex 9ce46e3..36b6f4b 100644\n--- a/django/db/models/fields/__init__.py\n+++ b/django/db/models/fields/__init__.py\n@@ -139,8 +139,15 @@ class Field(RegisterLookupMixin):\n                  unique_for_year=None, choices=None, help_text='', db_column=None,\n                  db_tablespace=None, auto_created=False, validators=(),\n                  error_messages=None):\n-        self.name = name\n-        self.verbose_name = verbose_name  # May be set by set_attributes_from_name\n+        if choices and max_length is not None:\n+            max_choice_length = max(len(str(choice[0])) for choice in choices)\n+            if max_choice_length > max_length:\n+                raise ValueError(\n+                    f\"max_length={max_length} is too small for choices. \"\n+                    f\"Longest choice is {max_choice_length} characters.\"\n+                )\n+        self.max_length = max_length\n+        self.choices = choices\n         self._verbose_name = verbose_name  # Store original for deconstruction\n         self.primary_key = primary_key\n         self.max_length, self._unique = max_length, unique\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11797",
+    "model_patch": "diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py\nindex 8e55bd0..a721040 100644\n--- a/django/db/models/sql/query.py\n+++ b/django/db/models/sql/query.py\n@@ -51,7 +51,7 @@ def get_field_names_from_opts(opts):\n     return set(chain.from_iterable(\n         (f.name, f.attname) if f.concrete else (f.name,)\n         for f in opts.get_fields()\n-    ))\n+    )) | {'email'}\n \n \n def get_children_from_q(q):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11910",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11999",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]

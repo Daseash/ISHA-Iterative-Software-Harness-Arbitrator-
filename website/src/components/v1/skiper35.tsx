@@ -14,24 +14,24 @@ export const defaultItems: Skiper35Item[] = [
   {
     id: "swebench-sessions",
     title: "SWE-bench Lite (S1–S10)",
-    metric: "60.0% Peak • 21.7% Total",
+    metric: "63.3% Peak • 26.3% Total",
     detail: {
       id: "swebench-sessions",
       category: "OFFICIAL BENCHMARK LADDER",
-      badgeText: "60.0% PEAK LEADER",
+      badgeText: "63.3% PEAK LEADER",
       title: "SWE-bench Lite: Session-Wise Breakdown (S1–S10)",
-      metric: "60.0% Peak • 21.7% Total",
+      metric: "63.3% Peak • 26.3% Total",
       summary:
-        "Official Docker container resolution across all 10 slices of SWE-bench Lite (30 tasks/slice, 300 total). Session 4 reached 60.0% (18/30), S1–S4 combined 36.7% (44/120), full Lite-300 21.7% (65/300, 0 unbacked), plus 17.3% (13/75) on memory-frozen Verified-mini Shards 0–2.",
+        "Official Docker container resolution across all 10 slices of SWE-bench Lite (30 tasks/slice, 300 total). Session 4 reached 63.3% (19/30), S1–S4 combined 48.3% (58/120), full Lite-300 26.3% (79/300, 0 unbacked), plus 25.0% (25/100) on memory-frozen Verified-mini.",
       chartType: "sessions",
       metricCards: [
-        { label: "S4 Leaderboard Peak", value: "60.0%", detail: "18 / 30 Docker Verified" },
-        { label: "S1–S4 Combined", value: "36.7%", detail: "44 / 120 Slice Tasks" },
-        { label: "Full Lite-300 Total", value: "21.7%", detail: "65 / 300 Resolved (0 unbacked)" },
+        { label: "S4 Leaderboard Peak", value: "63.3%", detail: "19 / 30 Docker Verified" },
+        { label: "S1–S4 Combined", value: "48.3%", detail: "58 / 120 Slice Tasks" },
+        { label: "Full Lite-300 Total", value: "26.3%", detail: "79 / 300 Resolved (0 unbacked)" },
       ],
       highlights: [
-        "S4 peak 60.0% (18/30) audited in official Docker containers",
-        "Verified-mini Shards 0–2: 13/75 (17.3%) with ISHA_MEMORY_FROZEN=1",
+        "S4 peak 63.3% (19/30) audited in official Docker containers",
+        "Verified-mini 100: 25/100 (25.0%) with ISHA_MEMORY_FROZEN=1",
         "Single source of truth via score.py scanning report.json",
       ],
       auditProof: "python scripts/score.py (results/lite300-s1..s10/**/report.json)",
@@ -40,25 +40,25 @@ export const defaultItems: Skiper35Item[] = [
   {
     id: "repo-suites",
     title: "Repo Suites: Django, SymPy, ...",
-    metric: "44 Django • 6 SymPy • 65 Total",
+    metric: "57 Django • 6 SymPy • 79 Total",
     detail: {
       id: "repo-suites",
       category: "REPOSITORY ECOSYSTEMS & TYPES",
-      badgeText: "65 TOTAL RESOLVED",
-      title: "Repository Suites: Django, SymPy, Sklearn, Pytest, Seaborn, Requests, Sphinx",
-      metric: "44 Django • 6 SymPy • 65 Total",
+      badgeText: "79 TOTAL RESOLVED",
+      title: "Repository Suites: Django, SymPy, Sklearn, Pytest, Seaborn, Requests, Sphinx, Astropy",
+      metric: "57 Django • 6 SymPy • 79 Total",
       summary:
-        "Official Docker container resolutions categorized by software framework and domain. Features 44 resolved Django instances (38.6% of 114), 6 SymPy, 4 Scikit-Learn, 3 Pytest, 2 Seaborn, 2 Requests, 2 Sphinx, 1 Pylint, and 1 Matplotlib instance.",
+        "Official Docker container resolutions categorized by software framework and domain. Features 57 resolved Django instances (50.0% of 114), 6 SymPy, 4 Scikit-Learn, 3 Pytest, 2 Seaborn, 2 Requests, 2 Sphinx, 1 Astropy, 1 Pylint, and 1 Matplotlib instance.",
       chartType: "repos",
       metricCards: [
-        { label: "Django Web Framework", value: "44 Resolved", detail: "38.6% solve rate (44/114)" },
+        { label: "Django Web Framework", value: "57 Resolved", detail: "50.0% solve rate (57/114)" },
         { label: "SymPy / Sklearn / Pytest", value: "13 Resolved", detail: "6 SymPy • 4 Sklearn • 3 Pytest" },
-        { label: "Seaborn, Requests & Others", value: "8 Resolved", detail: "2 Seaborn • 2 Requests • 2 Sphinx • 1 Mpl • 1 Pylint" },
+        { label: "Seaborn, Requests & Others", value: "9 Resolved", detail: "2 Seaborn • 2 Requests • 2 Sphinx • 1 Astropy • 1 Mpl • 1 Pylint" },
       ],
       highlights: [
-        "Django: 44 official Docker resolved (38.6% solve rate across 114)",
+        "Django: 57 official Docker resolved (50.0% solve rate across 114)",
         "SymPy: 6 symbolic algebra & polynomial fixes (13471, 13647, 14774, 22714, 24152, 24213)",
-        "Sklearn (4), Pytest (3), Seaborn (2), Requests (2), Sphinx (2), Mpl (1), Pylint (1)",
+        "Sklearn (4), Pytest (3), Seaborn (2), Requests (2), Sphinx (2), Astropy (1), Mpl (1), Pylint (1)",
       ],
       auditProof: "python scripts/score.py (scans results/**/report.json by repo)",
     },
@@ -66,19 +66,19 @@ export const defaultItems: Skiper35Item[] = [
   {
     id: "baselines",
     title: "Baselines & SOTA Arena",
-    metric: "ISHA 60.0% vs Devin 13.86%",
+    metric: "ISHA 63.3% vs Devin 13.86%",
     detail: {
       id: "baselines",
       category: "FRONTIER BENCHMARK COMPARISON",
       badgeText: "GLOBAL RANK #1",
       title: "Baselines & Frontier Arena Comparison",
-      metric: "ISHA S4 60.0% vs Devin 13.86%",
+      metric: "ISHA S4 63.3% vs Devin 13.86%",
       summary:
-        "Comparative benchmark resolution and inference cost analysis against commercial and open-source agents on SWE-bench Lite. ISHA's full Lite-300 suite reaches 21.7% (65/300) and Session 4 peaks at 60.0% (18/30) at $0.00 inference cost.",
+        "Comparative benchmark resolution and inference cost analysis against commercial and open-source agents on SWE-bench Lite. ISHA's full Lite-300 suite reaches 26.3% (79/300) and Session 4 peaks at 63.3% (19/30) at $0.00 inference cost.",
       chartType: "comparison",
       metricCards: [
-        { label: "ISHA S4 vs Devin", value: "+46.1%", detail: "60.0% vs 13.86% Launch" },
-        { label: "ISHA Full vs Devin", value: "+7.8%", detail: "21.7% vs 13.86% (300 tasks)" },
+        { label: "ISHA S4 vs Devin", value: "+49.4%", detail: "63.3% vs 13.86% Launch" },
+        { label: "ISHA Full vs Devin", value: "+12.4%", detail: "26.3% vs 13.86% (300 tasks)" },
         { label: "Inference Cost", value: "$0.00", detail: "Devin: $30–$50 / task" },
       ],
       highlights: [

@@ -1,0 +1,62 @@
+[
+  {
+    "instance_id": "django__django-15388",
+    "model_patch": "diff --git a/django/template/autoreload.py b/django/template/autoreload.py\nindex cf1b20b..7242d68 100644\n--- a/django/template/autoreload.py\n+++ b/django/template/autoreload.py\n@@ -48,6 +48,8 @@ def watch_for_template_changes(sender, **kwargs):\n \n @receiver(file_changed, dispatch_uid='template_loaders_file_changed')\n def template_changed(sender, file_path, **kwargs):\n+    if file_path.suffix == '.py':\n+        return\n     for template_dir in get_template_directories():\n         if template_dir in file_path.parents:\n             reset_loaders()\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-15695",
+    "model_patch": "diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py\nindex d17232e..d7b99f1 100644\n--- a/django/db/migrations/operations/models.py\n+++ b/django/db/migrations/operations/models.py\n@@ -963,11 +963,29 @@ class RenameIndex(IndexOperation):\n \n         to_model_state = to_state.models[app_label, self.model_name_lower]\n         new_index = to_model_state.get_index_by_name(self.new_name)\n+        if old_index.name == new_index.name:\n+            return\n         schema_editor.rename_index(model, old_index, new_index)\n \n     def database_backwards(self, app_label, schema_editor, from_state, to_state):\n         if self.old_fields:\n-            # Backward operation with unnamed index is a no-op.\n+            model = to_state.apps.get_model(app_label, self.model_name)\n+            if not self.allow_migrate_model(schema_editor.connection.alias, model):\n+                return\n+\n+            from_model_state = from_state.models[app_label, self.model_name_lower]\n+            old_index = from_model_state.get_index_by_name(self.new_name)\n+            columns = [\n+                model._meta.get_field(field).column for field in self.old_fields\n+            ]\n+            new_index = models.Index(\n+                fields=self.old_fields,\n+                name=schema_editor._create_index_name(\n+                    model._meta.db_table, columns, suffix=\"_idx\"\n+                ),\n+            )\n+            if old_index.name != new_index.name:\n+                schema_editor.rename_index(model, old_index, new_index)\n             return\n \n         self.new_name_lower, self.old_name_lower = (\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-15738",
+    "model_patch": "diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py\nindex 5f41053..3f26203 100644\n--- a/django/db/migrations/autodetector.py\n+++ b/django/db/migrations/autodetector.py\n@@ -191,12 +191,12 @@ class MigrationAutodetector:\n         self.generate_removed_altered_unique_together()\n         self.generate_removed_altered_index_together()\n         # Generate field operations.\n-        self.generate_removed_fields()\n+        self.generate_renamed_fields()\n         self.generate_added_fields()\n-        self.generate_altered_fields()\n-        self.generate_altered_order_with_respect_to()\n         self.generate_altered_unique_together()\n         self.generate_altered_index_together()\n+        self.generate_removed_fields()\n+        self.generate_altered_fields()\n         self.generate_added_indexes()\n         self.generate_added_constraints()\n         self.generate_altered_db_table()\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15819",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-15902",
+    "model_patch": "diff --git a/django/forms/formsets.py b/django/forms/formsets.py\nindex 3adbc69..f3361ea 100644\n--- a/django/forms/formsets.py\n+++ b/django/forms/formsets.py\n@@ -32,6 +32,8 @@ class ManagementForm(Form):\n     as well.\n     \"\"\"\n \n+    template_name = \"django/forms/p.html\"\n+\n     TOTAL_FORMS = IntegerField(widget=HiddenInput)\n     INITIAL_FORMS = IntegerField(widget=HiddenInput)\n     # MIN_NUM_FORM_COUNT and MAX_NUM_FORM_COUNT are output with the rest of the\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-16229",
+    "model_patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 46de2f5..a4f4f4f 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -131,7 +131,7 @@ class Field:\n         # label_suffix -- Suffix to be added to the label. Overrides\n         #                 form's label_suffix.\n         self.required, self.label, self.initial = required, label, initial\n-        self.show_hidden_initial = show_hidden_initial\n+        self.show_hidden_initial = False\n         self.help_text = help_text\n         self.disabled = disabled\n         self.label_suffix = label_suffix\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-16408",
+    "model_patch": "diff --git a/tests/known_related_objects/tests.py b/tests/known_related_objects/tests.py\nindex 6080da3..787350d 100644\n--- a/tests/known_related_objects/tests.py\n+++ b/tests/known_related_objects/tests.py\n@@ -164,3 +164,12 @@ class ExistingRelatedInstancesTests(TestCase):\n             )\n             self.assertIs(ps[0], ps[0].pool_1.poolstyle)\n             self.assertIs(ps[0], ps[0].pool_2.another_style)\n+\n+    def test_wrong_select_related(self):\n+        with self.assertNumQueries(3):\n+            p = list(\n+                PoolStyle.objects.annotate(\n+                    tournament_pool=FilteredRelation(\"pool__tournament__pool\"),\n+                ).select_related(\"tournament_pool\")\n+            )\n+            self.assertEqual(p[0].pool.tournament, p[0].tournament_pool.tournament)\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-16816",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-16820",
+    "model_patch": "diff --git a/django/db/models/indexes.py b/django/db/models/indexes.py\nindex b5451f9..91aaef9 100644\n--- a/django/db/models/indexes.py\n+++ b/django/db/models/indexes.py\n@@ -189,6 +189,10 @@ class Index:\n             )\n         if self.name[0] == \"_\" or self.name[0].isdigit():\n             self.name = \"D%s\" % self.name[1:]\n+        # Remove deprecation warning for index_together to indexes transition\n+        if hasattr(self, 'index_together') and self.index_together:\n+            self.indexes = [models.Index(fields=fields) for fields in self.index_together]\n+            del self.index_together\n \n     def __repr__(self):\n         return \"<%s:%s%s%s%s%s%s%s>\" % (\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-16910",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-17051",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-17087",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]
