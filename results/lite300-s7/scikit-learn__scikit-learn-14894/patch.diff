@@ -1,0 +1,13 @@
+diff --git a/sklearn/svm/base.py b/sklearn/svm/base.py
+index 64cebe8..ad294e9 100644
+--- a/sklearn/svm/base.py
++++ b/sklearn/svm/base.py
+@@ -386,7 +386,7 @@ class BaseLibSVM(BaseEstimator, metaclass=ABCMeta):
+         X = self._validate_for_predict(X)
+         X = self._compute_kernel(X)
+ 
+-        if self._sparse:
++        if self._sparse and n_support.sum() > 0:
+             dec_func = self._sparse_decision_function(X)
+         else:
+             dec_func = self._dense_decision_function(X)

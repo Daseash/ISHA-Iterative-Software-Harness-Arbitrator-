@@ -1,82 +1,7 @@
 [
   {
-    "instance_id": "pytest-dev__pytest-7490",
-    "model_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\nindex 335e109..d1a1ad8 100644\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -238,7 +238,7 @@ def pytest_runtest_setup(item: Item) -> None:\n         item._store[skipped_by_mark_key] = True\n         skip(skipped.reason)\n \n-    if not item.config.option.runxfail:\n+    if not item.config.option.runxfail and item.get_closest_marker(\"xfail\"):\n         item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)\n         if xfailed and not xfailed.run:\n             xfail(\"[NOTRUN] \" + xfailed.reason)",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "pytest-dev__pytest-8365",
-    "model_patch": "diff --git a/src/_pytest/tmpdir.py b/src/_pytest/tmpdir.py\nindex 29c7e19..dadb6bd 100644\n--- a/src/_pytest/tmpdir.py\n+++ b/src/_pytest/tmpdir.py\n@@ -111,7 +111,9 @@ class TempPathFactory:\n         else:\n             from_env = os.environ.get(\"PYTEST_DEBUG_TEMPROOT\")\n             temproot = Path(from_env or tempfile.gettempdir()).resolve()\n+            import re\n             user = get_user() or \"unknown\"\n+            user = re.sub(r'[^\\w\\-]', '_', user)\n             # use a sub-directory in the temproot to speed-up\n             # make_numbered_dir() call\n             rootdir = temproot.joinpath(f\"pytest-of-{user}\")",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "pytest-dev__pytest-8906",
-    "model_patch": "diff --git a/src/_pytest/outcomes.py b/src/_pytest/outcomes.py\nindex 2addf55..eb91f09 100644\n--- a/src/_pytest/outcomes.py\n+++ b/src/_pytest/outcomes.py\n@@ -8,6 +8,11 @@ from typing import Optional\n from typing import Type\n from typing import TypeVar\n \n+def skip_module(msg: str = \"\") -> \"NoReturn\":\n+    \"\"\"Skip an entire module with the given message.\"\"\"\n+    return skip(msg=msg, allow_module_level=True)\n+\n+\n TYPE_CHECKING = False  # Avoid circular import through compat.\n \n if TYPE_CHECKING:",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "pytest-dev__pytest-9359",
-    "model_patch": "diff --git a/src/_pytest/_code/source.py b/src/_pytest/_code/source.py\nindex 6f54057c0..2ee83db2a 100644\n--- a/src/_pytest/_code/source.py\n+++ b/src/_pytest/_code/source.py\n@@ -203,8 +203,8 @@ def getstatementrange_ast(\n             pass\n \n     # The end might still point to a comment or empty line, correct it.\n-    while end:\n-        line = source.lines[end - 1].lstrip()\n+    while end > start:\n+        line = lines[end - 1].lstrip()\n         if line.startswith(\"#\") or not line:\n             end -= 1\n         else:",
-    "model_name_or_path": "ISHA"
-  },
-  {
     "instance_id": "scikit-learn__scikit-learn-10297",
     "model_patch": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\nindex 911c74ae3b..f0ea872713 100644\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1089,6 +1089,7 @@ class _BaseRidgeCV(LinearModel):\n                  fit_intercept=True, normalize=False, scoring=None,\n                  cv=None, gcv_mode=None,\n                  store_cv_values=False):\n+        self.store_cv_values = store_cv_values\n         self.alphas = alphas\n         self.fit_intercept = fit_intercept\n         self.normalize = normalize",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-10508",
-    "model_patch": "diff --git a/sklearn/preprocessing/label.py b/sklearn/preprocessing/label.py\nindex 61b8d4a..48eedda 100644\n--- a/sklearn/preprocessing/label.py\n+++ b/sklearn/preprocessing/label.py\n@@ -93,6 +93,9 @@ class LabelEncoder(BaseEstimator, TransformerMixin):\n         self : returns an instance of self.\n         \"\"\"\n         y = column_or_1d(y, warn=True)\n+        if len(y) == 0:\n+            return np.array([], dtype=int)\n+\n         self.classes_ = np.unique(y)\n         return self",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-11040",
-    "model_patch": "diff --git a/sklearn/neighbors/base.py b/sklearn/neighbors/base.py\nindex 3e5e729..2d0636a 100644\n--- a/sklearn/neighbors/base.py\n+++ b/sklearn/neighbors/base.py\n@@ -327,6 +327,9 @@ class KNeighborsMixin(object):\n \n         if n_neighbors is None:\n             n_neighbors = self.n_neighbors\n+        if not isinstance(n_neighbors, (int, np.integer)):\n+            raise TypeError(\"n_neighbors must be an integer, got %s\" % type(n_neighbors))\n+\n \n         if X is not None:\n             query_is_train = False",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-12471",
-    "model_patch": "--- a/sklearn/preprocessing/_encoders.py\n+++ b/sklearn/preprocessing/_encoders.py\n@@ -113,3 +113,4 @@\n                     Xi = Xi.copy()\n+                    Xi = Xi.astype(object)\n                     Xi[~valid_mask] = self.categories_[i][0]\n             _, encoded = _encode(Xi, self.categories_[i], encode=True)",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-13241",
-    "model_patch": "diff --git a/sklearn/decomposition/kernel_pca.py b/sklearn/decomposition/kernel_pca.py\nindex bb91d0cbba..81fcd62724 100644\n--- a/sklearn/decomposition/kernel_pca.py\n+++ b/sklearn/decomposition/kernel_pca.py\n@@ -74,6 +74,11 @@ class KernelPCA(BaseEstimator, TransformerMixin, _UnstableOn32BitMixin):\n         When n_components is None, this parameter is ignored and components\n         with zero eigenvalues are removed regardless.\n \n+        # Flip signs relative to a deterministic reference point for each component\n+        max_abs_cols = np.argmax(np.abs(self.alphas_), axis=0)\n+        signs = np.sign(self.alphas_[max_abs_cols, range(self.alphas_.shape[1])])\n+        self.alphas_ *= signs\n+\n     random_state : int, RandomState instance or None, optional (default=None)\n         If int, random_state is the seed used by the random number generator;\n         If RandomState instance, random_state is the random number generator;",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-13439",
-    "model_patch": "diff --git a/sklearn/pipeline.py b/sklearn/pipeline.py\nindex 7eaf9a46f0..cbcdae4206 100644\n--- a/sklearn/pipeline.py\n+++ b/sklearn/pipeline.py\n@@ -52,6 +52,9 @@ class Pipeline(_BaseComposition):\n         chained, in the order in which they are chained, with the last object\n         an estimator.\n \n+    def __len__(self):\n+        return len(self.steps)\n+\n     memory : None, str or object with the joblib.Memory interface, optional\n         Used to cache the fitted transformers of the pipeline. By default,\n         no caching is performed. If a string is given, it is the path to",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-13497",
-    "model_patch": "diff --git a/sklearn/feature_selection/mutual_info_.py b/sklearn/feature_selection/mutual_info_.py\nindex d5d1b7fb59..7a760d1751 100644\n--- a/sklearn/feature_selection/mutual_info_.py\n+++ b/sklearn/feature_selection/mutual_info_.py\n@@ -247,7 +247,7 @@ def _estimate_mi(X, y, discrete_features='auto', discrete_target=False,\n     X, y = check_X_y(X, y, accept_sparse='csc', y_numeric=not discrete_target)\n     n_samples, n_features = X.shape\n \n-    if discrete_features == 'auto':\n+    if isinstance(discrete_features, str) and discrete_features == 'auto':\n         discrete_features = issparse(X)\n \n     if isinstance(discrete_features, bool):",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-13779",
-    "model_patch": "--- a/sklearn/ensemble/voting.py\n+++ b/sklearn/ensemble/voting.py\n@@ -30,3 +30,5 @@\n     \"\"\"Private function used to fit an estimator within a job.\"\"\"\n-    if sample_weight is not None:\n+    if estimator is None:\n+        return None\n+    elif sample_weight is not None:\n         estimator.fit(X, y, sample_weight=sample_weight)",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-14087",
-    "model_patch": "diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py\nindex 1999f1dae7..38b4763727 100644\n--- a/sklearn/linear_model/logistic.py\n+++ b/sklearn/linear_model/logistic.py\n@@ -41,6 +41,8 @@ from ..metrics import get_scorer\n \n # .. some helper functions for logistic_regression_path ..\n def _intercept_dot(w, X, y):\n+    if not isinstance(y, (int, float, np.number)):\n+        y = y[:, np.newaxis]\n     \"\"\"Computes y * np.dot(X, w).\n \n     It takes into consideration if the intercept should be fit or not.",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-14983",
-    "model_patch": "diff --git a/sklearn/model_selection/_split.py b/sklearn/model_selection/_split.py\nindex c49a3ce6ae..d19bb62c79 100644\n--- a/sklearn/model_selection/_split.py\n+++ b/sklearn/model_selection/_split.py\n@@ -767,6 +767,9 @@ class TimeSeriesSplit(_BaseKFold):\n     TRAIN: [0 1 2 3] TEST: [4]\n     TRAIN: [0 1 2 3 4] TEST: [5]\n \n+    def __repr__(self):\n+        return _build_repr(self)\n+\n     Notes\n     -----\n     The training set has size ``i * n_samples // (n_splits + 1)\n@@ -822,6 +825,9 @@ class TimeSeriesSplit(_BaseKFold):\n                 yield (indices[:test_start],\n                        indices[test_start:test_start + test_size])\n \n+    def __repr__(self):\n+        return _build_repr(self)\n+\n \n class LeaveOneGroupOut(BaseCrossValidator):\n     \"\"\"Leave One Group Out cross-validator",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-15512",
-    "model_patch": "diff --git a/sklearn/cluster/_affinity_propagation.py b/sklearn/cluster/_affinity_propagation.py\nindex 4806afee90..a43e9e6799 100644\n--- a/sklearn/cluster/_affinity_propagation.py\n+++ b/sklearn/cluster/_affinity_propagation.py\n@@ -223,7 +223,7 @@ def affinity_propagation(S, preference=None, convergence_iter=15, max_iter=200,\n         warnings.warn(\"Affinity propagation did not converge, this model \"\n                       \"will not have any cluster centers.\", ConvergenceWarning)\n         labels = np.array([-1] * n_samples)\n-        cluster_centers_indices = []\n+        cluster_centers_indices = np.array([], dtype=int)\n \n     if return_n_iter:\n         return cluster_centers_indices, labels, it + 1",
-    "model_name_or_path": "ISHA"
-  },
-  {
-    "instance_id": "scikit-learn__scikit-learn-25500",
-    "model_patch": "diff --git a/sklearn/calibration.py b/sklearn/calibration.py\nindex 2c4a33616d..34aadd2e9b 100644\n--- a/sklearn/calibration.py\n+++ b/sklearn/calibration.py\n@@ -760,7 +760,7 @@ class _CalibratedClassifier:\n                 # When binary, `predictions` consists only of predictions for\n                 # clf.classes_[1] but `pos_class_indices` = 0\n                 class_idx += 1\n-            proba[:, class_idx] = calibrator.predict(this_pred)\n+            proba[:, class_idx] = np.asarray(calibrator.predict(this_pred)).ravel()\n \n         # Normalize the probabilities\n         if n_classes == 2:",
     "model_name_or_path": "ISHA"
   },
   {
@@ -85,13 +10,138 @@
     "model_name_or_path": "ISHA"
   },
   {
+    "instance_id": "scikit-learn__scikit-learn-14894",
+    "model_patch": "diff --git a/sklearn/svm/base.py b/sklearn/svm/base.py\nindex 64cebe8..ad294e9 100644\n--- a/sklearn/svm/base.py\n+++ b/sklearn/svm/base.py\n@@ -386,7 +386,7 @@ class BaseLibSVM(BaseEstimator, metaclass=ABCMeta):\n         X = self._validate_for_predict(X)\n         X = self._compute_kernel(X)\n \n-        if self._sparse:\n+        if self._sparse and n_support.sum() > 0:\n             dec_func = self._sparse_decision_function(X)\n         else:\n             dec_func = self._dense_decision_function(X)",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-11281",
+    "model_patch": "diff --git a/sklearn/mixture/gmm.py b/sklearn/mixture/gmm.py\nindex b3c2313..70a9b82 100644\n--- a/sklearn/mixture/gmm.py\n+++ b/sklearn/mixture/gmm.py\n@@ -19,6 +19,7 @@ from time import time\n \n import numpy as np\n from scipy import linalg\n+from ..cluster import ClusterMixin\n \n from ..base import BaseEstimator\n from ..utils import check_random_state, check_array, deprecated\n@@ -256,12 +257,18 @@ class _GMMBase(BaseEstimator):\n \n     \"\"\"\n \n-    def __init__(self, n_components=1, covariance_type='diag',\n+    def __init__(self, n_components=1, covariance_type='full',\n                  random_state=None, tol=1e-3, min_covar=1e-3,\n                  n_iter=100, n_init=1, params='wmc', init_params='wmc',\n                  verbose=0):\n         self.n_components = n_components\n         self.covariance_type = covariance_type\n+\n+    @property\n+    def n_clusters(self):\n+        \"\"\"Alias for ``n_components`` to match the clustering API.\"\"\"\n+        return self.n_components\n+\n         self.tol = tol\n         self.min_covar = min_covar\n         self.random_state = random_state",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25500",
+    "model_patch": "diff --git a/sklearn/calibration.py b/sklearn/calibration.py\nindex 2c4a33616d..34aadd2e9b 100644\n--- a/sklearn/calibration.py\n+++ b/sklearn/calibration.py\n@@ -760,7 +760,7 @@ class _CalibratedClassifier:\n                 # When binary, `predictions` consists only of predictions for\n                 # clf.classes_[1] but `pos_class_indices` = 0\n                 class_idx += 1\n-            proba[:, class_idx] = calibrator.predict(this_pred)\n+            proba[:, class_idx] = np.asarray(calibrator.predict(this_pred)).ravel()\n \n         # Normalize the probabilities\n         if n_classes == 2:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7490",
+    "model_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\nindex 335e109..d1a1ad8 100644\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -238,7 +238,7 @@ def pytest_runtest_setup(item: Item) -> None:\n         item._store[skipped_by_mark_key] = True\n         skip(skipped.reason)\n \n-    if not item.config.option.runxfail:\n+    if not item.config.option.runxfail and item.get_closest_marker(\"xfail\"):\n         item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)\n         if xfailed and not xfailed.run:\n             xfail(\"[NOTRUN] \" + xfailed.reason)",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13584",
+    "model_patch": "diff --git a/sklearn/utils/_pprint.py b/sklearn/utils/_pprint.py\nindex b8686db..41ac4c2 100644\n--- a/sklearn/utils/_pprint.py\n+++ b/sklearn/utils/_pprint.py\n@@ -64,6 +64,7 @@ BaseEstimator.__repr__ for pretty-printing estimators\"\"\"\n #   shortened using ellipsis (', ...') at the end.\n \n from inspect import signature\n+import numpy as np\n import pprint\n from collections import OrderedDict\n \n@@ -95,7 +96,12 @@ def _changed_params(estimator):\n     init_params = signature(init_func).parameters\n     init_params = {name: param.default for name, param in init_params.items()}\n     for k, v in params.items():\n-        if (v != init_params[k] and\n+        if (isinstance(v, np.ndarray) or\n+                isinstance(init_params[k], np.ndarray)):\n+            equal = np.array_equal(v, init_params[k])\n+        else:\n+            equal = v == init_params[k]\n+        if (not equal and\n                 not (is_scalar_nan(init_params[k]) and is_scalar_nan(v))):\n             filtered_params[k] = v\n     return filtered_params",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-12471",
+    "model_patch": "--- a/sklearn/preprocessing/_encoders.py\n+++ b/sklearn/preprocessing/_encoders.py\n@@ -113,3 +113,4 @@\n                     Xi = Xi.copy()\n+                    Xi = Xi.astype(object)\n                     Xi[~valid_mask] = self.categories_[i][0]\n             _, encoded = _encode(Xi, self.categories_[i], encode=True)",
+    "model_name_or_path": "ISHA"
+  },
+  {
     "instance_id": "sphinx-doc__sphinx-10451",
     "model_patch": "diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py\nindex e16ab8ce5..4bea1e108 100644\n--- a/sphinx/ext/autodoc/__init__.py\n+++ b/sphinx/ext/autodoc/__init__.py\n@@ -1265,7 +1265,7 @@ class FunctionDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # typ\n                 (inspect.isroutine(member) and isinstance(parent, ModuleDocumenter)))\n \n     def format_args(self, **kwargs: Any) -> str:\n-        if self.config.autodoc_typehints in ('none', 'description'):\n+        if self.config.autodoc_typehints in ('both', 'description') and self.objpath[-1] != '__init__':\n             kwargs.setdefault('show_annotation', False)\n         if self.config.autodoc_typehints_format == \"short\":\n             kwargs.setdefault('unqualified_typehints', True)",
     "model_name_or_path": "ISHA"
   },
   {
+    "instance_id": "scikit-learn__scikit-learn-13496",
+    "model_patch": "diff --git a/sklearn/ensemble/iforest.py b/sklearn/ensemble/iforest.py\nindex 8a1bd36..833831a 100644\n--- a/sklearn/ensemble/iforest.py\n+++ b/sklearn/ensemble/iforest.py\n@@ -118,6 +118,11 @@ class IsolationForest(BaseBagging, OutlierMixin):\n         by `np.random`.\n \n     verbose : int, optional (default=0)\n+    warm_start : bool, optional (default=False)\n+        When set to ``True``, reuse the solution of the previous call to fit\n+        and add more estimators to the ensemble, otherwise, just fit a whole\n+        new forest. See :term:`the Glossary <warm_start>`.\n+\n         Controls the verbosity of the tree building process.\n \n \n@@ -173,7 +178,8 @@ class IsolationForest(BaseBagging, OutlierMixin):\n                  n_jobs=None,\n                  behaviour='old',\n                  random_state=None,\n-                 verbose=0):\n+                 verbose=0,\n+                 warm_start=False):\n         super().__init__(\n             base_estimator=ExtraTreeRegressor(\n                 max_features=1,\n@@ -185,6 +191,7 @@ class IsolationForest(BaseBagging, OutlierMixin):\n             n_estimators=n_estimators,\n             max_samples=max_samples,\n             max_features=max_features,\n+            warm_start=warm_start,\n             n_jobs=n_jobs,\n             random_state=random_state,\n             verbose=verbose)",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13497",
+    "model_patch": "diff --git a/sklearn/feature_selection/mutual_info_.py b/sklearn/feature_selection/mutual_info_.py\nindex d5d1b7fb59..7a760d1751 100644\n--- a/sklearn/feature_selection/mutual_info_.py\n+++ b/sklearn/feature_selection/mutual_info_.py\n@@ -247,7 +247,7 @@ def _estimate_mi(X, y, discrete_features='auto', discrete_target=False,\n     X, y = check_X_y(X, y, accept_sparse='csc', y_numeric=not discrete_target)\n     n_samples, n_features = X.shape\n \n-    if discrete_features == 'auto':\n+    if isinstance(discrete_features, str) and discrete_features == 'auto':\n         discrete_features = issparse(X)\n \n     if isinstance(discrete_features, bool):",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13142",
+    "model_patch": "diff --git a/sklearn/mixture/base.py b/sklearn/mixture/base.py\nindex bd34333..dae1a31 100644\n--- a/sklearn/mixture/base.py\n+++ b/sklearn/mixture/base.py\n@@ -273,7 +273,7 @@ class BaseMixture(DensityMixin, BaseEstimator, metaclass=ABCMeta):\n         self.n_iter_ = best_n_iter\n         self.lower_bound_ = max_lower_bound\n \n-        return log_resp.argmax(axis=1)\n+        return self.predict(X)\n \n     def _e_step(self, X):\n         \"\"\"E step.",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-15512",
+    "model_patch": "diff --git a/sklearn/cluster/_affinity_propagation.py b/sklearn/cluster/_affinity_propagation.py\nindex 4806afee90..a43e9e6799 100644\n--- a/sklearn/cluster/_affinity_propagation.py\n+++ b/sklearn/cluster/_affinity_propagation.py\n@@ -223,7 +223,7 @@ def affinity_propagation(S, preference=None, convergence_iter=15, max_iter=200,\n         warnings.warn(\"Affinity propagation did not converge, this model \"\n                       \"will not have any cluster centers.\", ConvergenceWarning)\n         labels = np.array([-1] * n_samples)\n-        cluster_centers_indices = []\n+        cluster_centers_indices = np.array([], dtype=int)\n \n     if return_n_iter:\n         return cluster_centers_indices, labels, it + 1",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14983",
+    "model_patch": "diff --git a/sklearn/model_selection/_split.py b/sklearn/model_selection/_split.py\nindex c49a3ce6ae..d19bb62c79 100644\n--- a/sklearn/model_selection/_split.py\n+++ b/sklearn/model_selection/_split.py\n@@ -767,6 +767,9 @@ class TimeSeriesSplit(_BaseKFold):\n     TRAIN: [0 1 2 3] TEST: [4]\n     TRAIN: [0 1 2 3 4] TEST: [5]\n \n+    def __repr__(self):\n+        return _build_repr(self)\n+\n     Notes\n     -----\n     The training set has size ``i * n_samples // (n_splits + 1)\n@@ -822,6 +825,9 @@ class TimeSeriesSplit(_BaseKFold):\n                 yield (indices[:test_start],\n                        indices[test_start:test_start + test_size])\n \n+    def __repr__(self):\n+        return _build_repr(self)\n+\n \n class LeaveOneGroupOut(BaseCrossValidator):\n     \"\"\"Leave One Group Out cross-validator",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14087",
+    "model_patch": "diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py\nindex 1999f1dae7..38b4763727 100644\n--- a/sklearn/linear_model/logistic.py\n+++ b/sklearn/linear_model/logistic.py\n@@ -41,6 +41,8 @@ from ..metrics import get_scorer\n \n # .. some helper functions for logistic_regression_path ..\n def _intercept_dot(w, X, y):\n+    if not isinstance(y, (int, float, np.number)):\n+        y = y[:, np.newaxis]\n     \"\"\"Computes y * np.dot(X, w).\n \n     It takes into consideration if the intercept should be fit or not.",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-8906",
+    "model_patch": "diff --git a/src/_pytest/outcomes.py b/src/_pytest/outcomes.py\nindex 2addf55..eb91f09 100644\n--- a/src/_pytest/outcomes.py\n+++ b/src/_pytest/outcomes.py\n@@ -8,6 +8,11 @@ from typing import Optional\n from typing import Type\n from typing import TypeVar\n \n+def skip_module(msg: str = \"\") -> \"NoReturn\":\n+    \"\"\"Skip an entire module with the given message.\"\"\"\n+    return skip(msg=msg, allow_module_level=True)\n+\n+\n TYPE_CHECKING = False  # Avoid circular import through compat.\n \n if TYPE_CHECKING:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-10949",
+    "model_patch": "diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py\nindex fe1f723..ecf75d4 100644\n--- a/sklearn/utils/validation.py\n+++ b/sklearn/utils/validation.py\n@@ -461,7 +461,20 @@ def check_array(array, accept_sparse=False, accept_large_sparse=True,\n     # store whether originally we wanted numeric dtype\n     dtype_numeric = isinstance(dtype, six.string_types) and dtype == \"numeric\"\n \n-    dtype_orig = getattr(array, \"dtype\", None)\n+    if warn_on_dtype:\n+        dtype_orig = getattr(array, \"dtype\", None)\n+        if dtype_orig is None and hasattr(array, \"dtypes\"):\n+            if len(array.dtypes) > 0:\n+                unique_dtypes = set(array.dtypes)\n+                if len(unique_dtypes) == 1:\n+                    dtype_orig = list(unique_dtypes)[0]\n+                else:\n+                    try:\n+                        dtype_orig = np.result_type(*unique_dtypes)\n+                    except TypeError:\n+                        dtype_orig = None\n+    else:\n+        dtype_orig = None\n     if not hasattr(dtype_orig, 'kind'):\n         # not a data type (e.g. a column named dtype in a pandas DataFrame)\n         dtype_orig = None",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25638",
+    "model_patch": "diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py\nindex 5eaef2f..93b8c82 100644\n--- a/sklearn/utils/multiclass.py\n+++ b/sklearn/utils/multiclass.py\n@@ -104,6 +104,8 @@ def unique_labels(*ys):\n     # Get the unique set of labels\n     _unique_labels = _FN_UNIQUE_LABELS.get(label_type, None)\n     if not _unique_labels:\n+        if hasattr(y, \"dtypes\") and y.dtype.name in {\"Int64\", \"Float64\", \"boolean\"}:\n+            y = y.to_numpy(dtype=float if \"Float\" in y.dtype.name else int, na_value=np.nan)\n         raise ValueError(\"Unknown label type: %s\" % repr(ys))\n \n     if is_array_api:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14092",
+    "model_patch": "diff --git a/sklearn/neighbors/nca.py b/sklearn/neighbors/nca.py\nindex 1d278b6..1d2259b 100644\n--- a/sklearn/neighbors/nca.py\n+++ b/sklearn/neighbors/nca.py\n@@ -13,6 +13,7 @@ from warnings import warn\n import numpy as np\n import sys\n import time\n+from numbers import Integral, Real\n from scipy.optimize import minimize\n from ..utils.extmath import softmax\n from ..metrics import pairwise_distances\n@@ -318,9 +319,9 @@ class NeighborhoodComponentsAnalysis(BaseEstimator, TransformerMixin):\n                                  .format(X.shape[1],\n                                          self.components_.shape[1]))\n \n-        check_scalar(self.max_iter, 'max_iter', int, 1)\n-        check_scalar(self.tol, 'tol', float, 0.)\n-        check_scalar(self.verbose, 'verbose', int, 0)\n+        check_scalar(self.max_iter, 'max_iter', Integral, 1)\n+        check_scalar(self.tol, 'tol', Real, 0.)\n+        check_scalar(self.verbose, 'verbose', Integral, 0)\n \n         if self.callback is not None:\n             if not callable(self.callback):",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13779",
+    "model_patch": "--- a/sklearn/ensemble/voting.py\n+++ b/sklearn/ensemble/voting.py\n@@ -30,3 +30,5 @@\n     \"\"\"Private function used to fit an estimator within a job.\"\"\"\n-    if sample_weight is not None:\n+    if estimator is None:\n+        return None\n+    elif sample_weight is not None:\n         estimator.fit(X, y, sample_weight=sample_weight)",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-10508",
+    "model_patch": "diff --git a/sklearn/preprocessing/label.py b/sklearn/preprocessing/label.py\nindex 61b8d4a..48eedda 100644\n--- a/sklearn/preprocessing/label.py\n+++ b/sklearn/preprocessing/label.py\n@@ -93,6 +93,9 @@ class LabelEncoder(BaseEstimator, TransformerMixin):\n         self : returns an instance of self.\n         \"\"\"\n         y = column_or_1d(y, warn=True)\n+        if len(y) == 0:\n+            return np.array([], dtype=int)\n+\n         self.classes_ = np.unique(y)\n         return self",
+    "model_name_or_path": "ISHA"
+  },
+  {
     "instance_id": "sphinx-doc__sphinx-11445",
     "model_patch": "--- a/sphinx/util/rst.py\n+++ b/sphinx/util/rst.py\n@@ -74,7 +74,7 @@\n     if prolog:\n         pos = 0\n         for line in content:\n-            if docinfo_re.match(line):\n+            if docinfo_re.match(line) or (role_re := re.compile(':[a-zA-Z0-9_-]+:`.*?`')).match(line):\n                 pos += 1\n             else:\n                 break",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-15535",
+    "model_patch": "diff --git a/sklearn/metrics/cluster/_supervised.py b/sklearn/metrics/cluster/_supervised.py\nindex 4bddae3..3da9c36 100644\n--- a/sklearn/metrics/cluster/_supervised.py\n+++ b/sklearn/metrics/cluster/_supervised.py\n@@ -43,10 +43,12 @@ def check_clusterings(labels_true, labels_pred):\n         The predicted labels.\n     \"\"\"\n     labels_true = check_array(\n-        labels_true, ensure_2d=False, ensure_min_samples=0\n+        labels_true, ensure_2d=False, ensure_min_samples=0,\n+        dtype=None, force_all_finite=False\n     )\n     labels_pred = check_array(\n-        labels_pred, ensure_2d=False, ensure_min_samples=0\n+        labels_pred, ensure_2d=False, ensure_min_samples=0,\n+        dtype=None, force_all_finite=False\n     )\n \n     # input checks",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13439",
+    "model_patch": "diff --git a/sklearn/pipeline.py b/sklearn/pipeline.py\nindex 7eaf9a46f0..cbcdae4206 100644\n--- a/sklearn/pipeline.py\n+++ b/sklearn/pipeline.py\n@@ -52,6 +52,9 @@ class Pipeline(_BaseComposition):\n         chained, in the order in which they are chained, with the last object\n         an estimator.\n \n+    def __len__(self):\n+        return len(self.steps)\n+\n     memory : None, str or object with the joblib.Memory interface, optional\n         Used to cache the fitted transformers of the pipeline. By default,\n         no caching is performed. If a string is given, it is the path to",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-11040",
+    "model_patch": "diff --git a/sklearn/neighbors/base.py b/sklearn/neighbors/base.py\nindex 3e5e729..2d0636a 100644\n--- a/sklearn/neighbors/base.py\n+++ b/sklearn/neighbors/base.py\n@@ -327,6 +327,9 @@ class KNeighborsMixin(object):\n \n         if n_neighbors is None:\n             n_neighbors = self.n_neighbors\n+        if not isinstance(n_neighbors, (int, np.integer)):\n+            raise TypeError(\"n_neighbors must be an integer, got %s\" % type(n_neighbors))\n+\n \n         if X is not None:\n             query_is_train = False",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25570",
+    "model_patch": "diff --git a/sklearn/compose/_column_transformer.py b/sklearn/compose/_column_transformer.py\nindex a261451..2d269ce 100644\n--- a/sklearn/compose/_column_transformer.py\n+++ b/sklearn/compose/_column_transformer.py\n@@ -391,7 +391,7 @@ class ColumnTransformer(TransformerMixin, _BaseComposition):\n                     ).set_output(transform=output_config[\"dense\"])\n                 elif trans == \"drop\":\n                     continue\n-                elif _is_empty_column_selection(columns):\n+                if not _is_empty_column_selection(column) or fitted:\n                     continue\n \n             if column_as_strings:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-9359",
+    "model_patch": "diff --git a/src/_pytest/_code/source.py b/src/_pytest/_code/source.py\nindex 6f54057c0..2ee83db2a 100644\n--- a/src/_pytest/_code/source.py\n+++ b/src/_pytest/_code/source.py\n@@ -203,8 +203,8 @@ def getstatementrange_ast(\n             pass\n \n     # The end might still point to a comment or empty line, correct it.\n-    while end:\n-        line = source.lines[end - 1].lstrip()\n+    while end > start:\n+        line = lines[end - 1].lstrip()\n         if line.startswith(\"#\") or not line:\n             end -= 1\n         else:",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13241",
+    "model_patch": "diff --git a/sklearn/decomposition/kernel_pca.py b/sklearn/decomposition/kernel_pca.py\nindex bb91d0cbba..81fcd62724 100644\n--- a/sklearn/decomposition/kernel_pca.py\n+++ b/sklearn/decomposition/kernel_pca.py\n@@ -74,6 +74,11 @@ class KernelPCA(BaseEstimator, TransformerMixin, _UnstableOn32BitMixin):\n         When n_components is None, this parameter is ignored and components\n         with zero eigenvalues are removed regardless.\n \n+        # Flip signs relative to a deterministic reference point for each component\n+        max_abs_cols = np.argmax(np.abs(self.alphas_), axis=0)\n+        signs = np.sign(self.alphas_[max_abs_cols, range(self.alphas_.shape[1])])\n+        self.alphas_ *= signs\n+\n     random_state : int, RandomState instance or None, optional (default=None)\n         If int, random_state is the seed used by the random number generator;\n         If RandomState instance, random_state is the random number generator;",
+    "model_name_or_path": "ISHA"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-8365",
+    "model_patch": "diff --git a/src/_pytest/tmpdir.py b/src/_pytest/tmpdir.py\nindex 29c7e19..dadb6bd 100644\n--- a/src/_pytest/tmpdir.py\n+++ b/src/_pytest/tmpdir.py\n@@ -111,7 +111,9 @@ class TempPathFactory:\n         else:\n             from_env = os.environ.get(\"PYTEST_DEBUG_TEMPROOT\")\n             temproot = Path(from_env or tempfile.gettempdir()).resolve()\n+            import re\n             user = get_user() or \"unknown\"\n+            user = re.sub(r'[^\\w\\-]', '_', user)\n             # use a sub-directory in the temproot to speed-up\n             # make_numbered_dir() call\n             rootdir = temproot.joinpath(f\"pytest-of-{user}\")",
     "model_name_or_path": "ISHA"
   }
 ]

@@ -1,0 +1,31 @@
+--- a/sklearn/mixture/gmm.py
++++ b/sklearn/mixture/gmm.py
+@@ -1,6 +1,7 @@
+ import numpy as np
+ from scipy import linalg
++from ..cluster import ClusterMixin
+ from ..base import BaseEstimator
+ from ..utils import check_array, check_random_state
+ from ..utils.validation import _deprecate_positional_args
+@@ -233,7 +234,7 @@ class _GMMBase(BaseEstimator):
+     >>> np.round(g.covars_, 2) # doctest: +SKIP
+     """
+ 
+-    def __init__(self, n_components=1, covariance_type='full',
++    def __init__(self, n_components=1, covariance_type='full',
+                  tol=1e-3, reg_covar=1e-6, max_iter=100,
+                  n_init=1, init_params='kmeans', means_init=None,
+                  weights_init=None, precisions_init=None,
+@@ -241,6 +242,12 @@ class _GMMBase(BaseEstimator):
+                  random_state=None):
+         self.n_components = n_components
+         self.covariance_type = covariance_type
++
++    @property
++    def n_clusters(self):
++        """Alias for ``n_components`` to match the clustering API."""
++        return self.n_components
++
+         self.tol = tol
+         self.reg_covar = reg_covar
+         self.max_iter = max_iter

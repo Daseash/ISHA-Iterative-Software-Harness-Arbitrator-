@@ -1,0 +1,32 @@
+diff --git a/sklearn/mixture/gmm.py b/sklearn/mixture/gmm.py
+index b3c2313..70a9b82 100644
+--- a/sklearn/mixture/gmm.py
++++ b/sklearn/mixture/gmm.py
+@@ -19,6 +19,7 @@ from time import time
+ 
+ import numpy as np
+ from scipy import linalg
++from ..cluster import ClusterMixin
+ 
+ from ..base import BaseEstimator
+ from ..utils import check_random_state, check_array, deprecated
+@@ -256,12 +257,18 @@ class _GMMBase(BaseEstimator):
+ 
+     """
+ 
+-    def __init__(self, n_components=1, covariance_type='diag',
++    def __init__(self, n_components=1, covariance_type='full',
+                  random_state=None, tol=1e-3, min_covar=1e-3,
+                  n_iter=100, n_init=1, params='wmc', init_params='wmc',
+                  verbose=0):
+         self.n_components = n_components
+         self.covariance_type = covariance_type
++
++    @property
++    def n_clusters(self):
++        """Alias for ``n_components`` to match the clustering API."""
++        return self.n_components
++
+         self.tol = tol
+         self.min_covar = min_covar
+         self.random_state = random_state

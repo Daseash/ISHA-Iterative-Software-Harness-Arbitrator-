@@ -1,0 +1,26 @@
+diff --git a/sklearn/utils/_pprint.py b/sklearn/utils/_pprint.py
+index b8686db..41ac4c2 100644
+--- a/sklearn/utils/_pprint.py
++++ b/sklearn/utils/_pprint.py
+@@ -64,6 +64,7 @@ BaseEstimator.__repr__ for pretty-printing estimators"""
+ #   shortened using ellipsis (', ...') at the end.
+ 
+ from inspect import signature
++import numpy as np
+ import pprint
+ from collections import OrderedDict
+ 
+@@ -95,7 +96,12 @@ def _changed_params(estimator):
+     init_params = signature(init_func).parameters
+     init_params = {name: param.default for name, param in init_params.items()}
+     for k, v in params.items():
+-        if (v != init_params[k] and
++        if (isinstance(v, np.ndarray) or
++                isinstance(init_params[k], np.ndarray)):
++            equal = np.array_equal(v, init_params[k])
++        else:
++            equal = v == init_params[k]
++        if (not equal and
+                 not (is_scalar_nan(init_params[k]) and is_scalar_nan(v))):
+             filtered_params[k] = v
+     return filtered_params

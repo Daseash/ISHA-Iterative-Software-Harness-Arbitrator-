@@ -1,0 +1,26 @@
+diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py
+index fe1f723..ecf75d4 100644
+--- a/sklearn/utils/validation.py
++++ b/sklearn/utils/validation.py
+@@ -461,7 +461,20 @@ def check_array(array, accept_sparse=False, accept_large_sparse=True,
+     # store whether originally we wanted numeric dtype
+     dtype_numeric = isinstance(dtype, six.string_types) and dtype == "numeric"
+ 
+-    dtype_orig = getattr(array, "dtype", None)
++    if warn_on_dtype:
++        dtype_orig = getattr(array, "dtype", None)
++        if dtype_orig is None and hasattr(array, "dtypes"):
++            if len(array.dtypes) > 0:
++                unique_dtypes = set(array.dtypes)
++                if len(unique_dtypes) == 1:
++                    dtype_orig = list(unique_dtypes)[0]
++                else:
++                    try:
++                        dtype_orig = np.result_type(*unique_dtypes)
++                    except TypeError:
++                        dtype_orig = None
++    else:
++        dtype_orig = None
+     if not hasattr(dtype_orig, 'kind'):
+         # not a data type (e.g. a column named dtype in a pandas DataFrame)
+         dtype_orig = None

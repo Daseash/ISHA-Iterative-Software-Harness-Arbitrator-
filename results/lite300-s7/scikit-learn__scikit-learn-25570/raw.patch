@@ -1,0 +1,7 @@
+--- a/sklearn/compose/_column_transformer.py
++++ b/sklearn/compose/_column_transformer.py
+@@ -355,3 +355,3 @@
+         for name, trans, column in self.transformers:
+-            if not _is_empty_column_selection(column):
++            if not _is_empty_column_selection(column) or fitted:
+                 yield name, trans, column
