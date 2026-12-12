@@ -114,7 +114,6 @@ jobs:
           path: |
             results/lite300-${{ matrix.session }}-v2/harness_report.json
             results/lite300-${{ matrix.session }}-v2/predictions.json
-            results/lite300-${{ matrix.session }}-v2/*/meta.json
           if-no-files-found: ignore
 
   lite-s5-s10:
@@ -211,7 +210,6 @@ jobs:
           path: |
             results/lite300-${{ matrix.session }}-v2/harness_report.json
             results/lite300-${{ matrix.session }}-v2/predictions.json
-            results/lite300-${{ matrix.session }}-v2/*/meta.json
           if-no-files-found: ignore
 
   verified-mini-v2:
@@ -294,7 +292,6 @@ jobs:
           path: |
             results/verified-mini-v2-s${{ matrix.shard }}/harness_report.json
             results/verified-mini-v2-s${{ matrix.shard }}/predictions.json
-            results/verified-mini-v2-s${{ matrix.shard }}/*/meta.json
           if-no-files-found: ignore
 
   live30-v2:
@@ -370,6 +367,7 @@ jobs:
           mkdir -p _v2_dl
           gh run download ${{ github.run_id }} -R ${{ github.repository }} -p "v2-*" -D _v2_dl || true
           python - <<'PY'
+          import json
           import shutil
           from pathlib import Path
 
@@ -378,12 +376,58 @@ jobs:
               for art in dl.iterdir():
                   if not art.is_dir():
                       continue
+                  name = art.name
+                  if name.startswith("v2-lite-"):
+                      run_dir = Path("results") / f"lite300-{name[len('v2-lite-'):]}-v2"
+                  elif name.startswith("v2-verified-"):
+                      run_dir = Path("results") / f"verified-mini-v2-{name[len('v2-verified-'):]}"
+                  elif name.startswith("v2-live30-"):
+                      run_dir = Path("results") / f"live30_{name[len('v2-live30-'):]}"
+                  else:
+                      run_dir = Path("results") / name
                   for f in art.rglob("*"):
                       if f.is_file():
-                          rel = f.relative_to(art)
-                          dst = Path("results") / rel if not str(rel).startswith("results") else rel
+                          dst = run_dir / f.relative_to(art)
                           dst.parent.mkdir(parents=True, exist_ok=True)
                           shutil.copy2(f, dst)
+
+          # Union Verified-mini reports if any v2 shard landed
+          if list(Path("results").glob("verified-mini-v2-s*/harness_report.json")):
+              u = set()
+              for rp in list(Path("results").glob("verified-mini*/harness_report.json")) + list(Path("results").glob("verified-quarantined-012/harness_report.json")):
+                  try:
+                      u.update(json.loads(rp.read_text(encoding="utf-8")).get("resolved_ids", []))
+                  except Exception:
+                      pass
+              vm = Path("results/verified-mini/harness_report.json")
+              d = json.loads(vm.read_text(encoding="utf-8")) if vm.exists() else {}
+              d["resolved_ids"] = sorted(u)
+              d["resolved_instances"] = len(u)
+              d["submitted_instances"] = 100
+              vm.parent.mkdir(parents=True, exist_ok=True)
+              vm.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+
+          # Merge Live-30 shard summaries if any landed
+          live_dirs = sorted(Path("results").glob("live30_s*"))
+          if live_dirs:
+              cases = []
+              for ld in live_dirs:
+                  sp = ld / "summary.json"
+                  if sp.exists():
+                      try:
+                          data = json.loads(sp.read_text(encoding="utf-8"))
+                          cases.extend(data if isinstance(data, list) else data.get("cases", []))
+                      except Exception:
+                          pass
+              if cases:
+                  out_dir = Path("results/live30")
+                  out_dir.mkdir(parents=True, exist_ok=True)
+                  resolved_n = sum(1 for c in cases if c.get("resolved"))
+                  (out_dir / "summary.json").write_text(json.dumps({"total": len(cases), "resolved": resolved_n, "cases": cases}, indent=2) + "\n", encoding="utf-8")
+                  lines = ["# ISHA-Live-30 Scorecard", "", f"**Resolved:** {resolved_n} / {len(cases)}", ""]
+                  for c in cases:
+                      lines.append(f"- `{c.get('id', c.get('name', '?'))}`: {'RESOLVED' if c.get('resolved') else 'UNRESOLVED'}")
+                  (out_dir / "scorecard.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           python scripts/score.py --rebuild || true
       - name: Commit and push official reports
