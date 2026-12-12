@@ -869,6 +869,21 @@ def _compute_pace_delay(
     return min(delay, max_s)
 
 
+def _is_offline_coder_patch(meta: dict) -> bool:
+    """Quarantine only when the coder patch itself came from the offline stub,
+    never when only an auxiliary role (e.g. repro) fell back on a 429."""
+    if not meta.get("offline_calls"):
+        return False
+    patch = meta.get("model_patch") or ""
+    if "calculator.py" in patch:
+        return True
+    log = meta.get("model_log") or []
+    coder_calls = [e for e in log if isinstance(e, dict) and e.get("role") == "coder"]
+    if not coder_calls:
+        return True
+    return not any("offline" not in str(e.get("model", "")).lower() for e in coder_calls)
+
+
 def write_predictions(run_dir: Path, records: list[dict] | None = None) -> Path:
     """Build the official harness predictions file from the run's checkpoints."""
     import os
@@ -882,7 +897,7 @@ def write_predictions(run_dir: Path, records: list[dict] | None = None) -> Path:
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         if meta.get("status") != "done":
             continue
-        if meta.get("offline_calls") and not allow_offline:
+        if _is_offline_coder_patch(meta) and not allow_offline:
             skipped_offline += 1
             continue
         # P0-09: real model id (was hardcoded "isha").

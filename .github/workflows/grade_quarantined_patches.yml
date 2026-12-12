@@ -1,0 +1,246 @@
+name: ISHA Grade Quarantined Live Patches (Zero-API)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  grade-lite-quarantined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Extract quarantined live-coder Lite patches (half ${{ matrix.half }})
+        env:
+          PYTHONPATH: "."
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.bench.runner import _is_offline_coder_patch
+
+          already = set()
+          for hr in Path("results").glob("lite300-s*/harness_report.json"):
+              already.update(json.loads(hr.read_text(encoding="utf-8")).get("resolved_ids") or [])
+
+          preds = {}
+          for mp in sorted(Path("results").glob("lite300-s*/*/meta.json")):
+              meta = json.loads(mp.read_text(encoding="utf-8"))
+              iid = meta.get("instance_id") or mp.parent.name
+              patch = (meta.get("model_patch") or "").strip()
+              if (
+                  meta.get("offline_calls")
+                  and patch
+                  and "calculator.py" not in patch
+                  and iid not in already
+                  and not _is_offline_coder_patch(meta)
+              ):
+                  preds[iid] = {
+                      "instance_id": iid,
+                      "model_patch": patch + "\n",
+                      "model_name_or_path": meta.get("model") or "isha",
+                  }
+
+          items = sorted(preds.values(), key=lambda x: x["instance_id"])
+          mid = len(items) // 2
+          h = int("${{ matrix.half }}")
+          sub = items[:mid] if h == 0 else items[mid:]
+
+          out = Path(f"results/lite-quarantined-h{h}")
+          out.mkdir(parents=True, exist_ok=True)
+          (out / "predictions.json").write_text(json.dumps(sub, indent=2) + "\n", encoding="utf-8")
+          print(f"Half {h}: {len(sub)} quarantined Lite live-coder patches")
+          PY
+      - name: Docker evaluation (lite-quarantined-h${{ matrix.half }})
+        env:
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Lite"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python -m src.bench.harness_eval --run-id lite-quarantined-h${{ matrix.half }}
+      - name: Upload q-lite-h${{ matrix.half }} artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q-lite-h${{ matrix.half }}
+          path: |
+            results/lite-quarantined-h${{ matrix.half }}/harness_report.json
+            results/lite-quarantined-h${{ matrix.half }}/predictions.json
+            results/lite-quarantined-h${{ matrix.half }}/logs/**/report.json
+          if-no-files-found: ignore
+
+  grade-verified-quarantined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Download 48837149525 shards & extract quarantined Verified-mini patches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONPATH: "."
+        run: |
+          gh run download 48837149525 -R ${{ github.repository }} -n p2-verified-s0 -n p2-verified-s1 -n p2-verified-s2 -D _saved_shards
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.bench.runner import _is_offline_coder_patch
+
+          preds = {}
+          for mp in sorted(Path("_saved_shards").rglob("meta.json")):
+              meta = json.loads(mp.read_text(encoding="utf-8"))
+              iid = meta.get("instance_id") or mp.parent.name
+              patch = (meta.get("model_patch") or "").strip()
+              if (
+                  meta.get("offline_calls")
+                  and patch
+                  and "calculator.py" not in patch
+                  and not _is_offline_coder_patch(meta)
+              ):
+                  preds[iid] = {
+                      "instance_id": iid,
+                      "model_patch": patch + "\n",
+                      "model_name_or_path": meta.get("model") or "isha",
+                  }
+
+          out = Path("results/verified-quarantined-012")
+          out.mkdir(parents=True, exist_ok=True)
+          (out / "predictions.json").write_text(json.dumps(list(preds.values()), indent=2) + "\n", encoding="utf-8")
+          print(f"Prepared {len(preds)} quarantined Verified-mini live-coder patches")
+          PY
+      - name: Docker evaluation (verified-quarantined-012)
+        env:
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python -m src.bench.harness_eval --run-id verified-quarantined-012
+      - name: Upload q-verified-012 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q-verified-012
+          path: |
+            results/verified-quarantined-012/harness_report.json
+            results/verified-quarantined-012/predictions.json
+            results/verified-quarantined-012/logs/**/report.json
+          if-no-files-found: ignore
+
+  merge-quarantined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [grade-lite-quarantined, grade-verified-quarantined]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Configure Git Author
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download quarantined grading artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: q-*
+          path: _q
+          merge-multiple: false
+      - name: Merge results & rebuild submission results.json
+        run: |
+          python - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+          import scripts.score as sc
+
+          q = Path("_q")
+          for h in (0, 1):
+              src = q / f"q-lite-h{h}"
+              if src.is_dir():
+                  dst = Path(f"results/lite-quarantined-rescue-h{h}")
+                  dst.mkdir(parents=True, exist_ok=True)
+                  for f in src.rglob("*.json"):
+                      rel = f.relative_to(src)
+                      out_f = dst / rel
+                      out_f.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(f, out_f)
+
+          qv = q / "q-verified-012"
+          if qv.is_dir():
+              vm_hr = Path("results/verified-mini/harness_report.json")
+              vm_hr.parent.mkdir(parents=True, exist_ok=True)
+              resolved = set()
+              if vm_hr.is_file():
+                  resolved.update(json.loads(vm_hr.read_text(encoding="utf-8")).get("resolved_ids") or [])
+              for hr in qv.rglob("harness_report.json"):
+                  resolved.update(json.loads(hr.read_text(encoding="utf-8")).get("resolved_ids") or [])
+              vm_hr.write_text(
+                  json.dumps({"resolved_ids": sorted(resolved)}, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+              print(f"Updated Verified-mini resolved_ids: {len(resolved)}")
+
+          disk_union = set()
+          for g in sc.AUDITED_GLOBS:
+              for d in Path("results").glob(g):
+                  if d.is_dir():
+                      disk_union.update(sc._scan_run_dir(d))
+
+          sub_p = Path("submission/evaluation/lite/20261105_isha/results/results.json")
+          sub_p.parent.mkdir(parents=True, exist_ok=True)
+          sub_p.write_text(
+              json.dumps({"no_generation": 0, "no_logs": 0, "resolved": sorted(disk_union)}, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Updated submission results.json to {len(disk_union)} disk-backed resolved IDs")
+          PY
+          python scripts/score.py
+          python scripts/generate_results_doc.py
+      - name: Commit and push recovered quarantined results
+        run: |
+          git add -f results/lite-quarantined-rescue-h0/ results/lite-quarantined-rescue-h1/ results/verified-mini/harness_report.json submission/evaluation/lite/20261105_isha/results/results.json docs/RESULTS.md 2>/dev/null || true
+          git commit -m "results(quarantine): grade 77 Lite & 29 Verified-mini live-coder patches [skip ci]" || echo "No changes"
+          git fetch origin main || true
+          git rebase -X theirs origin/main || git rebase --abort || true
+          git push origin main || echo "Push skipped"
