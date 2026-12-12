@@ -818,7 +818,10 @@ def _verify_local_worktree(state: AgentState, cand) -> None:
             candidate_test = Path(wt) / test_dir / f"test_{stem}.py"
             if candidate_test.is_file():
                 test_targets.append(f"{test_dir.strip('/')}/test_{stem}.py")
-        res = run_repo_tests(wt, test_targets=test_targets or None)
+        if not test_targets:
+            cand.repro = {"available": False, "reason": "no targeted local tests"}
+            return
+        res = run_repo_tests(wt, test_targets=test_targets, timeout=45)
         passed = bool(res.get("passed", False))
         out_text = res.get("output") or ((res.get("stdout", "") + "\n" + res.get("stderr", "")).strip())
         cand.repro = {

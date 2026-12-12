@@ -174,6 +174,7 @@ def test_multi_turn_repair_loop_feeds_traceback_and_rotates_model(monkeypatch, t
         issue_text="Fix bug in a.py",
         instance_id="custom-org__repo-repair-1",
         patch=cand.patch,
+        regression_test="def test_repro():\n    assert True\n",
     )
 
     monkeypatch.setenv("ISHA_VERIFY", "1")
@@ -291,6 +292,7 @@ def test_repair_loop_injects_traceback_source_context(monkeypatch, tmp_path):
         issue_text="Fix compute in helper.py",
         instance_id="custom-org__repo-tb-ctx",
         patch=cand.patch,
+        regression_test="def test_repro():\n    assert True\n",
     )
     monkeypatch.setenv("ISHA_VERIFY", "1")
     monkeypatch.setenv("ISHA_CANDIDATES", "2")
