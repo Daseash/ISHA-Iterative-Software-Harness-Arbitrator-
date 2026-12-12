@@ -1,1 +1,0 @@
-string = "\z"  # [syntax-error]
