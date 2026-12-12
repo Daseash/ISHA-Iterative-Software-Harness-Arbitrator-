@@ -108,7 +108,7 @@ jobs:
           GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           PYTHONPATH: "."
-          ISHA_BENCH_DATASET: "princeton-nlp/SWE-bench_Verified"
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
           ISHA_MEMORY_FROZEN: "1"
           ISHA_MODE: "cloud"
           ISHA_VERIFY: "1"
@@ -120,7 +120,7 @@ jobs:
       - name: Docker evaluation shard ${{ matrix.shard }}
         env:
           PYTHONPATH: "."
-          ISHA_BENCH_DATASET: "princeton-nlp/SWE-bench_Verified"
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
           ISHA_EVAL_CHUNK_SIZE: "4"
         run: |
           python -m src.bench.harness_eval --run-id verified-mini-s${{ matrix.shard }}
@@ -249,7 +249,7 @@ jobs:
           GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           PYTHONPATH: "."
-          ISHA_BENCH_DATASET: "princeton-nlp/SWE-bench_Verified"
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
           ISHA_MEMORY_FROZEN: "1"
           ISHA_MODE: "cloud"
           ISHA_BENCH_MODE: "1"

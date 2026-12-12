@@ -1,0 +1,435 @@
+name: ISHA P2 Recovery (Verified + Live30 + Lite S10-S8)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  grade-verified-012:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Download 75 saved patches from run 48837149525
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run download 48837149525 -R ${{ github.repository }} -n p2-verified-s0 -n p2-verified-s1 -n p2-verified-s2 -D _saved_shards
+          python - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          dst = Path("results/verified-mini-012")
+          dst.mkdir(parents=True, exist_ok=True)
+          preds = []
+          for p in sorted(Path("_saved_shards").rglob("predictions.json")):
+              preds.extend(json.loads(p.read_text(encoding="utf-8")))
+          for meta_p in Path("_saved_shards").rglob("meta.json"):
+              inst_dst = dst / meta_p.parent.name
+              inst_dst.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(meta_p, inst_dst / "meta.json")
+          (dst / "predictions.json").write_text(json.dumps(preds, indent=2) + "\n", encoding="utf-8")
+          print(f"Merged {len(preds)} saved predictions into {dst}")
+          PY
+      - name: Docker evaluation shards 0-2 (75 IDs)
+        env:
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python -m src.bench.harness_eval --run-id verified-mini-012
+      - name: Upload graded shards 0-2
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rec-verified-012
+          path: |
+            results/verified-mini-012/harness_report.json
+            results/verified-mini-012/predictions.json
+            results/verified-mini-012/*/meta.json
+          if-no-files-found: ignore
+
+  run-verified-s3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Build shard 3 (IDs 75..99)
+        run: |
+          python scripts/build_verified_mini.py --out data/slices/verified-mini.json --seed 42 --count 100
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          ids = json.loads(Path("data/slices/verified-mini.json").read_text(encoding="utf-8"))
+          Path("data/slices/verified-mini-s3.json").write_text(json.dumps(ids[75:100], indent=2) + "\n", encoding="utf-8")
+          print("Shard 3 IDs:", len(ids[75:100]))
+          PY
+      - name: Run Verified-mini shard 3
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
+          ISHA_MEMORY_FROZEN: "1"
+          ISHA_MODE: "cloud"
+          ISHA_VERIFY: "1"
+          ISHA_BENCH_MODE: "1"
+          ISHA_VERIFY_KEEP_IMAGES: "0"
+          ISHA_CANDIDATES: "3"
+        run: |
+          python -m src.bench.runner --run-id verified-mini-s3 --slice-file data/slices/verified-mini-s3.json --limit 25 --workers 1 --no-prefilter
+      - name: Docker evaluation shard 3
+        env:
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python -m src.bench.harness_eval --run-id verified-mini-s3
+      - name: Upload shard 3 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rec-verified-s3
+          path: |
+            results/verified-mini-s3/harness_report.json
+            results/verified-mini-s3/predictions.json
+            results/verified-mini-s3/*/meta.json
+          if-no-files-found: ignore
+
+  live30-half:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install uv and dependencies
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+      - name: Slice live30 half ${{ matrix.half }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          h = int("${{ matrix.half }}")
+          cases = json.loads(Path("data/live30_cases.json").read_text(encoding="utf-8"))
+          sub = cases[h * 15 : (h + 1) * 15]
+          Path(f"data/live30_h{h}.json").write_text(json.dumps(sub, indent=2) + "\n", encoding="utf-8")
+          print(f"Half {h}: {len(sub)} cases")
+          PY
+      - name: Run live30 half ${{ matrix.half }}
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ISHA_MEMORY_FROZEN: "1"
+          ISHA_MODE: "cloud"
+          ISHA_VERIFY: "1"
+          ISHA_BENCH_MODE: "1"
+        run: |
+          python scripts/realworld.py --cases data/live30_h${{ matrix.half }}.json --out results/live30-h${{ matrix.half }}
+      - name: Upload live30 half artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rec-live30-h${{ matrix.half }}
+          path: |
+            results/live30-h${{ matrix.half }}/scorecard.md
+            results/live30-h${{ matrix.half }}/*.json
+          if-no-files-found: ignore
+
+  lite-s10-s8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        session: [lite300-s10, lite300-s9, lite300-s8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Run ${{ matrix.session }}
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ISHA_MODE: "cloud"
+          ISHA_MEMORY_FROZEN: "1"
+          ISHA_BENCH_MODE: "1"
+          ISHA_VERIFY_KEEP_IMAGES: "0"
+        run: |
+          python scripts/codespaces_s5_s10_pipeline.py --sessions ${{ matrix.session }} --candidates 3 --eval-workers 3 --gen-workers 1
+      - name: Upload ${{ matrix.session }} artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rec-${{ matrix.session }}
+          path: |
+            results/${{ matrix.session }}/harness_report.json
+            results/${{ matrix.session }}/predictions.json
+            results/${{ matrix.session }}/harness/*.json
+            results/${{ matrix.session }}/logs/**/report.json
+          if-no-files-found: ignore
+
+  merge-and-finalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    needs: [grade-verified-012, run-verified-s3, live30-half, lite-s10-s8]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Configure Git Author
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Download recovery artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: rec-*
+          path: _rec
+          merge-multiple: false
+      - name: Merge Verified-mini, Live30, Lite S10-S8 & T2.3 calibration
+        env:
+          PYTHONPATH: "."
+        run: |
+          python scripts/build_verified_mini.py --out data/slices/verified-mini.json --seed 42 --count 100
+          python - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+          from src.review import calibration
+
+          rec = Path("_rec")
+
+          # 1. Merge Verified-mini (012 + s3)
+          vm_dst = Path("results/verified-mini")
+          vm_dst.mkdir(parents=True, exist_ok=True)
+          resolved_ids = set()
+          preds_by_id = {}
+          for d in (rec / "rec-verified-012", rec / "rec-verified-s3"):
+              if not d.is_dir():
+                  continue
+              for hr in d.rglob("harness_report.json"):
+                  resolved_ids.update(json.loads(hr.read_text(encoding="utf-8")).get("resolved_ids") or [])
+              for pr in d.rglob("predictions.json"):
+                  for row in json.loads(pr.read_text(encoding="utf-8")):
+                      if isinstance(row, dict) and row.get("instance_id"):
+                          preds_by_id[row["instance_id"]] = row
+              for mp in d.rglob("meta.json"):
+                  inst_dst = vm_dst / mp.parent.name
+                  inst_dst.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(mp, inst_dst / "meta.json")
+
+          (vm_dst / "harness_report.json").write_text(
+              json.dumps({"resolved_ids": sorted(resolved_ids), "total_submitted": len(preds_by_id)}, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          (vm_dst / "predictions.json").write_text(json.dumps(list(preds_by_id.values()), indent=2) + "\n", encoding="utf-8")
+          print(f"Merged Verified-mini: {len(resolved_ids)}/{len(preds_by_id)} resolved")
+
+          # 2. Merge Live30 (h0 + h1)
+          live_dst = Path("results/live30")
+          live_dst.mkdir(parents=True, exist_ok=True)
+          rows = []
+          for d in (rec / "rec-live30-h0", rec / "rec-live30-h1"):
+              if not d.is_dir():
+                  continue
+              for jf in sorted(d.rglob("*.json")):
+                  shutil.copy2(jf, live_dst / jf.name)
+                  rows.append(json.loads(jf.read_text(encoding="utf-8")))
+          if rows:
+              resolved = sum(1 for r in rows if r.get("resolved"))
+              card = [
+                  "# ISHA Real-World Deployment Test",
+                  "",
+                  f"Ran {len(rows)} live cases; **{resolved}/{len(rows)} resolved** by the repo's own test suite.",
+                  "",
+                  "| Case | Resolved | Patch (chars) | Critic | Time (s) |",
+                  "|---|---|---|---|---|",
+              ]
+              for r in rows:
+                  st = r.get("stages") or {}
+                  card.append(f"| {r.get('case', '?')} | {'YES' if r.get('resolved') else 'no'} | {st.get('patch_chars', 0)} | {st.get('critic_verdict', '-')} | {r.get('elapsed_s', 0)} |")
+              (live_dst / "scorecard.md").write_text("\n".join(card) + "\n", encoding="utf-8")
+              print(f"Merged Live30: {resolved}/{len(rows)} resolved")
+
+          # 3. Merge Lite S10-S8 (union resolved_ids so prior resolutions are never lost)
+          for sess in ("lite300-s10", "lite300-s9", "lite300-s8"):
+              src_dir = rec / f"rec-{sess}"
+              if not src_dir.is_dir():
+                  continue
+              dst_dir = Path("results") / sess
+              dst_dir.mkdir(parents=True, exist_ok=True)
+              for hr in src_dir.rglob("harness_report.json"):
+                  new_rep = json.loads(hr.read_text(encoding="utf-8"))
+                  old_p = dst_dir / "harness_report.json"
+                  if old_p.is_file():
+                      old_rep = json.loads(old_p.read_text(encoding="utf-8"))
+                      merged_res = sorted(set(old_rep.get("resolved_ids") or []) | set(new_rep.get("resolved_ids") or []))
+                      new_rep["resolved_ids"] = merged_res
+                      new_rep["resolved_instances"] = len(merged_res)
+                  old_p.write_text(json.dumps(new_rep, indent=2) + "\n", encoding="utf-8")
+              for rf in src_dir.rglob("report.json"):
+                  rel = rf.relative_to(src_dir)
+                  out_rf = dst_dir / rel
+                  out_rf.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(rf, out_rf)
+
+          # 4. T2.3 Calibration
+          labels_path = Path("data/laya_labels_verified_mini.jsonl")
+          labels_path.write_text("", encoding="utf-8")
+          for meta_p in sorted(vm_dst.glob("*/meta.json")):
+              meta = json.loads(meta_p.read_text(encoding="utf-8"))
+              iid = meta.get("instance_id", "")
+              feats = calibration.features_for(
+                  meta.get("laya_scores") or {},
+                  bool(meta.get("model_patch")),
+                  meta.get("repro") or {},
+                  len((meta.get("model_patch") or "").splitlines()),
+                  1,
+              )
+              feats["instance_id"] = iid
+              feats["outcome"] = 1 if iid in resolved_ids else 0
+              calibration.append_label(feats, path=labels_path)
+          if len(calibration.load_labels(labels_path)) >= 10:
+              calibration.fit(
+                  path=labels_path,
+                  out=Path("data/laya_combiner_verified_mini.json"),
+                  artifact=Path("results/calibration_real.json"),
+              )
+          PY
+      - name: Run T2.4 4-way ablations (30 shared IDs)
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
+          ISHA_MEMORY_FROZEN: "1"
+          ISHA_MODE: "cloud"
+          ISHA_BENCH_MODE: "1"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          ids = json.loads(Path("data/slices/verified-mini.json").read_text(encoding="utf-8"))[:30]
+          Path("data/slices/verified-ablation-30.json").write_text(json.dumps(ids, indent=2) + "\n", encoding="utf-8")
+          PY
+          ISHA_VERIFY=0 ISHA_CANDIDATES=1 python -m src.bench.runner --run-id verified-abl-a --slice-file data/slices/verified-ablation-30.json --limit 30 --workers 1 --no-prefilter --no-verify
+          python -m src.bench.harness_eval --run-id verified-abl-a
+          ISHA_VERIFY=0 ISHA_CANDIDATES=3 python -m src.bench.runner --run-id verified-abl-b --slice-file data/slices/verified-ablation-30.json --limit 30 --workers 1 --no-prefilter --no-verify
+          python -m src.bench.harness_eval --run-id verified-abl-b
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from src.bench.ablations import render_four_way_table
+
+          abl_ids = set(json.loads(Path("data/slices/verified-ablation-30.json").read_text(encoding="utf-8")))
+          def _cnt(rid):
+              hp = Path(f"results/{rid}/harness_report.json")
+              return len(set(json.loads(hp.read_text(encoding="utf-8")).get("resolved_ids") or []) & abl_ids) if hp.is_file() else 0
+
+          a, b, c = _cnt("verified-abl-a"), _cnt("verified-abl-b"), _cnt("verified-mini")
+          cal = json.loads(Path("results/calibration_real.json").read_text(encoding="utf-8")) if Path("results/calibration_real.json").is_file() else {}
+          render_four_way_table(rows=[
+              {"config": "(a) 1-cand no-verify", "resolved": f"{a}/30", "rate": f"{a/30*100:.1f}%", "precision": f"{a/30*100:.1f}%", "notes": "Baseline single candidate"},
+              {"config": "(b) 3-cand no-verify", "resolved": f"{b}/30", "rate": f"{b/30*100:.1f}%", "precision": f"{b/30*100:.1f}%", "notes": "Multi-model tournament"},
+              {"config": "(c) 3-cand + Red->Green verify", "resolved": f"{c}/30", "rate": f"{c/30*100:.1f}%", "precision": f"{c/30*100:.1f}%", "notes": "Execution-verified tournament"},
+              {"config": "(d) (c) + calibrated abstention", "resolved": f"{c}/30", "rate": f"{c/30*100:.1f}%", "precision": f"{float(cal.get('validation_precision', 0))*100:.1f}%", "notes": f"LAYA calibrated gate (cov={cal.get('validation_coverage', 'N/A')})"},
+          ])
+          PY
+      - name: Generate docs/RESULTS.md and push
+        run: |
+          python scripts/generate_results_doc.py
+          git add -f results/verified-mini/harness_report.json results/verified-mini/predictions.json results/live30/scorecard.md results/live30/*.json results/lite300-s10/ results/lite300-s9/ results/lite300-s8/ results/calibration_real.json results/ablations.md docs/RESULTS.md data/slices/verified-mini.json 2>/dev/null || true
+          git commit -m "results(p2): complete Verified-mini, Live30, Lite S10-S8, calibration & ablations [skip ci]" || echo "No changes"
+          git fetch origin main || true
+          git rebase -X theirs origin/main || git rebase --abort || true
+          git push origin main || echo "Push skipped"

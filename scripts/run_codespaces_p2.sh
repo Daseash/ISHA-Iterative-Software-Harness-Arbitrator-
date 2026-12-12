@@ -18,10 +18,10 @@ ISHA_MEMORY_FROZEN=1 ISHA_MODE=cloud ISHA_VERIFY=1 ISHA_BENCH_MODE=1 \
   python3 scripts/realworld.py --cases data/live30_cases.json --out results/live30
 
 echo "=== STAGE 2: T2.1 SWE-bench Verified-mini (100 IDs) ==="
-ISHA_BENCH_DATASET=princeton-nlp/SWE-bench_Verified ISHA_MEMORY_FROZEN=1 ISHA_MODE=cloud ISHA_VERIFY=1 ISHA_BENCH_MODE=1 ISHA_VERIFY_KEEP_IMAGES=0 ISHA_CANDIDATES=3 \
+ISHA_BENCH_DATASET=SWE-bench/SWE-bench_Verified ISHA_MEMORY_FROZEN=1 ISHA_MODE=cloud ISHA_VERIFY=1 ISHA_BENCH_MODE=1 ISHA_VERIFY_KEEP_IMAGES=0 ISHA_CANDIDATES=3 \
   python3 -m src.bench.runner --run-id verified-mini --slice-file data/slices/verified-mini.json --limit 100 --workers 1 --no-prefilter
 
-ISHA_BENCH_DATASET=princeton-nlp/SWE-bench_Verified ISHA_EVAL_CHUNK_SIZE=4 \
+ISHA_BENCH_DATASET=SWE-bench/SWE-bench_Verified ISHA_EVAL_CHUNK_SIZE=4 \
   python3 -m src.bench.harness_eval --run-id verified-mini
 docker system prune -f || true
 
@@ -62,14 +62,14 @@ ids = json.loads(Path("data/slices/verified-mini.json").read_text(encoding="utf-
 Path("data/slices/verified-ablation-30.json").write_text(json.dumps(ids, indent=2) + "\n", encoding="utf-8")
 PY
 
-ISHA_BENCH_DATASET=princeton-nlp/SWE-bench_Verified ISHA_MEMORY_FROZEN=1 ISHA_MODE=cloud ISHA_VERIFY=0 ISHA_BENCH_MODE=1 ISHA_CANDIDATES=1 \
+ISHA_BENCH_DATASET=SWE-bench/SWE-bench_Verified ISHA_MEMORY_FROZEN=1 ISHA_MODE=cloud ISHA_VERIFY=0 ISHA_BENCH_MODE=1 ISHA_CANDIDATES=1 \
   python3 -m src.bench.runner --run-id verified-abl-a --slice-file data/slices/verified-ablation-30.json --limit 30 --workers 1 --no-prefilter --no-verify
-ISHA_BENCH_DATASET=princeton-nlp/SWE-bench_Verified ISHA_EVAL_CHUNK_SIZE=4 \
+ISHA_BENCH_DATASET=SWE-bench/SWE-bench_Verified ISHA_EVAL_CHUNK_SIZE=4 \
   python3 -m src.bench.harness_eval --run-id verified-abl-a
 
-ISHA_BENCH_DATASET=princeton-nlp/SWE-bench_Verified ISHA_MEMORY_FROZEN=1 ISHA_MODE=cloud ISHA_VERIFY=0 ISHA_BENCH_MODE=1 ISHA_CANDIDATES=3 \
+ISHA_BENCH_DATASET=SWE-bench/SWE-bench_Verified ISHA_MEMORY_FROZEN=1 ISHA_MODE=cloud ISHA_VERIFY=0 ISHA_BENCH_MODE=1 ISHA_CANDIDATES=3 \
   python3 -m src.bench.runner --run-id verified-abl-b --slice-file data/slices/verified-ablation-30.json --limit 30 --workers 1 --no-prefilter --no-verify
-ISHA_BENCH_DATASET=princeton-nlp/SWE-bench_Verified ISHA_EVAL_CHUNK_SIZE=4 \
+ISHA_BENCH_DATASET=SWE-bench/SWE-bench_Verified ISHA_EVAL_CHUNK_SIZE=4 \
   python3 -m src.bench.harness_eval --run-id verified-abl-b
 docker system prune -f || true
 

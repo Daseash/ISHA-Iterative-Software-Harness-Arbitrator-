@@ -15,7 +15,7 @@ def build_verified_mini(
     out_path: Path = DEFAULT_OUT,
     seed: int = 42,
     count: int = 100,
-    dataset_name: str = "princeton-nlp/SWE-bench_Verified",
+    dataset_name: str = "SWE-bench/SWE-bench_Verified",
 ) -> list[str]:
     from datasets import load_dataset
 
