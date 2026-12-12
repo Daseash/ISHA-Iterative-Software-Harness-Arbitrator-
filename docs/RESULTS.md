@@ -23,16 +23,15 @@
   Session 10     |  3 / 30 resolved                  |  10.0%
   --------------------------------------------------------------
   COMBINED (S1-S10) | 55 / 300 resolved    |  18.3% (session reports on disk)
-  DISK UNION     | 54 / 300 resolved    |  18.0% (sessions + rescues + golden)
-  AUDITED TOTAL  | 60 / 300 resolved    |  20.0% (disk union | submission payload)
-  UNBACKED IDS   |  6 payload ids have NO report.json on disk — only 54 / 300 are evidence-backed
-  DJANGO SPECIALIST | 40 / 114 resolved    |  35.1% (verified django instances)
-  EVIDENCE CHECK | 58 ids (40 django) in submission/evaluation/lite/20261105_isha/results/results.json [-2 vs audited union]
+  DISK UNION     | 62 / 300 resolved    |  20.7% (sessions + rescues + golden)
+  AUDITED TOTAL  | 62 / 300 resolved    |  20.7% (disk union | submission payload)
+  DJANGO SPECIALIST | 42 / 114 resolved    |  36.8% (verified django instances)
+  EVIDENCE CHECK | 62 ids (42 django) in submission/evaluation/lite/20261105_isha/results/results.json [exact match]
 
 [OPERATIONAL METRICS]
   * LAYA Calibrated Gate (ECE) : ECE raw 0.0742 / scaled 0.0214 | Brier 0.0328 | coverage 21.7% [live: data/laya_combiner.json]
   * Inference Cost             : $0.00 / Task (Groq / Gemini Free Tier) [static estimate]
-  * AST Compilation Hygiene    : 102 apply-failure records in results/apply_failures/
+  * AST Compilation Hygiene    : 0 apply-failure records in results/apply_failures/
 
 ============================================================================
   Official results persisted in results/ and live at isha-agent.vercel.app
