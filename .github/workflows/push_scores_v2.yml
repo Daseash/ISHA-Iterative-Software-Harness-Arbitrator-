@@ -96,7 +96,7 @@ jobs:
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_VERIFY_KEEP_IMAGES: "0"
-          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_MODEL_TIMEOUT: "60"
           ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v2 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
@@ -192,7 +192,7 @@ jobs:
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_VERIFY_KEEP_IMAGES: "0"
-          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_MODEL_TIMEOUT: "60"
           ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v2 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
@@ -274,7 +274,7 @@ jobs:
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
           ISHA_VERIFY_KEEP_IMAGES: "0"
-          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_MODEL_TIMEOUT: "60"
           ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python -m src.bench.runner --run-id verified-mini-v2-s${{ matrix.shard }} --slice-file data/slices/verified-mini-v2-s${{ matrix.shard }}.json --limit 25 --workers 1 --no-prefilter
@@ -333,7 +333,7 @@ jobs:
           ISHA_CONFIDENCE_THRESHOLD: "0"
           ISHA_CANDIDATES: "3"
           ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
-          ISHA_MODEL_TIMEOUT: "120"
+          ISHA_MODEL_TIMEOUT: "60"
           ISHA_INSTANCE_BUDGET_S: "420"
         run: |
           python - <<'PY'

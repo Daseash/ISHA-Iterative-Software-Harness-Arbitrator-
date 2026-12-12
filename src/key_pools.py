@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import collections
 import os
+import random
 import sys
 import threading
 import time
@@ -26,7 +27,7 @@ _gemini_keys_raw = (
 )
 _gemini_key_pool = [k.strip() for k in _gemini_keys_raw.split(",") if k.strip()]
 _gemini_key_lock = threading.Lock()
-_gemini_key_counter = 0
+_gemini_key_counter = random.randint(0, max(0, len(_gemini_key_pool) - 1))
 _dead_gemini_keys: set = set()
 _dead_gemini_keys_by_model: dict = collections.defaultdict(set)
 _key_death_time: dict = {}
@@ -38,7 +39,7 @@ GOOGLE_API_KEY = _gemini_key_pool[0] if _gemini_key_pool else None
 _groq_keys_raw = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY") or ""
 _groq_key_pool = [k.strip() for k in _groq_keys_raw.split(",") if k.strip()]
 _groq_key_lock = threading.Lock()
-_groq_key_counter = 0
+_groq_key_counter = random.randint(0, max(0, len(_groq_key_pool) - 1))
 
 _openrouter_keys_raw = os.getenv("OPENROUTER_API_KEYS") or os.getenv("OPENROUTER_API_KEY") or ""
 _openrouter_key_pool = [k.strip() for k in _openrouter_keys_raw.split(",") if k.strip()]
@@ -96,7 +97,7 @@ def get_next_groq_key(model: str = "") -> str | None:
     with _groq_key_lock:
         now = time.time()
         dead = _dead_groq_keys_by_model[model] if model else _dead_groq_keys
-        revived = [k for k in list(dead) if (now - _groq_key_death_time.get((k, model), 0.0)) > 60]
+        revived = [k for k in list(dead) if (now - _groq_key_death_time.get((k, model), 0.0)) > 120]
         for k in revived:
             dead.remove(k)
             _groq_key_death_time.pop((k, model), None)
@@ -192,7 +193,7 @@ def get_next_gemini_key(model: str = "") -> str | None:
         dead_for_model = _dead_gemini_keys_by_model[model] if model else _dead_gemini_keys
         revived = [
             k for k in list(dead_for_model)
-            if (now - _key_death_time.get((k, model), 0.0)) > 25
+            if (now - _key_death_time.get((k, model), 0.0)) > 300
         ]
         for k in revived:
             dead_for_model.remove(k)

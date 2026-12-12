@@ -325,7 +325,7 @@ def _call_chain(chain: list[str], role: str, prompt: str, temperature: float | N
     if litellm is None or OFFLINE_MODE:
         _log_model(role, "offline_brain", "offline", 1)
         return _offline(prompt, role)
-    timeout = int(os.getenv("ISHA_MODEL_TIMEOUT", "120"))
+    timeout = int(os.getenv("ISHA_MODEL_TIMEOUT", "60"))
     for idx, model in enumerate(chain):
         if is_cancelled() or _attempt_deadline_hit():
             break
@@ -341,7 +341,7 @@ def _call_chain(chain: list[str], role: str, prompt: str, temperature: float | N
         cd = _cooldown_remaining(prov, model)
         if cd > 0:
             _sleep_interruptible(min(cd, 2.0))
-        max_attempts = max(_MAX_ATTEMPTS, 3) if (prov == "gemini" and len(_gemini_key_pool) > 1) or (prov == "groq" and len(_groq_key_pool) > 1) else _MAX_ATTEMPTS
+        max_attempts = max(_MAX_ATTEMPTS, min(len(_gemini_key_pool), 6)) if prov == "gemini" and len(_gemini_key_pool) > 1 else (max(_MAX_ATTEMPTS, min(len(_groq_key_pool), 4)) if prov == "groq" and len(_groq_key_pool) > 1 else _MAX_ATTEMPTS)
         for attempt in range(1, max_attempts + 1):
             if is_cancelled() or _attempt_deadline_hit():
                 break
