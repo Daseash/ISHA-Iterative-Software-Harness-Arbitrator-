@@ -1,0 +1,19 @@
+{
+  "case": "pytest__pr-15238",
+  "resolved": false,
+  "stages": {
+    "baseline_test_patch_applied": true,
+    "baseline": {
+      "must_fail_passed": false,
+      "passed": 0,
+      "failed": 0,
+      "returncode": 4,
+      "stderr_tail": "ERROR: /home/runner/work/ISHA-Iterative-Software-Harness-Arbitrator-/ISHA-Iterative-Software-Harness-Arbitrator-/results/live30_s1/work/pytest/pyproject.toml: 'minversion' requires pytest-2.0, actual pytest-0.1.dev1+gc9bf1edf9.d20261212'\n\n"
+    },
+    "patch_chars": 0,
+    "critic_verdict": null,
+    "critic_score": 0.0
+  },
+  "error": "no patch produced",
+  "elapsed_s": 76.4
+}

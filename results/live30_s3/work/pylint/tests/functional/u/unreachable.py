@@ -1,0 +1,176 @@
+# pylint: disable=missing-docstring, broad-exception-raised, too-few-public-methods, redefined-outer-name
+# pylint: disable=consider-using-sys-exit, protected-access
+
+import os
+import signal
+import sys
+from typing import NoReturn
+
+def func1():
+    return 1
+    print('unreachable') # [unreachable]
+
+def func2():
+    while 1:
+        break
+        print('unreachable') # [unreachable]
+
+def func3():
+    for i in (1, 2, 3):
+        print(i)
+        continue
+        print('unreachable') # [unreachable]
+
+def func4():
+    raise Exception
+    return 1 / 0 # [unreachable]
+
+
+# https://github.com/pylint-dev/pylint/issues/4698
+def func5():
+    """Empty generator functions should be allowed."""
+    return
+    yield
+
+def func6():
+    """Add 'unreachable' if yield is followed by another node."""
+    return
+    yield
+    print("unreachable")  # [unreachable]
+
+def func7():
+    sys.exit(1)
+    var = 2 + 2  # [unreachable]
+    print(var)
+
+def func8():
+    signal.signal(signal.SIGTERM, lambda *args: sys.exit(0))
+    try:
+        print(1)
+    except KeyboardInterrupt:
+        pass
+
+
+def func8_compound_lambda():
+    """Terminating call in compound lambda expr shouldn't mark next stmt unreachable (#8567)."""
+    signal.signal(
+        signal.SIGINT,
+        lambda sig, frame: [print("Aborted using CTRL+C"), sys.exit(1)],
+    )
+    print("Signal handler installed.")
+
+
+def func8_default_of_lambda_in_lambda_body():
+    """The inner lambda's default only runs when the outer lambda is called."""
+    signal.signal(signal.SIGINT, lambda sig, frame: (lambda x=sys.exit(1): x))
+    print("Signal handler installed.")
+
+
+class FalseExit:
+    def exit(self, number):
+        print(f"False positive this is not sys.exit({number})")
+
+def func_false_exit():
+    sys  = FalseExit()
+    sys.exit(1)
+    var = 2 + 2
+    print(var)
+
+def func9():
+    os._exit()
+    var = 2 + 2  # [unreachable]
+    print(var)
+
+def func10():
+    exit()
+    var = 2 + 2  # [unreachable]
+    print(var)
+
+def func11():
+    quit()
+    var = 2 + 2  # [unreachable]
+    print(var)
+
+incognito_function = sys.exit  # pylint: disable=invalid-name
+def func12():
+    incognito_function()
+    var = 2 + 2  # [unreachable]
+    print(var)
+
+def func13():
+    def inner() -> NoReturn:
+        while True:
+            pass
+
+    inner()
+    print("unreachable")  # [unreachable]
+
+async def func14():
+    async def inner() -> NoReturn:
+        while True:
+            pass
+
+    await inner()
+    print("unreachable")  # [unreachable]
+
+async def func15():
+    async def inner() -> NoReturn:
+        while True:
+            pass
+
+    coro = inner()
+    print("reachable")
+    await coro
+
+
+def func_quitter_instantiation():
+    """Instantiating ``_sitebuiltins.Quitter`` does not exit, only calling it does."""
+    import _sitebuiltins  # pylint: disable=import-outside-toplevel
+
+    quitter = _sitebuiltins.Quitter("exit", "")
+    print(quitter)
+    quitter()
+    print("unreachable")  # [unreachable]
+
+
+# https://github.com/pylint-dev/pylint/issues/8909
+def raising_generator():
+    """The yield makes the exception occur on iteration, rather than on calling."""
+    raise ValueError("failure")
+    yield
+
+
+async def raising_async_generator():
+    """The same applies to async generators."""
+    raise ValueError("failure")
+    yield
+
+
+def raising_generator_with_value():
+    raise ValueError("failure")
+    yield 1
+
+
+def reraising_generator():
+    try:
+        raise ValueError("failure")
+    except ValueError:  # pylint: disable=try-except-raise
+        raise
+        yield
+
+
+def raising_generator_with_unreachable_statement():
+    raise ValueError("failure")
+    yield
+    print("unreachable")  # [unreachable]
+
+
+def raising_generator_with_yield_from():
+    raise ValueError("failure")
+    yield from ()
+
+
+def exiting_generator():
+    """sys.exit() raises SystemExit, so it only exits on iteration too."""
+    sys.exit(1)
+    yield
