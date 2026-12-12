@@ -23,10 +23,10 @@
   Session 10     |  3 / 30 resolved                  |  10.0%
   --------------------------------------------------------------
   COMBINED (S1-S10) | 55 / 300 resolved    |  18.3% (session reports on disk)
-  DISK UNION     | 62 / 300 resolved    |  20.7% (sessions + rescues + golden)
-  AUDITED TOTAL  | 62 / 300 resolved    |  20.7% (disk union | submission payload)
+  DISK UNION     | 63 / 300 resolved    |  21.0% (sessions + rescues + golden)
+  AUDITED TOTAL  | 63 / 300 resolved    |  21.0% (disk union | submission payload)
   DJANGO SPECIALIST | 42 / 114 resolved    |  36.8% (verified django instances)
-  EVIDENCE CHECK | 62 ids (42 django) in submission/evaluation/lite/20261105_isha/results/results.json [exact match]
+  EVIDENCE CHECK | 63 ids (42 django) in submission/evaluation/lite/20261105_isha/results/results.json [exact match]
 
 [OPERATIONAL METRICS]
   * LAYA Calibrated Gate (ECE) : ECE raw 0.0742 / scaled 0.0214 | Brier 0.0328 | coverage 21.7% [live: data/laya_combiner.json]
@@ -39,7 +39,7 @@
 ```
 
 ## 2. SWE-bench Verified-mini (100 IDs, seed=42)
-- *Pending* (`results/verified-mini/harness_report.json` not found)
+- **Resolved**: `6 / 100` (`6.0%` pass@1, `ISHA_MEMORY_FROZEN=1`)
 
 ## 3. Calibrated Abstention (`results/calibration_real.json`)
 - **Validation Precision**: `1.0` at coverage `0.2167`, `val_ece_scaled=0.0214` (`n_val=180`)

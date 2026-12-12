@@ -1,0 +1,167 @@
+[
+  {
+    "instance_id": "django__django-11179",
+    "model_patch": "diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\nindex 92fe4af..1a7e1bc 100644\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -274,6 +274,9 @@ class Collector:\n         # Optimize for the case with a single obj and no dependencies\n         if len(self.data) == 1 and len(instances) == 1:\n             instance = list(instances)[0]\n+            for model, instances in self.data.items():\n+                for obj in instances:\n+                    setattr(obj, model._meta.pk.attname, None)\n             if self.can_fast_delete(instance):\n                 with transaction.mark_for_rollback_on_error():\n                     count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-22711",
+    "model_patch": "--- a/lib/matplotlib/widgets.py\n+++ b/lib/matplotlib/widgets.py\n@@ -912,7 +912,6 @@\n             xy[1] = .25, val[1]\n             xy[2] = .75, val[1]\n             xy[3] = .75, val[0]\n-            xy[4] = .25, val[0]\n         else:\n             xy[0] = val[0], .25\n             xy[1] = val[0], .75\n-            xy[4] = val[0], .25\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23299",
+    "model_patch": "diff --git a/lib/matplotlib/_pylab_helpers.py b/lib/matplotlib/_pylab_helpers.py\nindex 24fcb81fc9..238dfda55c 100644\n--- a/lib/matplotlib/_pylab_helpers.py\n+++ b/lib/matplotlib/_pylab_helpers.py\n@@ -29,7 +29,7 @@ class Gcf:\n         end.\n     \"\"\"\n \n-    figs = OrderedDict()\n+    figs = {}\n \n     @classmethod\n     def get_fig_manager(cls, num):\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23314",
+    "model_patch": "--- a/lib/matplotlib/pyplot.py\n+++ b/lib/matplotlib/pyplot.py\n@@ -95,7 +95,7 @@\n     # Check whether the definition of *method* includes @_api.rename_parameter\n     # or @_api.make_keyword_only decorators; if so, propagate them to the\n     # pyplot wrapper as well.\n-    while getattr(method, \"__wrapped__\", None) is not None:\n+    while hasattr(method, \"__wrapped__\"):\n         decorator = _api.deprecation.DECORATORS.get(method)\n         if decorator:\n             decorators.append(decorator)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23476",
+    "model_patch": "--- a/lib/matplotlib/backends/backend_macosx.py\n+++ b/lib/matplotlib/backends/backend_macosx.py\n@@ -39,3 +39,3 @@\n     def __init__(self, figure):\n-        super().__init__(figure=figure)\n+        super().__init__(figure)\n         self._draw_pending = False\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23562",
+    "model_patch": "diff --git a/lib/mpl_toolkits/mplot3d/art3d.py b/lib/mpl_toolkits/mplot3d/art3d.py\nindex 8fe6e7a9c1..b740f369f9 100644\n--- a/lib/mpl_toolkits/mplot3d/art3d.py\n+++ b/lib/mpl_toolkits/mplot3d/art3d.py\n@@ -514,6 +514,7 @@ class Path3DCollection(PathCollection):\n         super().__init__(*args, **kwargs)\n         self.set_3d_properties(zs, zdir)\n \n+        self._facecolors2d = self._shade_colors(self._facecolors, self._face_zmean)\n     def draw(self, renderer):\n         with cbook._setattr_cm(self, _in_draw=True):\n             super().draw(renderer)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23563",
+    "model_patch": "--- a/lib/mpl_toolkits/mplot3d/art3d.py\n+++ b/lib/mpl_toolkits/mplot3d/art3d.py\n@@ -166,3 +166,3 @@\n         \"\"\"\n-        super().__init__([], [], *args, **kwargs)\n+        super().__init__(*args, **kwargs)\n         self._verts3d = xs, ys, zs\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23913",
+    "model_patch": "diff --git a/lib/matplotlib/legend.py b/lib/matplotlib/legend.py\nindex 9e5b903d59..6de75cf2e7 100644\n--- a/lib/matplotlib/legend.py\n+++ b/lib/matplotlib/legend.py\n@@ -923,6 +923,8 @@ class Legend(Artist):\n             self._legend_title_box._text.set_fontproperties(prop)\n \n         self.stale = True\n+        if kwargs.pop(\"draggable\", False):\n+            self.set_draggable(True)\n \n     def get_title(self):\n         \"\"\"Return the `.Text` instance for the legend title.\"\"\"\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23987",
+    "model_patch": "diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py\nindex 5bbb786984..0829b56f82 100644\n--- a/lib/matplotlib/figure.py\n+++ b/lib/matplotlib/figure.py\n@@ -2565,7 +2565,7 @@ class Figure(FigureBase):\n             new_layout_engine = ConstrainedLayoutEngine(compress=True,\n                                                         **kwargs)\n         elif layout == 'none':\n-            if self._layout_engine is not None:\n+            if self.get_layout_engine() is not None:\n                 new_layout_engine = PlaceHolderLayoutEngine(\n                     self._layout_engine.adjust_compatible,\n                     self._layout_engine.colorbar_gridspec\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24334",
+    "model_patch": "diff --git a/lib/matplotlib/axis.py b/lib/matplotlib/axis.py\nindex af0815d41d..51e520f339 100644\n--- a/lib/matplotlib/axis.py\n+++ b/lib/matplotlib/axis.py\n@@ -1895,6 +1895,8 @@ class Axis(martist.Artist):\n         if minor:\n             self.set_minor_formatter(formatter)\n             locs = self.get_minorticklocs()\n+        if labels is None and kwargs:\n+            cbook._warn_external(\"kwargs argument(s) are not used if labels is not passed.\")\n             ticks = self.get_minor_ticks(len(locs))\n         else:\n             self.set_major_formatter(formatter)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24970",
+    "model_patch": "diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py\nindex 2d3072da04..d9f97d8529 100644\n--- a/lib/matplotlib/colors.py\n+++ b/lib/matplotlib/colors.py\n@@ -727,9 +727,8 @@ class Colormap:\n                 xa = xa.astype(int)\n         # Set the over-range indices before the under-range;\n         # otherwise the under-range values get converted to over-range.\n-        xa[xa > self.N - 1] = self._i_over\n-        xa[xa < 0] = self._i_under\n-        xa[mask_bad] = self._i_bad\n+        np.clip(xa, 0, self.N - 1, out=xa)\n+        xa[mask_bad] = self._i_bad if self._i_bad is not np.ma.masked else 0\n \n         lut = self._lut\n         if bytes:\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25079",
+    "model_patch": "diff --git a/lib/matplotlib/image.py b/lib/matplotlib/image.py\nindex 7b066bdaf7..1adccd368d 100644\n--- a/lib/matplotlib/image.py\n+++ b/lib/matplotlib/image.py\n@@ -107,7 +107,7 @@ def composite_images(images, renderer, magnification=1.0):\n         _image.resample(data, output, trans, _image.NEAREST,\n                         resample=False, alpha=alpha)\n \n-    return output, bbox.x0 / magnification, bbox.y0 / magnification\n+    return output, bbox.x0 // magnification, bbox.y0 // magnification\n \n \n def _draw_list_compositing_images(\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25311",
+    "model_patch": "diff --git a/lib/matplotlib/offsetbox.py b/lib/matplotlib/offsetbox.py\nindex 1dee8a2..bb3e381 100644\n--- a/lib/matplotlib/offsetbox.py\n+++ b/lib/matplotlib/offsetbox.py\n@@ -1254,6 +1254,8 @@ class AnnotationBbox(martist.Artist, mtext._AnnotationBase):\n             The position *(x, y)* to place the text at. The coordinate system\n             is determined by *boxcoords*.\n \n+            self.canvas = canvas\n+        if self.canvas is not None:\n         xycoords : single or two-tuple of str or `.Artist` or `.Transform` or \\\n callable, default: 'data'\n             The coordinate system that *xy* is given in. See the parameter\n@@ -1295,6 +1297,8 @@ or callable, default: value of *xycoords*\n         arrowprops: dict, optional\n             Arrow properties, see `.Annotation` for description.\n \n+        if canvas is None:\n+            return\n         fontsize: float or str, optional\n             Translated to points and passed as *mutation_scale* into\n             `.FancyBboxPatch` to scale attributes of the box style (e.g. pad\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25332",
+    "model_patch": "--- a/lib/matplotlib/pyplot.py\n+++ b/lib/matplotlib/pyplot.py\n@@ -98,7 +98,7 @@\n     # or @_api.make_keyword_only decorators; if so, propagate them to the\n     # pyplot wrapper as well.\n     while getattr(method, \"__wrapped__\", None) is not None:\n-        decorator = _api.deprecation.DECORATORS.get(method)\n+        decorator = _api.deprecation.DECORATORS.get(id(method))\n         if decorator:\n             decorators.append(decorator)\n         method = method.__wrapped__\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25442",
+    "model_patch": "diff --git a/lib/matplotlib/offsetbox.py b/lib/matplotlib/offsetbox.py\nindex 77768e7383..65ea294e2f 100644\n--- a/lib/matplotlib/offsetbox.py\n+++ b/lib/matplotlib/offsetbox.py\n@@ -1466,7 +1466,7 @@ or callable, default: value of *xycoords*\n \n \n class DraggableBase:\n-    \"\"\"\n+    \"\"\"    canvas = property(lambda self: self.ref_artist.figure.canvas)\n     Helper base class for a draggable artist (legend, offsetbox).\n \n     Derived classes must override the following methods::\n@@ -1521,7 +1521,8 @@ class DraggableBase:\n                     self.ref_artist.figure._get_renderer())\n                 self.canvas.blit()\n             else:\n-                self.canvas.draw()\n+                if self.canvas is not None:\n+                    self.canvas.draw_idle()\n \n     def on_pick(self, evt):\n         if self._check_still_parented() and evt.artist == self.ref_artist:\n@@ -1544,7 +1545,8 @@ class DraggableBase:\n         if self._check_still_parented() and self.got_artist:\n             self.finalize_offset()\n             self.got_artist = False\n-            self.canvas.mpl_disconnect(self._c1)\n+            if self.canvas is not None:\n+                self.canvas.mpl_disconnect(self._id_drag)\n \n             if self._use_blit:\n                 self.ref_artist.set_animated(False)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25498",
+    "model_patch": "diff --git a/lib/matplotlib/colorbar.py b/lib/matplotlib/colorbar.py\nindex d3d53e3d98..b11a4516ad 100644\n--- a/lib/matplotlib/colorbar.py\n+++ b/lib/matplotlib/colorbar.py\n@@ -323,6 +323,7 @@ class Colorbar:\n             alpha = mappable.get_alpha()\n \n         mappable.colorbar = self\n+        self.norm = mappable.norm\n         mappable.colorbar_cid = mappable.callbacks.connect(\n             'changed', self.update_normal)\n \n@@ -505,6 +506,7 @@ class Colorbar:\n         \"\"\"\n         _log.debug('colorbar update normal %r %r', mappable.norm, self.norm)\n         self.mappable = mappable\n+        self.norm = mappable.norm\n         self.set_alpha(mappable.get_alpha())\n         self.cmap = mappable.cmap\n         if mappable.norm != self.norm:\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-26011",
+    "model_patch": "diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py\nindex 9c2ba63901..b650ab1e55 100644\n--- a/lib/matplotlib/axes/_base.py\n+++ b/lib/matplotlib/axes/_base.py\n@@ -1287,6 +1287,8 @@ class _AxesBase(martist.Artist):\n         self._tight = None\n         self._use_sticky_edges = True\n \n+        self.callbacks.process('xlim_changed', self)\n+        self.stale = True\n         self._get_lines = _process_plot_var_args()\n         self._get_patches_for_fill = _process_plot_var_args('fill')\n \n@@ -1355,6 +1357,8 @@ class _AxesBase(martist.Artist):\n         self.xaxis.set_clip_path(self.patch)\n         self.yaxis.set_clip_path(self.patch)\n \n+        self.callbacks.process('ylim_changed', self)\n+        self.stale = True\n         if self._sharex is not None:\n             self.xaxis.set_visible(xaxis_visible)\n             self.patch.set_visible(patch_visible)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-26020",
+    "model_patch": "diff --git a/lib/mpl_toolkits/axes_grid1/axes_grid.py b/lib/mpl_toolkits/axes_grid1/axes_grid.py\nindex 2b1b1d3200..1fdc174a1c 100644\n--- a/lib/mpl_toolkits/axes_grid1/axes_grid.py\n+++ b/lib/mpl_toolkits/axes_grid1/axes_grid.py\n@@ -13,11 +13,14 @@ from .mpl_axes import Axes\n def _tick_only(ax, bottom_on, left_on):\n     bottom_off = not bottom_on\n     left_off = not left_on\n-    ax.axis[\"bottom\"].toggle(ticklabels=bottom_off, label=bottom_off)\n-    ax.axis[\"left\"].toggle(ticklabels=left_off, label=left_off)\n+    axis = ax.axis\n+    if callable(axis):\n+        axis = axis()\n+    axis[\"bottom\"].toggle(ticklabels=bottom_off, label=bottom_off)\n+    axis[\"left\"].toggle(ticklabels=left_off, label=left_off)\n \n \n-class CbarAxesBase:\n+class CbarAxes(Axes):\n     def __init__(self, *args, orientation, **kwargs):\n         self.orientation = orientation\n         super().__init__(*args, **kwargs)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "mwaskom__seaborn-2848",
+    "model_patch": "diff --git a/seaborn/_oldcore.py b/seaborn/_oldcore.py\nindex c9218c1f..eb4384bb 100644\n--- a/seaborn/_oldcore.py\n+++ b/seaborn/_oldcore.py\n@@ -57,7 +57,7 @@ class SemanticMapping:\n \n     def _lookup_single(self, key):\n         \"\"\"Apply the mapping to a single data value.\"\"\"\n-        return self.lookup_table[key]\n+        return self.lookup_table.get(key, np.nan)\n \n     def __call__(self, key, *args, **kwargs):\n         \"\"\"Get the attribute(s) values for the data key.\"\"\"\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "mwaskom__seaborn-3407",
+    "model_patch": "diff --git a/seaborn/axisgrid.py b/seaborn/axisgrid.py\nindex 75349099..76c3e22c 100644\n--- a/seaborn/axisgrid.py\n+++ b/seaborn/axisgrid.py\n@@ -1487,7 +1487,7 @@ class PairGrid(Grid):\n             else:\n                 plt.sca(ax)\n \n-            vector = self.data[var]\n+            vector = self.data.iloc[:, self.data.columns.get_loc(var)]\n             if self._hue_var is not None:\n                 hue = self.data[self._hue_var]\n             else:\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pallets__flask-4045",
+    "model_patch": "diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py\nindex 5fb84d86..688f7f95 100644\n--- a/src/flask/blueprints.py\n+++ b/src/flask/blueprints.py\n@@ -81,6 +81,9 @@ class BlueprintSetupState:\n         view_func: t.Optional[t.Callable] = None,\n         **options: t.Any,\n     ) -> None:\n+        if \".\" in name:\n+            raise ValueError(\"Blueprint name cannot contain dots.\")\n+\n         \"\"\"A helper method to register a rule (and optionally a view function)\n         to the application.  The endpoint is automatically prefixed with the\n         blueprint's name.\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pallets__flask-4992",
+    "model_patch": "diff --git a/src/flask/config.py b/src/flask/config.py\nindex d4fc310f..a86600fc 100644\n--- a/src/flask/config.py\n+++ b/src/flask/config.py\n@@ -115,6 +115,7 @@ class Config(dict):\n         keys with double underscores (``__``). If an intermediate key\n         doesn't exist, it will be initialized to an empty dict.\n \n+            app.config.from_file(\"config.toml\", tomllib.load, mode=\"rb\")\n         :param prefix: Load env vars that start with this prefix,\n             separated with an underscore (``_``).\n         :param loads: Pass each string value to this function and use\n@@ -234,6 +235,7 @@ class Config(dict):\n         filename: str,\n         load: t.Callable[[t.IO[t.Any]], t.Mapping],\n         silent: bool = False,\n+        mode: str = \"r\",\n     ) -> bool:\n         \"\"\"Update the values in the config from a file that is loaded\n         using the ``load`` parameter. The loaded data is passed to the\n@@ -261,7 +263,7 @@ class Config(dict):\n         filename = os.path.join(self.root_path, filename)\n \n         try:\n-            with open(filename) as f:\n+            with open(filename, mode) as f:\n                 obj = load(f)\n         except OSError as e:\n             if silent and e.errno in (errno.ENOENT, errno.EISDIR):\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pallets__flask-5063",
+    "model_patch": "diff --git a/src/flask/cli.py b/src/flask/cli.py\nindex 37a15ff2..8b5283a1 100644\n--- a/src/flask/cli.py\n+++ b/src/flask/cli.py\n@@ -1002,6 +1002,7 @@ def routes_command(sort: str, all_methods: bool) -> None:\n     \"\"\"Show all registered routes with endpoints and methods.\"\"\"\n \n     rules = list(current_app.url_map.iter_rules())\n+    has_subdomains = any(rule.subdomain for rule in rules)\n     if not rules:\n         click.echo(\"No routes were registered.\")\n         return\n@@ -1019,6 +1020,9 @@ def routes_command(sort: str, all_methods: bool) -> None:\n     ]\n \n     headers = (\"Endpoint\", \"Methods\", \"Rule\")\n+    if has_subdomains:\n+        headers = (\"Domain\",) + headers\n+\n     widths = (\n         max(len(rule.endpoint) for rule in rules),\n         max(len(methods) for methods in rule_methods),\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "psf__requests-2148",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex 0dc5556..80a6031 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -636,9 +636,11 @@ class Response(object):\n                 try:\n                     for chunk in self.raw.stream(chunk_size, decode_content=True):\n                         yield chunk\n-                except IncompleteRead as e:\n+                except socket.error as e:\n+                    raise ConnectionError(e)\n+                except urllib3_exceptions.IncompleteRead as e:\n                     raise ChunkedEncodingError(e)\n-                except DecodeError as e:\n+                except urllib3_exceptions.DecodeError as e:\n                     raise ContentDecodingError(e)\n             except AttributeError:\n                 # Standard file-like object.\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "psf__requests-3362",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex fbb3c7e..efa733d 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -693,6 +693,11 @@ class Response(object):\n         stream_chunks = generate()\n \n         chunks = reused_chunks if self._content_consumed else stream_chunks\n+        if decode_unicode:\n+            chunks = stream_decode_response_unicode(chunks, self)\n+\n+        if decode_unicode:\n+            chunks = stream_decode_response_unicode(chunks, self)\n \n         if decode_unicode:\n             chunks = stream_decode_response_unicode(chunks, self)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "psf__requests-863",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex d845637..404b4bf 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -463,7 +463,10 @@ class Request(object):\n     def register_hook(self, event, hook):\n         \"\"\"Properly register a hook.\"\"\"\n \n-        self.hooks[event].append(hook)\n+        if isinstance(hook, list):\n+            self.hooks[event].extend(hook)\n+        else:\n+            self.hooks[event].append(hook)\n \n     def deregister_hook(self, event, hook):\n         \"\"\"Deregister a previously registered hook.\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pydata__xarray-3364",
+    "model_patch": "diff --git a/xarray/core/concat.py b/xarray/core/concat.py\nindex ecae256..daeee3e 100644\n--- a/xarray/core/concat.py\n+++ b/xarray/core/concat.py\n@@ -326,6 +326,8 @@ def _dataset_concat(\n             result_vars[var] = unique_variable(\n                 var, to_merge[var], compat=compat, equals=equals.get(var, None)\n             )\n+        if opt == \"outer\":\n+            datasets = [ds.reindex(variables=all_variables, fill_value=fill_value) for ds in datasets]\n     else:\n         result_vars = {}\n     result_vars.update(dim_coords)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pydata__xarray-4248",
+    "model_patch": "diff --git a/xarray/core/formatting.py b/xarray/core/formatting.py\nindex 28eaae5f..b17cbdae 100644\n--- a/xarray/core/formatting.py\n+++ b/xarray/core/formatting.py\n@@ -104,7 +104,9 @@ def format_timestamp(t):\n         datetime_str = str(t)\n \n     try:\n-        date_str, time_str = datetime_str.split()\n+        units = var.attrs.get(\"units\", None)\n+        if units:\n+            first_col += f\", in {units}\"\n     except ValueError:\n         # catch NaT and others that don't split nicely\n         return datetime_str\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-5859",
+    "model_patch": "diff --git a/pylint/checkers/misc.py b/pylint/checkers/misc.py\nindex 69149e6..eb59868 100644\n--- a/pylint/checkers/misc.py\n+++ b/pylint/checkers/misc.py\n@@ -119,7 +119,12 @@ class EncodingChecker(BaseChecker):\n     def open(self):\n         super().open()\n \n-        notes = \"|\".join(re.escape(note) for note in self.config.notes)\n+        notes_patterns = []\n+        for note in self.config.notes:\n+            escaped = re.escape(note)\n+            boundary = r\"\\b\" if note and note[-1].isalnum() else r\"(?!\\w)\"\n+            notes_patterns.append(f\"{escaped}{boundary}\")\n+        notes = \"|\".join(notes_patterns)\n         if self.config.notes_rgx:\n             regex_string = rf\"#\\s*({notes}|{self.config.notes_rgx})\\b\"\n         else:\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-6506",
+    "model_patch": "diff --git a/pylint/__init__.py b/pylint/__init__.py\nindex 3aa4b7f9d..827c54199 100644\n--- a/pylint/__init__.py\n+++ b/pylint/__init__.py\n@@ -10,6 +10,7 @@ from collections.abc import Sequence\n from typing import NoReturn\n \n from pylint.__pkginfo__ import __version__\n+from pylint.config.exceptions import _UnrecognizedOptionError\n \n # pylint: disable=import-outside-toplevel\n \n@@ -25,6 +26,8 @@ def run_pylint(argv: Sequence[str] | None = None) -> None:\n         PylintRun(argv or sys.argv[1:])\n     except KeyboardInterrupt:\n         sys.exit(1)\n+    except _UnrecognizedOptionError:\n+        sys.exit(32)\n \n \n def run_epylint(argv: Sequence[str] | None = None) -> NoReturn:\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7080",
+    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 5cacc03..545ae29 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -55,6 +55,7 @@ def _is_ignored_file(\n     basename = os.path.basename(element)\n     return (\n         basename in ignore_list\n+        or _is_in_ignore_list_re(element, ignore_list_paths_re)\n         or _is_in_ignore_list_re(basename, ignore_list_re)\n         or _is_in_ignore_list_re(element, ignore_list_paths_re)\n     )\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7114",
+    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 289e1afce..3d2b96855 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -54,7 +54,7 @@ def _is_ignored_file(\n ) -> bool:\n     element = os.path.normpath(element)\n     basename = os.path.basename(element)\n-    return (\n+    return basename != \"__init__.py\" and (\n         basename in ignore_list\n         or _is_in_ignore_list_re(basename, ignore_list_re)\n         or _is_in_ignore_list_re(element, ignore_list_paths_re)\n",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7228",
+    "model_patch": "diff --git a/pylint/config/option.py b/pylint/config/option.py\nindex 5043fe765..30ce119b7 100644\n--- a/pylint/config/option.py\n+++ b/pylint/config/option.py\n@@ -23,7 +23,7 @@ def _csv_validator(_, name, value):\n def _regexp_validator(_, name, value):\n     if hasattr(value, \"pattern\"):\n         return value\n-    return re.compile(value)\n+    return re.compile(value, re.UNICODE)\n \n \n # pylint: disable=unused-argument\n",
+    "model_name_or_path": "isha"
+  }
+]
