@@ -1,0 +1,112 @@
+[
+  {
+    "instance_id": "django__django-16560",
+    "model_patch": "diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py\nindex 075ecee..437305d 100644\n--- a/django/db/models/constraints.py\n+++ b/django/db/models/constraints.py\n@@ -18,11 +18,16 @@ __all__ = [\"BaseConstraint\", \"CheckConstraint\", \"Deferrable\", \"UniqueConstraint\"\n \n class BaseConstraint:\n     default_violation_error_message = _(\"Constraint “%(name)s” is violated.\")\n+    violation_error_code = None\n     violation_error_message = None\n \n     # RemovedInDjango60Warning: When the deprecation ends, replace with:\n-    # def __init__(self, *, name, violation_error_message=None):\n-    def __init__(self, *args, name=None, violation_error_message=None):\n+    # def __init__(\n+    #     self, *, name, violation_error_message=None, violation_error_code=None\n+    # ):\n+    def __init__(\n+        self, *args, name=None, violation_error_message=None, violation_error_code=None\n+    ):\n         # RemovedInDjango60Warning.\n         if name is None and not args:\n             raise TypeError(\n@@ -34,6 +39,8 @@ class BaseConstraint:\n             self.violation_error_message = violation_error_message\n         else:\n             self.violation_error_message = self.default_violation_error_message\n+        if violation_error_code is not None:\n+            self.violation_error_code = violation_error_code\n         # RemovedInDjango60Warning.\n         if args:\n             warnings.warn(\n@@ -74,6 +81,8 @@ class BaseConstraint:\n             and self.violation_error_message != self.default_violation_error_message\n         ):\n             kwargs[\"violation_error_message\"] = self.violation_error_message\n+        if self.violation_error_code is not None:\n+            kwargs[\"violation_error_code\"] = self.violation_error_code\n         return (path, (), kwargs)\n \n     def clone(self):\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-20859",
+    "model_patch": "diff --git a/lib/matplotlib/legend.py b/lib/matplotlib/legend.py\nindex 44ab024..a6d407b 100644\n--- a/lib/matplotlib/legend.py\n+++ b/lib/matplotlib/legend.py\n@@ -430,11 +430,12 @@ class Legend(Artist):\n         # method.\n         self._legend_box = None\n \n+        from matplotlib.figure import FigureBase\n         if isinstance(parent, Axes):\n             self.isaxes = True\n             self.axes = parent\n             self.set_figure(parent.figure)\n-        elif isinstance(parent, Figure):\n+        elif isinstance(parent, FigureBase):\n             self.isaxes = False\n             self.set_figure(parent)\n         else:\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24970",
+    "model_patch": "diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py\nindex 2d3072d..a42cccd 100644\n--- a/lib/matplotlib/colors.py\n+++ b/lib/matplotlib/colors.py\n@@ -727,6 +727,8 @@ class Colormap:\n                 xa = xa.astype(int)\n         # Set the over-range indices before the under-range;\n         # otherwise the under-range values get converted to over-range.\n+        if xa.dtype.kind in \"iu\" and not np.can_cast(self._i_bad, xa.dtype):\n+            xa = xa.astype(int)\n         xa[xa > self.N - 1] = self._i_over\n         xa[xa < 0] = self._i_under\n         xa[mask_bad] = self._i_bad\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25479",
+    "model_patch": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db..a1eb8af 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -76,9 +76,11 @@ class ColormapRegistry(Mapping):\n \n     def __getitem__(self, item):\n         try:\n-            return self._cmaps[item].copy()\n+            cmap = self._cmaps[item].copy()\n         except KeyError:\n             raise KeyError(f\"{item!r} is not a known colormap name\") from None\n+        cmap.name = item\n+        return cmap\n \n     def __iter__(self):\n         return iter(self._cmaps)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-26113",
+    "model_patch": "diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py\nindex 5369ead..10d034f 100644\n--- a/lib/matplotlib/axes/_axes.py\n+++ b/lib/matplotlib/axes/_axes.py\n@@ -5012,7 +5012,7 @@ default: :rc:`scatter.edgecolors`\n                 else:\n                     Cs_at_i2[i2[i]].append(C[i])\n             if mincnt is None:\n-                mincnt = 0\n+                mincnt = 1\n             accum = np.array(\n                 [reduce_C_function(acc) if len(acc) > mincnt else np.nan\n                  for Cs_at_i in [Cs_at_i1, Cs_at_i2]\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "mwaskom__seaborn-3069",
+    "model_patch": "diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py\nindex bbd71ec..92aa706 100644\n--- a/seaborn/_core/scales.py\n+++ b/seaborn/_core/scales.py\n@@ -31,6 +31,7 @@ from matplotlib.dates import (\n     ConciseDateFormatter,\n )\n from matplotlib.axis import Axis\n+from matplotlib.artist import Artist\n from matplotlib.scale import ScaleBase\n from pandas import Series\n \n@@ -161,6 +162,26 @@ class Nominal(Scale):\n \n         units_seed = categorical_order(data, new.order)\n \n+        if axis is not None:\n+            axis.axes.grid(False, axis=axis.axis_name)\n+            if axis.axis_name == \"y\":\n+                if not axis.axes.yaxis_inverted():\n+                    axis.axes.invert_yaxis()\n+\n+            n = len(units_seed)\n+            if axis.axis_name == \"x\":\n+                axis.axes.set_xmargin(0)\n+            else:\n+                axis.axes.set_ymargin(0)\n+\n+            sticky_artist = Artist()\n+            sticky_artist.set_visible(False)\n+            if axis.axis_name == \"x\":\n+                sticky_artist.sticky_edges.x[:] = [-0.5, n - 0.5]\n+            else:\n+                sticky_artist.sticky_edges.y[:] = [-0.5, n - 0.5]\n+            axis.axes.add_artist(sticky_artist)\n+\n         # TODO move to Nominal._get_scale?\n         # TODO this needs some more complicated rethinking about how to pass\n         # a unit dictionary down to these methods, along with how much we want\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "psf__requests-2931",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex 9c624d3..f3a4f6d 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -81,7 +81,7 @@ class RequestEncodingMixin(object):\n         \"\"\"\n \n         if isinstance(data, (str, bytes)):\n-            return to_native_string(data)\n+            return data\n         elif hasattr(data, 'read'):\n             return data\n         elif hasattr(data, '__iter__'):\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "pydata__xarray-3305",
+    "model_patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex d6f0da4..927abea 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -67,7 +67,7 @@ from .merge import (\n     merge_data_and_coords,\n     merge_variables,\n )\n-from .options import OPTIONS, _get_keep_attrs\n+from .options import OPTIONS, _get_keep_attrs, _get_keep_attrs\n from .pycompat import dask_array_type\n from .utils import (\n     Frozen,\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "pydata__xarray-3677",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "pydata__xarray-4687",
+    "model_patch": "diff --git a/xarray/core/computation.py b/xarray/core/computation.py\nindex 9fe93c8..df0d459 100644\n--- a/xarray/core/computation.py\n+++ b/xarray/core/computation.py\n@@ -1114,7 +1114,7 @@ def apply_ufunc(\n         func = functools.partial(func, **kwargs)\n \n     if keep_attrs is None:\n-        keep_attrs = _get_keep_attrs(default=False)\n+        keep_attrs = _get_keep_attrs(default=True)\n \n     if isinstance(keep_attrs, bool):\n         keep_attrs = \"override\" if keep_attrs else \"drop\"\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "pydata__xarray-4695",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "pydata__xarray-6992",
+    "model_patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex 620f32f..178b926 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -365,7 +365,7 @@ class DataVariables(Mapping[Any, \"DataArray\"]):\n         )\n \n     def __len__(self) -> int:\n-        return len(self._dataset._variables) - len(self._dataset._coord_names)\n+        return len(self._dataset._variables.keys() - self._dataset._coord_names)\n \n     def __contains__(self, key: Hashable) -> bool:\n         return key in self._dataset._variables and key not in self._dataset._coord_names\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-4604",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-6528",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7080",
+    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 5cacc03..7f784a0 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -7,6 +7,7 @@ from __future__ import annotations\n import os\n import sys\n from collections.abc import Sequence\n+from pathlib import Path\n from re import Pattern\n \n from astroid import modutils\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-10081",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-10356",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-6197",
+    "model_patch": "diff --git a/src/_pytest/config/__init__.py b/src/_pytest/config/__init__.py\nindex 1bab987..955f1ec 100644\n--- a/src/_pytest/config/__init__.py\n+++ b/src/_pytest/config/__init__.py\n@@ -51,6 +51,8 @@ hookspec = HookspecMarker(\"pytest\")\n \n class ConftestImportFailure(Exception):\n     def __init__(self, path, excinfo):\n+        if path.endswith('__init__.py'):\n+            raise excinfo[1]\n         Exception.__init__(self, path, excinfo)\n         self.path = path\n         self.excinfo = excinfo  # type: Tuple[Type[Exception], Exception, TracebackType]\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7432",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7571",
+    "model_patch": "diff --git a/src/_pytest/logging.py b/src/_pytest/logging.py\nindex 11031f2..c6e9b99 100644\n--- a/src/_pytest/logging.py\n+++ b/src/_pytest/logging.py\n@@ -346,6 +346,7 @@ class LogCaptureFixture:\n         self._item = item\n         # dict of log name -> log level\n         self._initial_logger_levels = {}  # type: Dict[Optional[str], int]\n+        self._initial_handler_level = self.handler.level\n \n     def _finalize(self) -> None:\n         \"\"\"Finalizes the fixture.\n@@ -356,6 +357,7 @@ class LogCaptureFixture:\n         for logger_name, level in self._initial_logger_levels.items():\n             logger = logging.getLogger(logger_name)\n             logger.setLevel(level)\n+        self.handler.setLevel(self._initial_handler_level)\n \n     @property\n     def handler(self) -> LogCaptureHandler:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13124",
+    "model_patch": "diff --git a/sklearn/model_selection/_split.py b/sklearn/model_selection/_split.py\nindex 24394f8..f3b4069 100644\n--- a/sklearn/model_selection/_split.py\n+++ b/sklearn/model_selection/_split.py\n@@ -99,10 +99,21 @@ class BaseCrossValidator(metaclass=ABCMeta):\n \n         By default, delegates to _iter_test_indices(X, y, groups)\n         \"\"\"\n-        for test_index in self._iter_test_indices(X, y, groups):\n-            test_mask = np.zeros(_num_samples(X), dtype=np.bool)\n-            test_mask[test_index] = True\n-            yield test_mask\n+        if self.shuffle:\n+            rng = check_random_state(self.random_state)\n+            for test_index in self._iter_test_indices(X, y, groups):\n+                test_mask = np.zeros(_num_samples(X), dtype=np.bool)\n+                test_mask[test_index] = True\n+                # Shuffle the test indices within each stratum\n+                test_index = rng.permutation(test_index)\n+                test_mask = np.zeros(_num_samples(X), dtype=np.bool)\n+                test_mask[test_index] = True\n+                yield test_mask\n+        else:\n+            for test_index in self._iter_test_indices(X, y, groups):\n+                test_mask = np.zeros(_num_samples(X), dtype=np.bool)\n+                test_mask[test_index] = True\n+                yield test_mask\n \n     def _iter_test_indices(self, X=None, y=None, groups=None):\n         \"\"\"Generates integer indices corresponding to test sets.\"\"\"\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13142",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]

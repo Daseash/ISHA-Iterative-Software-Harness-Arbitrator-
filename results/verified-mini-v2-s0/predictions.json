@@ -1,0 +1,92 @@
+[
+  {
+    "instance_id": "astropy__astropy-13398",
+    "model_patch": "diff --git a/astropy/coordinates/builtin_frames/itrs.py b/astropy/coordinates/builtin_frames/itrs.py\nindex e121ec9..2c1e4cc 100644\n--- a/astropy/coordinates/builtin_frames/itrs.py\n+++ b/astropy/coordinates/builtin_frames/itrs.py\n@@ -36,3 +36,5 @@ class ITRS(BaseCoordinateFrame):\n \n # Self-transform is in intermediate_rotation_transforms.py with all the other\n # ITRS transforms\n+\n+from . import itrs_observed_transforms\ndiff --git a/astropy/coordinates/builtin_frames/itrs_observed_transforms.py b/astropy/coordinates/builtin_frames/itrs_observed_transforms.py\nnew file mode 100644\nindex 0000000..4213e9f\n--- /dev/null\n+++ b/astropy/coordinates/builtin_frames/itrs_observed_transforms.py\n@@ -0,0 +1,64 @@\n+# Licensed under a 3-clause BSD style license - see LICENSE.rst\n+\n+import numpy as np\n+\n+from astropy import units as u\n+from astropy.coordinates.matrix_utilities import rotation_matrix, matrix_transpose\n+from astropy.coordinates.baseframe import frame_transform_graph\n+from astropy.coordinates.transformations import FunctionTransformWithFiniteDifference\n+from .altaz import AltAz\n+from .hadec import HADec\n+from .itrs import ITRS\n+from .utils import PIOVER2\n+\n+\n+def itrs_to_observed_mat(observed_frame):\n+\n+    lon, lat, height = observed_frame.location.to_geodetic('WGS84')\n+    elong = lon.to_value(u.radian)\n+\n+    if isinstance(observed_frame, AltAz):\n+        # form ITRS to AltAz matrix\n+        elat = lat.to_value(u.radian)\n+        # AltAz frame is left handed\n+        minus_x = np.eye(3)\n+        minus_x[0][0] = -1.0\n+        mat = (minus_x\n+               @ rotation_matrix(PIOVER2 - elat, 'y', unit=u.radian)\n+               @ rotation_matrix(elong, 'z', unit=u.radian))\n+\n+    else:\n+        # form ITRS to HADec matrix\n+        # HADec frame is left handed\n+        minus_y = np.eye(3)\n+        minus_y[1][1] = -1.0\n+        mat = (minus_y\n+               @ rotation_matrix(elong, 'z', unit=u.radian))\n+    return mat\n+\n+\n+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, AltAz)\n+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ITRS, HADec)\n+def itrs_to_observed(itrs_coo, observed_frame):\n+    # Trying to synchronize the obstimes here makes no sense. In fact,\n+    # it's a real gotcha as doing an ITRS->ITRS transform references\n+    # ITRS coordinates, which should be tied to the Earth, to the SSB.\n+    # Instead, we treat ITRS coordinates as time invariant here.\n+\n+    # form the Topocentric ITRS position\n+    topocentric_itrs_repr = (itrs_coo.cartesian\n+                             - observed_frame.location.get_itrs().cartesian)\n+    rep = topocentric_itrs_repr.transform(itrs_to_observed_mat(observed_frame))\n+    return observed_frame.realize_frame(rep)\n+\n+\n+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, AltAz, ITRS)\n+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, HADec, ITRS)\n+def observed_to_itrs(observed_coo, itrs_frame):\n+\n+    # form the Topocentric ITRS position\n+    topocentric_itrs_repr = observed_coo.cartesian.transform(matrix_transpose(\n+                            itrs_to_observed_mat(observed_coo)))\n+    # form the Geocentric ITRS position\n+    rep = topocentric_itrs_repr + observed_coo.location.get_itrs().cartesian\n+    return itrs_frame.realize_frame(rep)\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "astropy__astropy-14539",
+    "model_patch": "diff --git a/astropy/io/fits/diff.py b/astropy/io/fits/diff.py\nindex 100cdf1..d3608ef 100644\n--- a/astropy/io/fits/diff.py\n+++ b/astropy/io/fits/diff.py\n@@ -1449,7 +1449,7 @@ class TableDataDiff(_BaseDiff):\n                 arrb.dtype, np.floating\n             ):\n                 diffs = where_not_allclose(arra, arrb, rtol=self.rtol, atol=self.atol)\n-            elif \"P\" in col.format:\n+            elif \"P\" in col.format or \"Q\" in col.format:\n                 diffs = (\n                     [\n                         idx\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-10097",
+    "model_patch": "diff --git a/django/core/validators.py b/django/core/validators.py\nindex 92394a7..99fce83 100644\n--- a/django/core/validators.py\n+++ b/django/core/validators.py\n@@ -94,7 +94,7 @@ class URLValidator(RegexValidator):\n \n     regex = _lazy_re_compile(\n         r'^(?:[a-z0-9\\.\\-\\+]*)://'  # scheme is validated separately\n-        r'(?:\\S+(?::\\S*)?@)?'  # user:pass authentication\n+        r'(?:[^\\s:@/?#]+(?::[^\\s:@/?#]*)?@)?'  # user:pass authentication\n         r'(?:' + ipv4_re + '|' + ipv6_re + '|' + host_re + ')'\n         r'(?::\\d{2,5})?'  # port\n         r'(?:[/?#][^\\s]*)?'  # resource path\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "django__django-10554",
+    "model_patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex a791908..ceb61ef 100644\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -23,6 +23,8 @@ FORCE = object()\n class SQLCompiler:\n     def __init__(self, query, connection, using):\n         self.query = query\n+        if self.query.combined_queries:\n+            self.query.combined_queries = tuple(q.clone() for q in self.query.combined_queries)\n         self.connection = connection\n         self.using = using\n         self.quote_cache = {'*': '*'}\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "django__django-11141",
+    "model_patch": "diff --git a/django/db/migrations/loader.py b/django/db/migrations/loader.py\nindex 8c30862..d075fcc 100644\n--- a/django/db/migrations/loader.py\n+++ b/django/db/migrations/loader.py\n@@ -84,11 +84,6 @@ class MigrationLoader:\n                     continue\n                 raise\n             else:\n-                # Empty directories are namespaces.\n-                # getattr() needed on PY36 and older (replace w/attribute access).\n-                if getattr(module, '__file__', None) is None:\n-                    self.unmigrated_apps.add(app_config.label)\n-                    continue\n                 # Module is not a package (e.g. migrations.py).\n                 if not hasattr(module, '__path__'):\n                     self.unmigrated_apps.add(app_config.label)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-11149",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-11211",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-11400",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-11490",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-11532",
+    "model_patch": "diff --git a/django/core/mail/utils.py b/django/core/mail/utils.py\nindex d18dfe4..49376ea 100644\n--- a/django/core/mail/utils.py\n+++ b/django/core/mail/utils.py\n@@ -12,9 +12,13 @@ class CachedDnsName:\n         return self.get_fqdn()\n \n     def get_fqdn(self):\n-        if not hasattr(self, '_fqdn'):\n-            self._fqdn = socket.getfqdn()\n-        return self._fqdn\n+        if not hasattr(self, '_fqdn') or self._fqdn is None:\n+            self._fqdn = punycode(socket.getfqdn())\n+        return punycode(self._fqdn)\n+\n+\n+def punycode(domain):\n+    return domain.encode('idna').decode('ascii')\n \n \n DNS_NAME = CachedDnsName()\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-11734",
+    "model_patch": "diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py\nindex 35f3c5e..aac1923 100644\n--- a/django/db/models/sql/query.py\n+++ b/django/db/models/sql/query.py\n@@ -1706,6 +1706,7 @@ class Query(BaseExpression):\n             filter_expr = (filter_lhs, OuterRef(filter_rhs.name))\n         # Generate the inner query.\n         query = Query(self.model)\n+        query.outer_query = self\n         query._filtered_relations = self._filtered_relations\n         query.add_filter(filter_expr)\n         query.clear_ordering(True)\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-12304",
+    "model_patch": "diff --git a/django/db/models/enums.py b/django/db/models/enums.py\nindex f48143d..e13bb4e 100644\n--- a/django/db/models/enums.py\n+++ b/django/db/models/enums.py\n@@ -6,6 +6,7 @@ __all__ = ['Choices', 'IntegerChoices', 'TextChoices']\n \n \n class ChoicesMeta(enum.EnumMeta):\n+    do_not_call_in_templates = True\n     \"\"\"A metaclass for creating a enum choices.\"\"\"\n \n     def __new__(metacls, classname, bases, classdict):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-12325",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-12419",
+    "model_patch": "diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py\nindex 09c9b95..8bb59a4 100644\n--- a/django/conf/global_settings.py\n+++ b/django/conf/global_settings.py\n@@ -637,6 +637,6 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = False\n SECURE_HSTS_PRELOAD = False\n SECURE_HSTS_SECONDS = 0\n SECURE_REDIRECT_EXEMPT = []\n-SECURE_REFERRER_POLICY = None\n+SECURE_REFERRER_POLICY = 'same-origin'\n SECURE_SSL_HOST = None\n SECURE_SSL_REDIRECT = False\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13112",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13158",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13343",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13363",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]

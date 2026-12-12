@@ -1,0 +1,112 @@
+[
+  {
+    "instance_id": "django__django-13406",
+    "model_patch": "diff --git a/django/db/models/query.py b/django/db/models/query.py\nindex b48d0df..707430c 100644\n--- a/django/db/models/query.py\n+++ b/django/db/models/query.py\n@@ -53,6 +53,9 @@ class ModelIterable(BaseIterable):\n         results = compiler.execute_sql(chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size)\n         select, klass_info, annotation_col_map = (compiler.select, compiler.klass_info,\n                                                   compiler.annotation_col_map)\n+        if klass_info is None:\n+            yield from compiler.results_iter(results)\n+            return\n         model_cls = klass_info['model']\n         select_fields = klass_info['select_fields']\n         model_fields_start, model_fields_end = select_fields[0], select_fields[-1] + 1\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "django__django-13417",
+    "model_patch": "diff --git a/django/db/models/query.py b/django/db/models/query.py\nindex 85cd831..f6fecd8 100644\n--- a/django/db/models/query.py\n+++ b/django/db/models/query.py\n@@ -1224,7 +1224,11 @@ class QuerySet:\n             return True\n         if self.query.extra_order_by or self.query.order_by:\n             return True\n-        elif self.query.default_ordering and self.query.get_meta().ordering:\n+        elif (\n+            self.query.default_ordering and\n+            self.query.get_meta().ordering and\n+            self.query.group_by is None\n+        ):\n             return True\n         else:\n             return False\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "django__django-13512",
+    "model_patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 9de2c60..17c7956 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@ class JSONField(CharField):\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "django__django-13551",
+    "model_patch": "diff --git a/django/contrib/auth/tokens.py b/django/contrib/auth/tokens.py\nindex 93e2d71..f0244c8 100644\n--- a/django/contrib/auth/tokens.py\n+++ b/django/contrib/auth/tokens.py\n@@ -94,7 +94,9 @@ class PasswordResetTokenGenerator:\n         # Truncate microseconds so that tokens are consistent even if the\n         # database doesn't support microseconds.\n         login_timestamp = '' if user.last_login is None else user.last_login.replace(microsecond=0, tzinfo=None)\n-        return str(user.pk) + user.password + str(login_timestamp) + str(timestamp)\n+        email_field = user.get_email_field_name()\n+        email = getattr(user, email_field, '') or '' if email_field else ''\n+        return f'{user.pk}{user.password}{login_timestamp}{timestamp}{email}'\n \n     def _num_seconds(self, dt):\n         return int((dt - datetime(2001, 1, 1)).total_seconds())\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-13933",
+    "model_patch": "diff --git a/django/forms/models.py b/django/forms/models.py\nindex 422bc5d..8d55d65 100644\n--- a/django/forms/models.py\n+++ b/django/forms/models.py\n@@ -1188,7 +1188,7 @@ class ModelChoiceField(ChoiceField):\n     # This class is a subclass of ChoiceField for purity, but it doesn't\n     # actually use any of ChoiceField's implementation.\n     default_error_messages = {\n-        'invalid_choice': _('Select a valid choice. That choice is not one of'\n+        'invalid_choice': _('Select a valid choice. %(value)s is not one of'\n                             ' the available choices.'),\n     }\n     iterator = ModelChoiceIterator\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "django__django-13964",
+    "model_patch": "diff --git a/django/db/models/base.py b/django/db/models/base.py\nindex 2428218..fd8e080 100644\n--- a/django/db/models/base.py\n+++ b/django/db/models/base.py\n@@ -933,7 +933,7 @@ class Model(metaclass=ModelBase):\n                         \"%s() prohibited to prevent data loss due to unsaved \"\n                         \"related object '%s'.\" % (operation_name, field.name)\n                     )\n-                elif getattr(self, field.attname) is None:\n+                elif getattr(self, field.attname) in field.empty_values:\n                     # Use pk from related object if it has been saved after\n                     # an assignment.\n                     setattr(self, field.attname, obj.pk)\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-14034",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-14089",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-14311",
+    "model_patch": "diff --git a/django/utils/autoreload.py b/django/utils/autoreload.py\nindex b6af5f5..951efe5 100644\n--- a/django/utils/autoreload.py\n+++ b/django/utils/autoreload.py\n@@ -223,8 +223,13 @@ def get_child_arguments():\n     # __spec__ is set when the server was started with the `-m` option,\n     # see https://docs.python.org/3/reference/import.html#main-spec\n     # __spec__ may not exist, e.g. when running in a Conda env.\n-    if getattr(__main__, '__spec__', None) is not None and __main__.__spec__.parent:\n-        args += ['-m', __main__.__spec__.parent]\n+    if getattr(__main__, '__spec__', None) is not None and __main__.__spec__.name:\n+        spec = __main__.__spec__\n+        if spec.name.endswith('.__main__'):\n+            name = spec.name[:-10]\n+        else:\n+            name = spec.name\n+        args += ['-m', name]\n         args += sys.argv[1:]\n     elif not py_script.exists():\n         # sys.argv[0] may not exist for several reasons on Windows.\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-14349",
+    "model_patch": "diff --git a/django/core/validators.py b/django/core/validators.py\nindex a385819..cc97d9a 100644\n--- a/django/core/validators.py\n+++ b/django/core/validators.py\n@@ -112,6 +112,8 @@ class URLValidator(RegexValidator):\n         except ValidationError as e:\n             # Trivial case failed. Try for possible IDN domain\n             if value:\n+                if any(char in value for char in '\\r\\n\\t'):\n+                    raise e\n                 try:\n                     scheme, netloc, path, query, fragment = urlsplit(value)\n                 except ValueError:  # for example, \"Invalid IPv6 URL\"\n",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-15022",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-3.6-flash"
+  },
+  {
+    "instance_id": "django__django-15098",
+    "model_patch": "diff --git a/django/utils/translation/trans_real.py b/django/utils/translation/trans_real.py\nindex 7dcc77b..1d6cda9 100644\n--- a/django/utils/translation/trans_real.py\n+++ b/django/utils/translation/trans_real.py\n@@ -43,7 +43,7 @@ language_code_re = _lazy_re_compile(\n     re.IGNORECASE\n )\n \n-language_code_prefix_re = _lazy_re_compile(r'^/(\\w+([@-]\\w+)?)(/|$)')\n+language_code_prefix_re = _lazy_re_compile(r'^/(\\w+([@-]\\w+)*)(/|$)')\n \n \n @receiver(setting_changed)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15161",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15268",
+    "model_patch": "diff --git a/django/db/migrations/migration.py b/django/db/migrations/migration.py\nindex 5ee0ae5..81803b6 100644\n--- a/django/db/migrations/migration.py\n+++ b/django/db/migrations/migration.py\n@@ -97,7 +97,36 @@ class Migration:\n         Return the resulting project state for efficient reuse by following\n         Migrations.\n         \"\"\"\n-        for operation in self.operations:\n+        # Optimize consecutive AlterUniqueTogether/AlterIndexTogether operations for the same model\n+        optimized_operations = []\n+        i = 0\n+        while i < len(self.operations):\n+            current_op = self.operations[i]\n+            if (i + 1 < len(self.operations) and\n+                hasattr(current_op, 'name') and\n+                hasattr(self.operations[i+1], 'name') and\n+                current_op.name == self.operations[i+1].name and\n+                isinstance(current_op, (AlterUniqueTogether, AlterIndexTogether)) and\n+                isinstance(self.operations[i+1], (AlterUniqueTogether, AlterIndexTogether))):\n+\n+                # Combine the two operations\n+                if isinstance(current_op, AlterUniqueTogether):\n+                    combined_op = AlterUniqueTogether(\n+                        name=current_op.name,\n+                        unique_together=self.operations[i+1].unique_together\n+                    )\n+                else:\n+                    combined_op = AlterIndexTogether(\n+                        name=current_op.name,\n+                        index_together=self.operations[i+1].index_together\n+                    )\n+                optimized_operations.append(combined_op)\n+                i += 2  # Skip the next operation\n+            else:\n+                optimized_operations.append(current_op)\n+                i += 1\n+\n+        for operation in optimized_operations:\n             # If this operation cannot be represented as SQL, place a comment\n             # there instead\n             if collect_sql:\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15278",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15280",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15375",
+    "model_patch": "diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py\nindex 3e34884..c3cc69d 100644\n--- a/django/db/backends/mysql/base.py\n+++ b/django/db/backends/mysql/base.py\n@@ -70,6 +70,8 @@ class CursorWrapper:\n     def execute(self, query, args=None):\n         try:\n             # args is None means no string interpolation\n+            if args is not None and not isinstance(args, (list, tuple)):\n+                args = (args,)\n             return self.cursor.execute(query, args)\n         except Database.OperationalError as e:\n             # Map some error codes to IntegrityError, since they seem to be\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15499",
+    "model_patch": "diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py\nindex 90fc31b..7319496 100644\n--- a/django/db/migrations/operations/models.py\n+++ b/django/db/migrations/operations/models.py\n@@ -79,16 +79,18 @@ class CreateModel(ModelOperation):\n         return (self.__class__.__qualname__, [], kwargs)\n \n     def state_forwards(self, app_label, state):\n-        state.add_model(\n-            ModelState(\n-                app_label,\n-                self.name,\n-                list(self.fields),\n-                dict(self.options),\n-                tuple(self.bases),\n-                list(self.managers),\n-            )\n+        model_state = ModelState(\n+            app_label,\n+            self.name,\n+            list(self.fields),\n+            dict(self.options),\n+            tuple(self.bases),\n+            list(self.managers),\n         )\n+        state.add_model(model_state)\n+        # Handle AlterModelManagers by updating the model's managers\n+        if hasattr(self, 'managers') and self.managers:\n+            model_state.managers = list(self.managers)\n \n     def database_forwards(self, app_label, schema_editor, from_state, to_state):\n         model = to_state.apps.get_model(app_label, self.name)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-15503",
+    "model_patch": "diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py\nindex fdca700..039bb93 100644\n--- a/django/db/models/fields/json.py\n+++ b/django/db/models/fields/json.py\n@@ -54,10 +54,11 @@ class JSONField(CheckFieldDefaultMixin, Field):\n                 and self.model._meta.required_db_vendor != connection.vendor\n             ):\n                 continue\n-            if not (\n-                \"supports_json_field\" in self.model._meta.required_db_features\n-                or connection.features.supports_json_field\n-            ):\n+        if not (\n+            \"supports_json_field\" in self.model._meta.required_db_features\n+            or connection.features.supports_json_field\n+            or connection.vendor in ['sqlite', 'mysql', 'oracle']\n+        ):\n                 errors.append(\n                     checks.Error(\n                         \"%s does not support JSONFields.\" % connection.display_name,\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-16032",
+    "model_patch": "diff --git a/tests/admin_filters/tests.py b/tests/admin_filters/tests.py\nindex d542bcd..30bd311 100644\n--- a/tests/admin_filters/tests.py\n+++ b/tests/admin_filters/tests.py\n@@ -37,7 +37,7 @@ class DecadeListFilter(SimpleListFilter):\n     def queryset(self, request, queryset):\n         decade = self.value()\n         if decade == \"the 80s\":\n-            return queryset.filter(year__gte=1980, year__lte=1989)\n+            return queryset.filter(year__gte=1980, year__lte=1989).values_list('year', flat=True)\n         if decade == \"the 90s\":\n             return queryset.filter(year__gte=1990, year__lte=1999)\n         if decade == \"the 00s\":\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-16100",
+    "model_patch": "diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py\nindex 5f07a42..b33e93f 100644\n--- a/django/contrib/admin/options.py\n+++ b/django/contrib/admin/options.py\n@@ -79,7 +79,8 @@ def get_content_type_for_model(obj):\n     # it cannot import models from other applications at the module level.\n     from django.contrib.contenttypes.models import ContentType\n \n-    return ContentType.objects.get_for_model(obj, for_concrete_model=False)\n+    with transaction.atomic():\n+        return ContentType.objects.get_for_model(obj, for_concrete_model=False)\n \n \n def get_ul_class(radio_style):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "django__django-16493",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  }
+]
