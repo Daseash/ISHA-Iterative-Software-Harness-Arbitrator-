@@ -90,12 +90,16 @@ def test_coder_chain_excludes_flash_lite_and_supports_paid_openrouter(monkeypatc
 
 def test_402_marks_only_model_dead_and_rotates_gemini_keys(monkeypatch):
     from types import SimpleNamespace
+    import src.key_pools as kp
 
     cfg = _reload_config(monkeypatch)
     cfg.reset_provider_state()
     cfg.clear_dead_models()
     monkeypatch.setattr(cfg, "OFFLINE_MODE", False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "or-key-1")
+    monkeypatch.setattr(kp, "_openrouter_key_pool", ["or-key-1"])
     monkeypatch.setattr(cfg, "_openrouter_key_pool", ["or-key-1"])
+    monkeypatch.setattr(kp, "_gemini_key_pool", ["gem-key-1", "gem-key-2"])
     monkeypatch.setattr(cfg, "_gemini_key_pool", ["gem-key-1", "gem-key-2"])
 
     def fake_or_completion(**kwargs):
