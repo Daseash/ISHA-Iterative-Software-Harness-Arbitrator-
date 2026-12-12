@@ -12,6 +12,7 @@ on:
           - s1-s4
           - s5-s10
           - verified-mini
+          - verified-s3
           - live30
       repair_rounds:
         description: "Execution-feedback repair turns (4 = 5 total turns)"
@@ -99,21 +100,21 @@ jobs:
           ISHA_MODEL_TIMEOUT: "60"
           ISHA_INSTANCE_BUDGET_S: "420"
         run: |
-          python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v2 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
+          python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v3 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
       - name: Docker evaluation ${{ matrix.session }}
         env:
           PYTHONPATH: "."
           ISHA_EVAL_CHUNK_SIZE: "4"
         run: |
-          python -m src.bench.harness_eval --run-id lite300-${{ matrix.session }}-v2
+          python -m src.bench.harness_eval --run-id lite300-${{ matrix.session }}-v3
       - name: Upload ${{ matrix.session }} artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v2-lite-${{ matrix.session }}
+          name: v3-lite-${{ matrix.session }}
           path: |
-            results/lite300-${{ matrix.session }}-v2/harness_report.json
-            results/lite300-${{ matrix.session }}-v2/predictions.json
+            results/lite300-${{ matrix.session }}-v3/harness_report.json
+            results/lite300-${{ matrix.session }}-v3/predictions.json
           if-no-files-found: ignore
 
   lite-s5-s10:
@@ -122,6 +123,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - session: s5
@@ -195,21 +197,21 @@ jobs:
           ISHA_MODEL_TIMEOUT: "60"
           ISHA_INSTANCE_BUDGET_S: "420"
         run: |
-          python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v2 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
+          python -m src.bench.runner --run-id lite300-${{ matrix.session }}-v3 --slice-file data/slices/unsolved-${{ matrix.session }}.json --limit 30 --workers 1 --no-prefilter
       - name: Docker evaluation ${{ matrix.session }}
         env:
           PYTHONPATH: "."
           ISHA_EVAL_CHUNK_SIZE: "4"
         run: |
-          python -m src.bench.harness_eval --run-id lite300-${{ matrix.session }}-v2
+          python -m src.bench.harness_eval --run-id lite300-${{ matrix.session }}-v3
       - name: Upload ${{ matrix.session }} artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v2-lite-${{ matrix.session }}
+          name: v3-lite-${{ matrix.session }}
           path: |
-            results/lite300-${{ matrix.session }}-v2/harness_report.json
-            results/lite300-${{ matrix.session }}-v2/predictions.json
+            results/lite300-${{ matrix.session }}-v3/harness_report.json
+            results/lite300-${{ matrix.session }}-v3/predictions.json
           if-no-files-found: ignore
 
   verified-mini-v2:
@@ -218,6 +220,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3]
     steps:
@@ -295,12 +298,89 @@ jobs:
             results/verified-mini-v2-s${{ matrix.shard }}/predictions.json
           if-no-files-found: ignore
 
+  verified-s3-v2:
+    if: ${{ inputs.target == 'verified-s3' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Build unsolved Verified-mini shard 3
+        run: |
+          python scripts/build_verified_mini.py --out data/slices/verified-mini.json --seed 42 --count 100
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          ids = json.loads(Path("data/slices/verified-mini.json").read_text(encoding="utf-8"))
+          resolved = set()
+          for rp in Path("results").glob("verified-mini*/harness_report.json"):
+              try:
+                  resolved.update(json.loads(rp.read_text(encoding="utf-8")).get("resolved_ids", []))
+              except Exception:
+                  pass
+          chunk = [i for i in ids[75:100] if i not in resolved]
+          Path("data/slices/verified-mini-v2-s3.json").write_text(json.dumps(chunk, indent=2) + "\n", encoding="utf-8")
+          print(f"Verified-mini shard 3 unsolved: {len(chunk)} / 25")
+          PY
+      - name: Run Verified-mini shard 3
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          MISTRAL_API_KEYS: ${{ secrets.MISTRAL_API_KEYS }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
+          ISHA_MEMORY_FROZEN: "1"
+          ISHA_MODE: "cloud"
+          ISHA_VERIFY: "1"
+          ISHA_BENCH_MODE: "1"
+          ISHA_CANDIDATES: "3"
+          ISHA_REPAIR_ROUNDS: ${{ inputs.repair_rounds }}
+          ISHA_VERIFY_KEEP_IMAGES: "0"
+          ISHA_MODEL_TIMEOUT: "60"
+          ISHA_INSTANCE_BUDGET_S: "420"
+        run: |
+          python -m src.bench.runner --run-id verified-mini-v2-s3 --slice-file data/slices/verified-mini-v2-s3.json --limit 25 --workers 1 --no-prefilter
+      - name: Docker evaluation shard 3
+        env:
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Verified"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python -m src.bench.harness_eval --run-id verified-mini-v2-s3
+      - name: Upload shard 3 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-verified-s3
+          path: |
+            results/verified-mini-v2-s3/harness_report.json
+            results/verified-mini-v2-s3/predictions.json
+          if-no-files-found: ignore
+
   live30-v2:
     if: ${{ inputs.target == 'live30' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3, 4, 5]
     steps:
@@ -343,6 +423,7 @@ jobs:
           s = int("${{ matrix.shard }}")
           Path("data/live30_shard.json").write_text(json.dumps(cases[s*5:(s+1)*5], indent=2) + "\n", encoding="utf-8")
           PY
+          rm -rf results/live30_s${{ matrix.shard }}
           python scripts/realworld.py --cases data/live30_shard.json --out results/live30_s${{ matrix.shard }}
       - name: Upload live30 artifact
         if: always()
@@ -355,7 +436,7 @@ jobs:
           if-no-files-found: ignore
 
   commit-results:
-    needs: [lite-s1-s4, lite-s5-s10, verified-mini-v2, live30-v2]
+    needs: [lite-s1-s4, lite-s5-s10, verified-mini-v2, verified-s3-v2, live30-v2]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -371,6 +452,7 @@ jobs:
         run: |
           mkdir -p _v2_dl
           gh run download ${{ github.run_id }} -R ${{ github.repository }} -p "v2-*" -D _v2_dl || true
+          gh run download ${{ github.run_id }} -R ${{ github.repository }} -p "v3-*" -D _v2_dl || true
           python - <<'PY'
           import json
           import shutil
@@ -384,6 +466,8 @@ jobs:
                   name = art.name
                   if name.startswith("v2-lite-"):
                       run_dir = Path("results") / f"lite300-{name[len('v2-lite-'):]}-v2"
+                  elif name.startswith("v3-lite-"):
+                      run_dir = Path("results") / f"lite300-{name[len('v3-lite-'):]}-v3"
                   elif name.startswith("v2-verified-"):
                       run_dir = Path("results") / f"verified-mini-v2-{name[len('v2-verified-'):]}"
                   elif name.startswith("v2-live30-"):
