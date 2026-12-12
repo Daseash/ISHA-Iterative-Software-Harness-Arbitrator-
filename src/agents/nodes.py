@@ -513,67 +513,150 @@ def candidate_node(state: AgentState) -> AgentState:
 
     if not survivors and ordered and not _skip_repair_for_budget():
         best = ordered[0]
-        # Run one repair round on the best candidate
-        print(f"[arbitrator] no candidate survived; running 1 repair round on candidate #{best.index}...", file=sys.stderr)
-        try:
+        max_repair_rounds = max(0, int(os.getenv("ISHA_REPAIR_ROUNDS", "4")))
+        if max_repair_rounds > 0:
             from src.agents.candidates import _apply, _reset
-            from src.bench.gates import changed_files, compile_gate, diff_stats
+            from src.bench.gates import changed_files, compile_gate, diff_stats, format_gate_errors_with_context
+            from src.config import CODER_CHAIN
 
-            err_hint = ""
-            if best.repro.get("after_output"):
-                err_hint = "TRIMMED TEST TRACEBACK:\n" + trim_traceback(best.repro["after_output"])
-            elif best.gate_errors:
-                from src.bench.gates import format_gate_errors_with_context
-                gate_ctx = format_gate_errors_with_context(best.worktree, best.gate_errors) if best.worktree else ""
-                err_hint = "STATIC GATE ERRORS:\n" + (gate_ctx or "\n".join(best.gate_errors))
-            elif best.apply_message:
-                err_hint = "APPLY ERROR:\n" + best.apply_message
-            else:
-                err_hint = "Previous patch failed verification."
-
-            repair_prompt = f"\n\nNO CANDIDATE SURVIVED. Final repair attempt on best candidate:\n{err_hint}\nProduce a corrected minimal diff."
-            raw = call_coder(
-                build_coder_prompt(state, strategy=best.strategy, extra_hint=repair_prompt),
-                temperature=best.temperature,
-                model=best.model or None,
+            best_valid_snapshot = (
+                {
+                    "patch": best.patch,
+                    "apply_ok": best.apply_ok,
+                    "gate_ok": best.gate_ok,
+                    "gate_errors": list(best.gate_errors),
+                    "changed": list(best.changed),
+                    "added": best.added,
+                    "removed": best.removed,
+                    "rounds": best.rounds,
+                    "model": best.model,
+                    "repro": dict(best.repro),
+                    "regression_count": best.regression_count,
+                }
+                if (best.gate_ok and best.patch)
+                else None
             )
-            repaired_patch = _extract_diff(raw)
-            if repaired_patch and best.worktree and Path(best.worktree).exists():
+            repair_models: list[str] = []
+            if best.model:
+                repair_models.append(best.model)
+            for _m in CODER_CHAIN:
+                if _m not in repair_models:
+                    repair_models.append(_m)
+
+            prior_failures: list[str] = []
+            last_turn_error = ""
+            prev_err_sig = ""
+            same_err_streak = 0
+
+            for repair_round in range(1, max_repair_rounds + 1):
+                if _skip_repair_for_budget():
+                    break
+                if last_turn_error:
+                    err_hint = last_turn_error
+                elif best.repro.get("after_output"):
+                    err_hint = "TRIMMED TEST TRACEBACK:\n" + trim_traceback(best.repro["after_output"])
+                elif best.gate_errors:
+                    gate_ctx = format_gate_errors_with_context(best.worktree, best.gate_errors) if best.worktree else ""
+                    err_hint = "STATIC GATE ERRORS:\n" + (gate_ctx or "\n".join(best.gate_errors))
+                elif best.apply_message:
+                    err_hint = "APPLY ERROR:\n" + best.apply_message
+                else:
+                    err_hint = "Previous patch failed verification."
+
+                if err_hint == prev_err_sig:
+                    same_err_streak += 1
+                    if same_err_streak >= 3:
+                        print(f"[arbitrator] candidate #{best.index} repeated identical error 3x; stopping repair", file=sys.stderr)
+                        break
+                else:
+                    same_err_streak = 0
+                    prev_err_sig = err_hint
+
+                turn_model = repair_models[(repair_round - 1) % len(repair_models)] if repair_models else (best.model or None)
+                prior_ctx = ""
+                if prior_failures:
+                    prior_ctx = "\n\nPRIOR FAILED ATTEMPTS (do not repeat):\n- " + "\n- ".join(prior_failures[-2:])
+                repair_prompt = (
+                    f"\n\nNO CANDIDATE SURVIVED. REPAIR TURN {repair_round}/{max_repair_rounds} "
+                    f"on best candidate:\n{err_hint}{prior_ctx}\nProduce a corrected minimal diff."
+                )
+                print(
+                    f"[arbitrator] repair turn {repair_round}/{max_repair_rounds} on candidate #{best.index} ({turn_model or 'default'})...",
+                    file=sys.stderr,
+                )
+                try:
+                    raw = call_coder(
+                        build_coder_prompt(state, strategy=best.strategy, extra_hint=repair_prompt),
+                        temperature=best.temperature,
+                        model=turn_model,
+                    )
+                except Exception as exc:
+                    print(f"[arbitrator] repair turn {repair_round} coder error on candidate #{best.index}: {exc}", file=sys.stderr)
+                    break
+
+                repaired_patch = _extract_diff(raw)
+                if not repaired_patch:
+                    last_turn_error = "Model output contained no valid unified diff."
+                    prior_failures.append(f"Turn {repair_round}: empty diff")
+                    continue
+                if not (best.worktree and Path(best.worktree).exists()):
+                    break
+
                 _reset(best.worktree)
                 ok, msg = _apply(best.worktree, repaired_patch)
-                if ok:
-                    gate = compile_gate(best.worktree, repaired_patch, baseline_repo=state.repo_path)
-                    if gate.ok:
-                        best.patch = repaired_patch
-                        best.apply_ok = True
-                        best.gate_ok = True
-                        best.changed = changed_files(repaired_patch)
-                        best.added, best.removed = diff_stats(repaired_patch)
-                        best.rounds += 1
-                        # If repro was previously run and available, re-verify
-                        if best.repro.get("available") and verify_on:
-                            try:
-                                from src.bench import verify as vfy
-                                from src.bench.dataset import load_records
+                if not ok:
+                    last_turn_error = f"APPLY ERROR:\n{msg}"
+                    prior_failures.append(f"Turn {repair_round}: apply failed ({msg[:120]})")
+                    continue
 
-                                wanted = state.instance_id
-                                record = next((r for r in load_records() if r["instance_id"] == wanted), None)
-                                if record and record.get("image"):
-                                    touched = vfy.touched_targets(record, best.changed, state.repo_path)
-                                    best.repro = vfy.verify_instance(
-                                        record,
-                                        state.regression_test,
-                                        best.patch,
-                                        touched_targets=touched,
-                                    )
-                                    best.regression_count = best.repro.get("regressions", 0)
-                            except Exception:
-                                pass
-                        if is_survivor(best):
-                            survivors = [best]
-                            ordered = [best] + [c for c in ordered if c is not best]
-        except Exception as exc:
-            print(f"[arbitrator] repair round on best candidate #{best.index} failed: {exc}", file=sys.stderr)
+                gate = compile_gate(best.worktree, repaired_patch, baseline_repo=state.repo_path)
+                if not gate.ok:
+                    gate_ctx = format_gate_errors_with_context(best.worktree, gate.errors)
+                    last_turn_error = "STATIC GATE ERRORS:\n" + (gate_ctx or "\n".join(gate.errors))
+                    prior_failures.append(f"Turn {repair_round}: static gate failed ({'; '.join(gate.errors[:2])})")
+                    continue
+
+                last_turn_error = ""
+                best.patch = repaired_patch
+                best.apply_ok = True
+                best.gate_ok = True
+                best.gate_errors = []
+                best.changed = changed_files(repaired_patch)
+                best.added, best.removed = diff_stats(repaired_patch)
+                best.rounds += 1
+                if turn_model:
+                    best.model = turn_model
+                best_valid_snapshot = {
+                    "patch": best.patch,
+                    "apply_ok": best.apply_ok,
+                    "gate_ok": best.gate_ok,
+                    "gate_errors": [],
+                    "changed": list(best.changed),
+                    "added": best.added,
+                    "removed": best.removed,
+                    "rounds": best.rounds,
+                    "model": best.model,
+                    "repro": dict(best.repro),
+                    "regression_count": best.regression_count,
+                }
+
+                if verify_on:
+                    _reverify_candidate(state, best)
+
+                if is_survivor(best):
+                    survivors = [best]
+                    ordered = [best] + [c for c in ordered if c is not best]
+                    print(
+                        f"[arbitrator] candidate #{best.index} survived on repair turn {repair_round}/{max_repair_rounds}",
+                        file=sys.stderr,
+                    )
+                    break
+                fail_detail = trim_traceback(best.repro.get("after_output", ""))[:160] or best.repro.get("reason", "verification failed")
+                prior_failures.append(f"Turn {repair_round} ({turn_model or 'default'}): {fail_detail}")
+
+            if not survivors and best_valid_snapshot is not None and not (best.gate_ok and best.patch):
+                for _k, _v in best_valid_snapshot.items():
+                    setattr(best, _k, _v)
 
     state.candidates = [c.as_dict() for c in ordered]
     winner = None
@@ -648,6 +731,75 @@ def candidate_node(state: AgentState) -> AgentState:
     return state
 
 
+def _verify_local_worktree(state: AgentState, cand) -> None:
+    """Run local repo tests inside a candidate's worktree for non-SWE-bench repos."""
+    from src.tools.repo_env import detect_test_dir, run_repo_tests
+    from src.agents.candidates import _apply
+
+    test_dir = detect_test_dir(state.repo_path) or "tests"
+    wt = cand.worktree if (cand.worktree and Path(cand.worktree).exists()) else None
+    created_sandbox = None
+    if wt is None:
+        created_sandbox = make_sandbox(state.repo_path)
+        ok, msg = _apply(created_sandbox, cand.patch)
+        if not ok:
+            cand.repro = {"available": True, "passed": False, "after_ok": False, "runner": "worktree", "reason": f"apply failed: {msg}"}
+            return
+        wt = created_sandbox
+    try:
+        test_targets = []
+        if state.regression_test:
+            rel_repro = f"{test_dir.strip('/')}/test_isha_generated_repro.py"
+            repro_path = Path(wt) / rel_repro
+            repro_path.parent.mkdir(parents=True, exist_ok=True)
+            repro_path.write_text(state.regression_test, encoding="utf-8")
+            test_targets.append(rel_repro)
+        for ch in (cand.changed or []):
+            stem = Path(ch).stem
+            candidate_test = Path(wt) / test_dir / f"test_{stem}.py"
+            if candidate_test.is_file():
+                test_targets.append(f"{test_dir.strip('/')}/test_{stem}.py")
+        res = run_repo_tests(wt, targets=test_targets or None)
+        passed = bool(res.get("passed", False))
+        cand.repro = {
+            "available": True,
+            "passed": passed,
+            "after_ok": passed,
+            "runner": res.get("runner", "pytest"),
+            "after_output": res.get("output", ""),
+        }
+    except Exception as exc:
+        cand.repro = {"available": True, "passed": False, "after_ok": False, "runner": "worktree", "reason": str(exc)}
+    finally:
+        if created_sandbox:
+            shutil.rmtree(created_sandbox, ignore_errors=True)
+
+
+def _reverify_candidate(state: AgentState, cand) -> None:
+    """Re-verify a repaired candidate in Docker (SWE-bench) or local worktree."""
+    record = None
+    try:
+        from src.bench.dataset import load_records
+        record = next((r for r in load_records() if r["instance_id"] == state.instance_id), None)
+    except Exception:
+        record = None
+    if record and record.get("image"):
+        try:
+            from src.bench import verify as vfy
+            touched = vfy.touched_targets(record, cand.changed, state.repo_path)
+            cand.repro = vfy.verify_instance(
+                record,
+                state.regression_test,
+                cand.patch,
+                touched_targets=touched,
+            )
+            cand.regression_count = cand.repro.get("regressions", 0)
+        except Exception:
+            pass
+    else:
+        _verify_local_worktree(state, cand)
+
+
 def _verify_candidates(state: AgentState, candidates) -> None:
     """Run the repro test inside the instance image for each valid candidate."""
     from src.bench import verify as vfy
@@ -665,47 +817,8 @@ def _verify_candidates(state: AgentState, candidates) -> None:
     except Exception:
         record = None
     if not record:
-        from src.tools.repo_env import detect_test_dir, run_repo_tests
-        from src.agents.candidates import _apply
-
-        test_dir = detect_test_dir(state.repo_path) or "tests"
         for cand in valid:
-            wt = cand.worktree if (cand.worktree and Path(cand.worktree).exists()) else None
-            created_sandbox = None
-            if wt is None:
-                created_sandbox = make_sandbox(state.repo_path)
-                ok, msg = _apply(created_sandbox, cand.patch)
-                if not ok:
-                    cand.repro = {"available": True, "passed": False, "after_ok": False, "runner": "worktree", "reason": f"apply failed: {msg}"}
-                    continue
-                wt = created_sandbox
-            try:
-                test_targets = []
-                if state.regression_test:
-                    rel_repro = f"{test_dir.strip('/')}/test_isha_generated_repro.py"
-                    repro_path = Path(wt) / rel_repro
-                    repro_path.parent.mkdir(parents=True, exist_ok=True)
-                    repro_path.write_text(state.regression_test, encoding="utf-8")
-                    test_targets.append(rel_repro)
-                for ch in (cand.changed or []):
-                    stem = Path(ch).stem
-                    candidate_test = Path(wt) / test_dir / f"test_{stem}.py"
-                    if candidate_test.is_file():
-                        test_targets.append(f"{test_dir.strip('/')}/test_{stem}.py")
-                res = run_repo_tests(wt, targets=test_targets or None)
-                passed = bool(res.get("passed", False))
-                cand.repro = {
-                    "available": True,
-                    "passed": passed,
-                    "after_ok": passed,
-                    "runner": res.get("runner", "pytest"),
-                    "after_output": res.get("output", ""),
-                }
-            except Exception as exc:
-                cand.repro = {"available": True, "passed": False, "after_ok": False, "runner": "worktree", "reason": str(exc)}
-            finally:
-                if created_sandbox:
-                    shutil.rmtree(created_sandbox, ignore_errors=True)
+            _verify_local_worktree(state, cand)
         return
     if not record.get("image"):
         for cand in candidates:

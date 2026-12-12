@@ -20,10 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 AGENT_NAME = os.getenv("AGENT_NAME", "ISHA")
 TARGET_REPO_PATH = os.getenv("TARGET_REPO_PATH", ".")
-# ── Runtime Mode & Concurrency ─────────────────────────────────────────────
-# cloud       : cloud providers only (default)
-# hybrid      : trained specialists + cloud LLM fallbacks
-# self-hosted : every LLM call goes to the Modal vLLM endpoint
+# Runtime Mode & Concurrency: cloud | hybrid | self-hosted
 ISHA_MODE = os.getenv("ISHA_MODE", "cloud").strip().lower()
 if ISHA_MODE not in {"cloud", "hybrid", "self-hosted"}:
     ISHA_MODE = "cloud"
@@ -36,14 +33,27 @@ def _parse_chain(primary_env: str, primary_default: str, fallbacks_env: str, fal
     primary = os.getenv(primary_env, primary_default)
     fallbacks = [m.strip() for m in os.getenv(fallbacks_env, fallbacks_default).split(",") if m.strip()]
     return [primary] + fallbacks
+_OR_FREE_CODER = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+_OR_PAID_CODERS = (
+    ["openrouter/qwen/qwen3-coder", "openrouter/deepseek/deepseek-chat"]
+    if os.getenv("ISHA_OPENROUTER_PAID", "0") == "1"
+    else []
+)
 PLANNER_CHAIN = _parse_chain(
     "ISHA_PLANNER_MODEL", "gemini/gemini-3.6-flash",
-    "ISHA_PLANNER_FALLBACKS", "gemini/gemini-3.5-flash,groq/openai/gpt-oss-120b,gemini/gemini-3.5-flash-lite,groq/qwen/qwen3.8-27b",
+    "ISHA_PLANNER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3.5-flash,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
 )
 CODER_CHAIN = _parse_chain(
-    "ISHA_CODER_MODEL", "gemini/gemini-3.6-flash",
-    "ISHA_CODER_FALLBACKS", "gemini/gemini-3.5-flash,groq/openai/gpt-oss-120b,groq/qwen/qwen3.8-27b,gemini/gemini-3.5-flash-lite",
+    "ISHA_CODER_MODEL", "groq/openai/gpt-oss-120b",
+    "ISHA_CODER_FALLBACKS", f"gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b,gemini/gemini-3.5-flash,{_OR_FREE_CODER}",
 )
+if _OR_PAID_CODERS and ISHA_MODE != "self-hosted":
+    for _m in _OR_PAID_CODERS:
+        if _m not in CODER_CHAIN:
+            CODER_CHAIN.append(_m)
+if (os.getenv("MISTRAL_API_KEYS") or os.getenv("MISTRAL_API_KEY")) and ISHA_MODE != "self-hosted":
+    if "mistral/codestral-latest" not in CODER_CHAIN:
+        CODER_CHAIN.append("mistral/codestral-latest")
 LOCALIZER_CHAIN = _parse_chain(
     "ISHA_LOCALIZER_MODEL", "gemini/gemini-3.5-flash-lite",
     "ISHA_LOCALIZER_FALLBACKS", "gemini/gemini-3.6-flash,gemini/gemini-3.5-flash,groq/qwen/qwen3.8-27b",
@@ -54,7 +64,7 @@ CRITIC_CHAIN = _parse_chain(
 )
 REPRO_CHAIN = _parse_chain(
     "ISHA_REPRO_MODEL", "groq/openai/gpt-oss-120b",
-    "ISHA_REPRO_FALLBACKS", "groq/qwen/qwen3.8-27b,gemini/gemini-3.5-flash",
+    "ISHA_REPRO_FALLBACKS", f"groq/qwen/qwen3.8-27b,gemini/gemini-3.6-flash,gemini/gemini-3.5-flash,{_OR_FREE_CODER}",
 )
 if ISHA_MODE == "self-hosted":
     _SELF_HOSTED_MODEL = "openai/isha-coder-7b-dpo"
@@ -80,14 +90,14 @@ DEFAULT_CANDIDATES = int(os.getenv("ISHA_CANDIDATES", "3"))
 DEFAULT_IMPROVE_ROUNDS = int(os.getenv("ISHA_IMPROVE_ROUNDS", "3"))
 DEFAULT_CONVERGENCE_DELTA = float(os.getenv("ISHA_CONVERGENCE_DELTA", "0.0"))
 from src.key_pools import (  # noqa: E402, F401
-    CEREBRAS_API_KEY, GOOGLE_API_KEY, GROQ_API_KEY, LLM_ENABLED, OFFLINE_MODE,
+    CEREBRAS_API_KEY, GOOGLE_API_KEY, GROQ_API_KEY, LLM_ENABLED, MISTRAL_API_KEY, OFFLINE_MODE,
     OPENROUTER_API_KEY, _cerebras_key_lock, _cerebras_key_pool, _check_and_reload_keys_from_env,
     _dead_gemini_keys, _dead_gemini_keys_by_model, _dead_groq_keys, _dead_groq_keys_by_model,
     _gemini_key_counter, _gemini_key_lock, _gemini_key_pool, _groq_key_counter, _groq_key_lock,
-    _groq_key_death_time, _groq_key_pool, _key_death_time, _next_from_pool,
+    _groq_key_death_time, _groq_key_pool, _key_death_time, _mistral_key_pool, _next_from_pool,
     _openrouter_key_lock, _openrouter_key_pool, _rotate_gemini_key, get_next_cerebras_key,
-    get_next_gemini_key, get_next_groq_key, get_next_openrouter_key, mark_gemini_key_dead,
-    mark_groq_key_dead, reset_key_pools,
+    get_next_gemini_key, get_next_groq_key, get_next_mistral_key, get_next_openrouter_key,
+    mark_gemini_key_dead, mark_groq_key_dead, reset_key_pools,
 )
 try:
     import litellm
@@ -172,6 +182,7 @@ def _sleep_interruptible(seconds: float) -> bool:
 _AUTH_FATAL_TYPES = ("AuthenticationError", "PermissionDeniedError")
 _MODEL_FATAL_TYPES = ("NotFoundError", "BadRequestError")
 _QUOTA_HINTS = ("resource_exhausted", "quota", "insufficient_quota", "billing", "exceeded your current quota")
+_PAYMENT_HINTS = ("402", "payment required", "insufficient credits", "more credits", "requires more credits", "credit balance")
 _RETRYABLE_HINTS = ("429", "rate_limit", "rate limit", "too many requests", "timeout", "timed out", "502", "503", "504", "overloaded", "unavailable", "connection")
 _RATE_LIMIT_HINTS = ("429", "rate_limit", "rate limit", "too many requests", "tpm", "rpm", "requests per minute", "tokens per minute")
 _MAX_ATTEMPTS = int(os.getenv("ISHA_MODEL_MAX_ATTEMPTS", "2"))
@@ -191,6 +202,9 @@ def _provider(model: str) -> str:
 def _is_rate_limit(exc: Exception) -> bool:
     msg = str(exc).lower()
     return type(exc).__name__ == "RateLimitError" or any(h in msg for h in _RATE_LIMIT_HINTS)
+def _is_payment_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(h in msg for h in _PAYMENT_HINTS)
 def _quota_fatal(exc: Exception) -> bool:
     msg = str(exc).lower()
     if _is_rate_limit(exc):
@@ -322,32 +336,29 @@ def _call_chain(chain: list[str], role: str, prompt: str, temperature: float | N
         if cached is not None:
             _log_model(role, model, "primary" if idx == 0 else f"fallback-{idx}", 1)
             return cached
+        if (prov == "openrouter" and not get_next_openrouter_key() and not os.getenv("OPENROUTER_API_KEY")) or (prov == "mistral" and not get_next_mistral_key() and not os.getenv("MISTRAL_API_KEY")):
+            continue
         cd = _cooldown_remaining(prov, model)
         if cd > 0:
             _sleep_interruptible(min(cd, 2.0))
-        for attempt in range(1, _MAX_ATTEMPTS + 1):
+        max_attempts = max(_MAX_ATTEMPTS, 3) if (prov == "gemini" and len(_gemini_key_pool) > 1) or (prov == "groq" and len(_groq_key_pool) > 1) else _MAX_ATTEMPTS
+        for attempt in range(1, max_attempts + 1):
             if is_cancelled() or _attempt_deadline_hit():
                 break
             _pace_provider(prov)
             kwargs: dict = {"model": model, "messages": [{"role": "user", "content": prompt}], "timeout": timeout}
             if temperature is not None:
                 kwargs["temperature"] = temperature
-            if prov == "gemini":
-                k = get_next_gemini_key(model)
-                if k:
-                    kwargs["api_key"] = k
-            elif prov == "groq":
-                k = get_next_groq_key(model)
-                if k:
-                    kwargs["api_key"] = k
-            elif prov == "openrouter":
-                k = get_next_openrouter_key()
-                if k:
-                    kwargs["api_key"] = k
-            elif prov == "cerebras":
-                k = get_next_cerebras_key()
-                if k:
-                    kwargs["api_key"] = k
+            used_key = (
+                get_next_gemini_key(model) if prov == "gemini"
+                else get_next_groq_key(model) if prov == "groq"
+                else get_next_openrouter_key() if prov == "openrouter"
+                else get_next_cerebras_key() if prov == "cerebras"
+                else get_next_mistral_key() if prov == "mistral"
+                else None
+            )
+            if used_key:
+                kwargs["api_key"] = used_key
             t0 = time.monotonic()
             try:
                 _call_event(role, model, prov, "start", f"attempt={attempt}")
@@ -374,6 +385,19 @@ def _call_chain(chain: list[str], role: str, prompt: str, temperature: float | N
                 kind = "rate_limit" if _is_rate_limit(exc) else ("timeout" if "timeout" in str(exc).lower() else "error")
                 _record_api_event(prov, kind, lat)
                 _call_event(role, model, prov, kind, str(exc)[:160], attempt=attempt)
+                if _is_payment_error(exc):
+                    _dead_models.add(model)
+                    break
+                if prov == "gemini" and used_key and (_is_rate_limit(exc) or _quota_fatal(exc)):
+                    if mark_gemini_key_dead(used_key, model=model):
+                        continue
+                    _note_rate_limit(prov, model=model)
+                    break
+                if prov == "groq" and used_key and (_is_rate_limit(exc) or _quota_fatal(exc)):
+                    if mark_groq_key_dead(used_key, model=model):
+                        continue
+                    _note_rate_limit(prov, model=model)
+                    break
                 if _is_rate_limit(exc):
                     _note_rate_limit(prov, model=model)
                 if _provider_fatal(exc):
@@ -382,7 +406,7 @@ def _call_chain(chain: list[str], role: str, prompt: str, temperature: float | N
                 if _model_fatal(exc) or "404" in str(exc):
                     _dead_models.add(model)
                     break
-                if not _retryable(exc) or attempt >= _MAX_ATTEMPTS:
+                if not _retryable(exc) or attempt >= max_attempts:
                     break
                 _sleep_interruptible(_BACKOFF_SECONDS * attempt)
     _log_model(role, "offline_brain", "offline", 1)
@@ -392,13 +416,12 @@ def call_planner(prompt: str, temperature: float | None = None) -> str:
 def call_repro(prompt: str, temperature: float | None = None) -> str:
     return _call_chain(REPRO_CHAIN, "repro", prompt, temperature)
 STRATEGY_FALLBACK_MODELS: dict[str, list[str]] = {
-    "gemini/gemini-3.6-flash": ["gemini/gemini-3.5-flash", "gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b"],
-    "gemini/gemini-3.5-flash": ["gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b"],
-    "gemini/gemini-3.5-flash-lite": ["gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b"],
-    "gemini/gemini-3.8-flash": ["gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash-lite", "gemini/gemini-3.5-flash", "groq/openai/gpt-oss-120b"],
-    "groq/openai/gpt-oss-120b": ["groq/qwen/qwen3.8-27b", "gemini/gemini-3.5-flash-lite", "gemini/gemini-3.6-flash"],
-    "groq/qwen/qwen3.8-27b": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash-lite", "gemini/gemini-3.6-flash"],
-    "openai/isha-coder-7b-dpo": ["groq/qwen/qwen3.8-27b", "groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash-lite"],
+    "gemini/gemini-3.6-flash": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "gemini/gemini-3.5-flash": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "gemini/gemini-3.8-flash": ["gemini/gemini-3.6-flash", "groq/openai/gpt-oss-120b", "gemini/gemini-3.5-flash", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "groq/openai/gpt-oss-120b": ["gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", "gemini/gemini-3.5-flash", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "groq/qwen/qwen3.8-27b": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "openai/isha-coder-7b-dpo": ["groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER],
 }
 def call_coder(prompt: str, temperature: float | None = None, model: str | None = None) -> str:
     if model:

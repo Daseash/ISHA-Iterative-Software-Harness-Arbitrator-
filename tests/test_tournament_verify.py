@@ -160,3 +160,114 @@ def test_budget_exhaustion_skips_repair_and_preserves_best_gated(monkeypatch, tm
     mock_coder.assert_not_called()
     assert out.patch == cand.patch
     assert out.laya_scores.get("abstain_recommended") is True
+
+
+def test_multi_turn_repair_loop_feeds_traceback_and_rotates_model(monkeypatch, tmp_path):
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    cand = _make_cand(index=1, patch_text="diff --git a/a.py b/a.py\n+x = 0\n", gate_ok=True, score=0.4, worktree=str(wt))
+    cand.model = "groq/openai/gpt-oss-120b"
+    cand.repro = {"available": True, "passed": False, "after_ok": False, "after_output": "AssertionError: initial"}
+
+    state = AgentState(
+        repo_path=str(tmp_path),
+        issue_text="Fix bug in a.py",
+        instance_id="custom-org__repo-repair-1",
+        patch=cand.patch,
+    )
+
+    monkeypatch.setenv("ISHA_VERIFY", "1")
+    monkeypatch.setenv("ISHA_CANDIDATES", "2")
+    monkeypatch.setenv("ISHA_REPAIR_ROUNDS", "4")
+    monkeypatch.setenv("ISHA_INSTANCE_BUDGET_S", "0")
+    monkeypatch.setenv("ISHA_INSTANCE_MAX_CALLS", "0")
+
+    calls = []
+
+    def fake_coder(prompt, temperature=None, model=None):
+        calls.append({"prompt": prompt, "model": model})
+        return f"```diff\ndiff --git a/a.py b/a.py\n+x = {len(calls)}\n```"
+
+    run_count = {"n": 0}
+
+    def fake_run_tests(wt_path, targets=None):
+        run_count["n"] += 1
+        if run_count["n"] == 1:
+            return {"passed": False, "runner": "pytest", "output": "AssertionError: expected 42"}
+        return {"passed": True, "runner": "pytest", "output": "1 passed"}
+
+    with (
+        patch("src.agents.candidates.generate_candidates", return_value=[cand]),
+        patch("src.agents.candidates.rank_candidates", return_value=[cand]),
+        patch("src.agents.candidates.is_survivor", side_effect=lambda c: bool(c.repro.get("after_ok"))),
+        patch("src.agents.candidates.cleanup_candidates"),
+        patch("src.agents.candidates._reset"),
+        patch("src.agents.candidates._apply", return_value=(True, "")),
+        patch("src.bench.gates.compile_gate", return_value=SimpleNamespace(ok=True, errors=[])),
+        patch("src.bench.gates.changed_files", return_value=["a.py"]),
+        patch("src.bench.gates.diff_stats", return_value=(1, 0)),
+        patch("src.bench.dataset.load_records", return_value=[]),
+        patch("src.tools.repo_env.detect_test_dir", return_value="tests"),
+        patch("src.tools.repo_env.run_repo_tests", side_effect=fake_run_tests),
+        patch("src.agents.nodes._verify_candidates"),
+        patch("src.agents.nodes.call_coder", side_effect=fake_coder),
+        patch("src.review.calibration.load", return_value={}),
+        patch("src.review.calibration.features_for", return_value={}),
+        patch("src.review.calibration.combine", return_value={"score": 0.8, "mode": "test"}),
+    ):
+        out = candidate_node(state)
+
+    assert len(calls) == 2
+    assert "AssertionError: expected 42" in calls[1]["prompt"]
+    assert calls[0]["model"] != calls[1]["model"]
+    assert "x = 2" in out.patch
+
+
+def test_multi_turn_repair_recovers_from_apply_error_and_preserves_valid_snapshot(monkeypatch, tmp_path):
+    wt = tmp_path / "wt2"
+    wt.mkdir()
+    orig_patch = "diff --git a/a.py b/a.py\n+x = 99\n"
+    cand = _make_cand(index=1, patch_text=orig_patch, gate_ok=True, score=0.4, worktree=str(wt))
+    cand.model = "groq/openai/gpt-oss-120b"
+    cand.repro = {"available": True, "passed": False, "after_ok": False, "after_output": "AssertionError: initial"}
+
+    state = AgentState(
+        repo_path=str(tmp_path),
+        issue_text="Fix bug in a.py",
+        instance_id="custom-org__repo-repair-2",
+        patch=orig_patch,
+    )
+
+    monkeypatch.setenv("ISHA_VERIFY", "1")
+    monkeypatch.setenv("ISHA_CANDIDATES", "2")
+    monkeypatch.setenv("ISHA_REPAIR_ROUNDS", "2")
+    monkeypatch.setenv("ISHA_BENCH_MODE", "1")
+    monkeypatch.setenv("ISHA_INSTANCE_BUDGET_S", "0")
+    monkeypatch.setenv("ISHA_INSTANCE_MAX_CALLS", "0")
+
+    calls = []
+
+    def fake_coder(prompt, temperature=None, model=None):
+        calls.append(prompt)
+        return "```diff\ndiff --git a/a.py b/a.py\n+x = 1\n```"
+
+    with (
+        patch("src.agents.candidates.generate_candidates", return_value=[cand]),
+        patch("src.agents.candidates.rank_candidates", return_value=[cand]),
+        patch("src.agents.candidates.is_survivor", return_value=False),
+        patch("src.agents.candidates.cleanup_candidates"),
+        patch("src.agents.candidates._reset"),
+        patch("src.agents.candidates._apply", return_value=(False, "hunk #1 FAILED")),
+        patch("src.agents.nodes._verify_candidates"),
+        patch("src.agents.nodes.call_coder", side_effect=fake_coder),
+        patch("src.review.calibration.load", return_value={}),
+        patch("src.review.calibration.features_for", return_value={}),
+        patch("src.review.calibration.combine", return_value={"score": 0.4, "mode": "test"}),
+    ):
+        out = candidate_node(state)
+
+    assert len(calls) == 2
+    assert "APPLY ERROR:" in calls[1]
+    assert "hunk #1 FAILED" in calls[1]
+    assert out.patch == orig_patch
+    assert out.laya_scores.get("abstain_recommended") is True
