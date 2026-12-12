@@ -1,0 +1,13 @@
+diff --git a/src/_pytest/_code/code.py b/src/_pytest/_code/code.py
+index 7b17d7612..61bdb33fb 100644
+--- a/src/_pytest/_code/code.py
++++ b/src/_pytest/_code/code.py
+@@ -79,7 +79,7 @@ class Code:
+         if not self.raw.co_filename:
+             return ""
+         try:
+-            p = py.path.local(self.raw.co_filename)
++            p = py.path.local(os.path.abspath(self.raw.co_filename))
+             # maybe don't try this checking
+             if not p.check():
+                 raise OSError("py.path check failed.")

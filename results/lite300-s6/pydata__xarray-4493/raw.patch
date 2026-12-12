@@ -1,0 +1,7 @@
+--- a/xarray/core/variable.py
++++ b/xarray/core/variable.py
+@@ -216,3 +216,3 @@
+ def as_variable(name, value):
+-    if isinstance(value, tuple):
++    if isinstance(value, tuple) and not hasattr(value[0], "ndim"):
+         dims, data, *attrs = value
