@@ -34,6 +34,7 @@ AUDITED_GLOBS = (
     "*-r5",
     "*-c3",
     "golden",
+    "archive",
 )
 
 

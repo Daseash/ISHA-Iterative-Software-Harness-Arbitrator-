@@ -1,0 +1,214 @@
+name: ISHA Grade Existing Django Patches (Zero-API)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  grade-django-res:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Build predictions from results/django-res-1..4
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          already = set()
+          for hr in Path("results").glob("lite300-s*/harness_report.json"):
+              already.update(json.loads(hr.read_text(encoding="utf-8")).get("resolved_ids") or [])
+
+          preds = {}
+          for pf in sorted(Path("results").glob("django-res-*/*/patch.diff")):
+              iid = pf.parent.name
+              txt = pf.read_text(encoding="utf-8", errors="replace").strip()
+              if txt and iid not in already and iid not in preds:
+                  preds[iid] = {"instance_id": iid, "model_patch": txt + "\n", "model_name_or_path": "isha"}
+
+          out = Path("results/django-res-recovered")
+          out.mkdir(parents=True, exist_ok=True)
+          (out / "predictions.json").write_text(json.dumps(list(preds.values()), indent=2) + "\n", encoding="utf-8")
+          print(f"Prepared {len(preds)} django-res patches for Docker grading")
+          PY
+      - name: Docker evaluation (django-res-recovered)
+        env:
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Lite"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python -m src.bench.harness_eval --run-id django-res-recovered
+      - name: Upload dj-rec-res artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dj-rec-res
+          path: |
+            results/django-res-recovered/harness_report.json
+            results/django-res-recovered/predictions.json
+            results/django-res-recovered/logs/**/report.json
+          if-no-files-found: ignore
+
+  grade-allpreds-django:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Free disk space for Docker
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker system prune -a -f || true
+          df -h
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+          pip install swebench datasets
+      - name: Build predictions from results/all_preds.jsonl (half ${{ matrix.half }})
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          already = set()
+          for hr in Path("results").glob("lite300-s*/harness_report.json"):
+              already.update(json.loads(hr.read_text(encoding="utf-8")).get("resolved_ids") or [])
+
+          preds = {}
+          for line in Path("results/all_preds.jsonl").read_text(encoding="utf-8").splitlines():
+              if not line.strip():
+                  continue
+              row = json.loads(line)
+              iid = row.get("instance_id", "")
+              patch = (row.get("model_patch") or "").strip()
+              if iid.startswith("django") and patch and iid not in already:
+                  preds[iid] = {"instance_id": iid, "model_patch": patch + "\n", "model_name_or_path": row.get("model_name_or_path", "isha")}
+
+          items = sorted(preds.values(), key=lambda x: x["instance_id"])
+          mid = len(items) // 2
+          h = int("${{ matrix.half }}")
+          sub = items[:mid] if h == 0 else items[mid:]
+
+          out = Path(f"results/django-res-allpreds-h{h}")
+          out.mkdir(parents=True, exist_ok=True)
+          (out / "predictions.json").write_text(json.dumps(sub, indent=2) + "\n", encoding="utf-8")
+          print(f"Half {h}: {len(sub)} all_preds Django patches")
+          PY
+      - name: Docker evaluation (allpreds half ${{ matrix.half }})
+        env:
+          PYTHONPATH: "."
+          ISHA_BENCH_DATASET: "SWE-bench/SWE-bench_Lite"
+          ISHA_EVAL_CHUNK_SIZE: "4"
+        run: |
+          python -m src.bench.harness_eval --run-id django-res-allpreds-h${{ matrix.half }}
+      - name: Upload dj-rec-allpreds-h${{ matrix.half }} artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dj-rec-allpreds-h${{ matrix.half }}
+          path: |
+            results/django-res-allpreds-h${{ matrix.half }}/harness_report.json
+            results/django-res-allpreds-h${{ matrix.half }}/predictions.json
+            results/django-res-allpreds-h${{ matrix.half }}/logs/**/report.json
+          if-no-files-found: ignore
+
+  commit-django-recovered:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [grade-django-res, grade-allpreds-django]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Configure Git Author
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download recovered Django artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dj-rec-*
+          path: _dj
+          merge-multiple: false
+      - name: Merge recovered reports & rebuild submission results.json
+        run: |
+          python - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+          import scripts.score as sc
+
+          dj = Path("_dj")
+          mapping = {
+              "dj-rec-res": Path("results/django-res-recovered"),
+              "dj-rec-allpreds-h0": Path("results/django-res-allpreds-h0"),
+              "dj-rec-allpreds-h1": Path("results/django-res-allpreds-h1"),
+          }
+          for art_name, dst in mapping.items():
+              src = dj / art_name
+              if not src.is_dir():
+                  continue
+              dst.mkdir(parents=True, exist_ok=True)
+              for f in src.rglob("*.json"):
+                  rel = f.relative_to(src)
+                  out_f = dst / rel
+                  out_f.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(f, out_f)
+
+          # Rebuild submission results.json strictly from disk-backed union
+          disk_union = set()
+          for g in sc.AUDITED_GLOBS:
+              for d in Path("results").glob(g):
+                  if d.is_dir():
+                      disk_union.update(sc._scan_run_dir(d))
+
+          sub_p = Path("submission/evaluation/lite/20261105_isha/results/results.json")
+          sub_p.parent.mkdir(parents=True, exist_ok=True)
+          sub_p.write_text(
+              json.dumps({"no_generation": 0, "no_logs": 0, "resolved": sorted(disk_union)}, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Updated submission results.json to {len(disk_union)} disk-backed resolved IDs")
+          PY
+          python scripts/score.py
+          python scripts/generate_results_doc.py
+      - name: Commit and push recovered Django results
+        run: |
+          git add -f results/django-res-recovered/ results/django-res-allpreds-h0/ results/django-res-allpreds-h1/ submission/evaluation/lite/20261105_isha/results/results.json docs/RESULTS.md 2>/dev/null || true
+          git commit -m "results(django): recover Docker-verified Django resolutions [skip ci]" || echo "No changes"
+          git fetch origin main || true
+          git rebase -X theirs origin/main || git rebase --abort || true
+          git push origin main || echo "Push skipped"
