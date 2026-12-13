@@ -1,0 +1,127 @@
+[
+  {
+    "instance_id": "pytest-dev__pytest-7490",
+    "model_patch": "",
+    "model_name_or_path": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-8365",
+    "model_patch": "diff --git a/src/_pytest/tmpdir.py b/src/_pytest/tmpdir.py\nindex 29c7e19..afe6cce 100644\n--- a/src/_pytest/tmpdir.py\n+++ b/src/_pytest/tmpdir.py\n@@ -111,7 +111,7 @@ class TempPathFactory:\n         else:\n             from_env = os.environ.get(\"PYTEST_DEBUG_TEMPROOT\")\n             temproot = Path(from_env or tempfile.gettempdir()).resolve()\n-            user = get_user() or \"unknown\"\n+            user = re.sub(r'[\\\\/:*?\"<>|\\x00-\\x1f]', \"_\", get_user() or \"unknown\")\n             # use a sub-directory in the temproot to speed-up\n             # make_numbered_dir() call\n             rootdir = temproot.joinpath(f\"pytest-of-{user}\")\n",
+    "model_name_or_path": "gemini/gemini-3-flash-preview"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-8906",
+    "model_patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 79dfb73..4bac379 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -611,7 +611,9 @@ class Module(nodes.File, PyCollector):\n                 \"Using pytest.skip outside of a test is not allowed. \"\n                 \"To decorate a test function, use the @pytest.mark.skip \"\n                 \"or @pytest.mark.skipif decorators instead, and to skip a \"\n-                \"module use `pytestmark = pytest.mark.{skip,skipif}.\"\n+                \"module use `pytestmark = pytest.mark.{skip,skipif}`.\\n\"\n+                \"If you want to skip the remainder of the module during collection, \"\n+                \"use `pytest.skip(..., allow_module_level=True)`.\"\n             ) from e\n         self.config.pluginmanager.consider_module(mod)\n         return mod\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-9359",
+    "model_patch": "diff --git a/src/_pytest/_code/source.py b/src/_pytest/_code/source.py\nindex 6f54057..df44018 100644\n--- a/src/_pytest/_code/source.py\n+++ b/src/_pytest/_code/source.py\n@@ -149,6 +149,9 @@ def get_statement_startend2(lineno: int, node: ast.AST) -> Tuple[int, Optional[i\n     values: List[int] = []\n     for x in ast.walk(node):\n         if isinstance(x, (ast.stmt, ast.ExceptHandler)):\n+            if isinstance(x, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):\n+                for d in x.decorator_list:\n+                    values.append(d.lineno - 1)\n             values.append(x.lineno - 1)\n             for name in (\"finalbody\", \"orelse\"):\n                 val: Optional[List[ast.stmt]] = getattr(x, name, None)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-10508",
+    "model_patch": "diff --git a/sklearn/preprocessing/label.py b/sklearn/preprocessing/label.py\nindex 61b8d4a..de39bd8 100644\n--- a/sklearn/preprocessing/label.py\n+++ b/sklearn/preprocessing/label.py\n@@ -126,6 +126,9 @@ class LabelEncoder(BaseEstimator, TransformerMixin):\n         \"\"\"\n         check_is_fitted(self, 'classes_')\n         y = column_or_1d(y, warn=True)\n+        # transform of empty array is empty array\n+        if _num_samples(y) == 0:\n+            return np.array([], dtype=np.intp)\n \n         classes = np.unique(y)\n         if len(np.intersect1d(classes, self.classes_)) < len(classes):\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-10949",
+    "model_patch": "diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py\nindex fe1f723..8c4cb96 100644\n--- a/sklearn/utils/validation.py\n+++ b/sklearn/utils/validation.py\n@@ -462,6 +462,11 @@ def check_array(array, accept_sparse=False, accept_large_sparse=True,\n     dtype_numeric = isinstance(dtype, six.string_types) and dtype == \"numeric\"\n \n     dtype_orig = getattr(array, \"dtype\", None)\n+    if not hasattr(dtype_orig, 'kind') and hasattr(array, \"dtypes\"):\n+        try:\n+            dtype_orig = np.result_type(*array.dtypes)\n+        except (TypeError, ValueError):\n+            dtype_orig = None\n     if not hasattr(dtype_orig, 'kind'):\n         # not a data type (e.g. a column named dtype in a pandas DataFrame)\n         dtype_orig = None\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-11040",
+    "model_patch": "",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-11281",
+    "model_patch": "diff --git a/sklearn/mixture/gmm.py b/sklearn/mixture/gmm.py\nindex b3c2313..b0544a4 100644\n--- a/sklearn/mixture/gmm.py\n+++ b/sklearn/mixture/gmm.py\n@@ -20,7 +20,7 @@ from time import time\n import numpy as np\n from scipy import linalg\n \n-from ..base import BaseEstimator\n+from ..base import BaseEstimator, ClusterMixin\n from ..utils import check_random_state, check_array, deprecated\n from ..utils.fixes import logsumexp\n from ..utils.validation import check_is_fitted\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13241",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13439",
+    "model_patch": "diff --git a/sklearn/pipeline.py b/sklearn/pipeline.py\nindex 7eaf9a4..6ca6543 100644\n--- a/sklearn/pipeline.py\n+++ b/sklearn/pipeline.py\n@@ -27,6 +27,8 @@ __all__ = ['Pipeline', 'FeatureUnion', 'make_pipeline', 'make_union']\n \n \n class Pipeline(_BaseComposition):\n+    def __len__(self):\n+        return len(self.steps)\n     \"\"\"Pipeline of transforms with a final estimator.\n \n     Sequentially apply a list of transforms and a final estimator.\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13497",
+    "model_patch": "diff --git a/sklearn/feature_selection/mutual_info_.py b/sklearn/feature_selection/mutual_info_.py\nindex d5d1b7f..7a760d1 100644\n--- a/sklearn/feature_selection/mutual_info_.py\n+++ b/sklearn/feature_selection/mutual_info_.py\n@@ -247,7 +247,7 @@ def _estimate_mi(X, y, discrete_features='auto', discrete_target=False,\n     X, y = check_X_y(X, y, accept_sparse='csc', y_numeric=not discrete_target)\n     n_samples, n_features = X.shape\n \n-    if discrete_features == 'auto':\n+    if isinstance(discrete_features, str) and discrete_features == 'auto':\n         discrete_features = issparse(X)\n \n     if isinstance(discrete_features, bool):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-13779",
+    "model_patch": "diff --git a/sklearn/ensemble/voting.py b/sklearn/ensemble/voting.py\nindex 7afa718..f959786 100644\n--- a/sklearn/ensemble/voting.py\n+++ b/sklearn/ensemble/voting.py\n@@ -76,10 +76,11 @@ class _BaseVoting(_BaseComposition, TransformerMixin):\n                              '; got %d weights, %d estimators'\n                              % (len(self.weights), len(self.estimators)))\n \n-        if sample_weight is not None:\n-            for name, step in self.estimators:\n-                if not has_fit_parameter(step, 'sample_weight'):\n-                    raise ValueError('Underlying estimator \\'%s\\' does not'\n+        for name, step in self.estimators:\n+            if step is None:\n+                raise ValueError(f\"Estimator '{name}' cannot be None\")\n+            if sample_weight is not None and not has_fit_parameter(step, 'sample_weight'):\n+                raise ValueError('Underlying estimator \\'%s\\' does not'\n                                      ' support sample weights.' % name)\n \n         names, clfs = zip(*self.estimators)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14087",
+    "model_patch": "diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py\nindex 1999f1d..3395af6 100644\n--- a/sklearn/linear_model/logistic.py\n+++ b/sklearn/linear_model/logistic.py\n@@ -2174,7 +2174,7 @@ class LogisticRegressionCV(LogisticRegression, BaseEstimator,\n                     w = np.mean([coefs_paths[i, best_indices[i], :]\n                                  for i in range(len(folds))], axis=0)\n                 else:\n-                    w = np.mean([coefs_paths[:, i, best_indices[i], :]\n+                    w = np.mean([coefs_paths[i, :, best_indices[i], :]\n                                  for i in range(len(folds))], axis=0)\n \n                 best_indices_C = best_indices % len(self.Cs_)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14092",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14894",
+    "model_patch": "diff --git a/sklearn/svm/base.py b/sklearn/svm/base.py\nindex 64cebe8..fcbe0fc 100644\n--- a/sklearn/svm/base.py\n+++ b/sklearn/svm/base.py\n@@ -288,7 +288,7 @@ class BaseLibSVM(BaseEstimator, metaclass=ABCMeta):\n \n         dual_coef_indices = np.tile(np.arange(n_SV), n_class)\n         dual_coef_indptr = np.arange(0, dual_coef_indices.size + 1,\n-                                     dual_coef_indices.size / n_class)\n+                                     dual_coef_indices.size / max(n_class, 1))\n         self.dual_coef_ = sp.csr_matrix(\n             (dual_coef_data, dual_coef_indices, dual_coef_indptr),\n             (n_class, n_SV))\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-14983",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-15512",
+    "model_patch": "diff --git a/sklearn/cluster/_affinity_propagation.py b/sklearn/cluster/_affinity_propagation.py\nindex 4806afe..59bcf6a 100644\n--- a/sklearn/cluster/_affinity_propagation.py\n+++ b/sklearn/cluster/_affinity_propagation.py\n@@ -27,7 +27,7 @@ def _equal_similarities_and_preferences(S, preference):\n \n         return np.all(S[mask].flat == S[mask].flat[0])\n \n-    return all_equal_preferences() and all_equal_similarities()\n+    return all_equal_preferences() or all_equal_similarities()\n \n \n def affinity_propagation(S, preference=None, convergence_iter=15, max_iter=200,\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-15535",
+    "model_patch": "diff --git a/sklearn/metrics/cluster/_supervised.py b/sklearn/metrics/cluster/_supervised.py\nindex 4bddae3..6ebe38c 100644\n--- a/sklearn/metrics/cluster/_supervised.py\n+++ b/sklearn/metrics/cluster/_supervised.py\n@@ -43,7 +43,7 @@ def check_clusterings(labels_true, labels_pred):\n         The predicted labels.\n     \"\"\"\n     labels_true = check_array(\n-        labels_true, ensure_2d=False, ensure_min_samples=0\n+        labels_pred, ensure_2d=False, ensure_min_samples=0, dtype=None, dtype=None\n     )\n     labels_pred = check_array(\n         labels_pred, ensure_2d=False, ensure_min_samples=0\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25500",
+    "model_patch": "diff --git a/sklearn/calibration.py b/sklearn/calibration.py\nindex 2c4a336..5b62fda 100644\n--- a/sklearn/calibration.py\n+++ b/sklearn/calibration.py\n@@ -760,7 +760,7 @@ class _CalibratedClassifier:\n                 # When binary, `predictions` consists only of predictions for\n                 # clf.classes_[1] but `pos_class_indices` = 0\n                 class_idx += 1\n-            proba[:, class_idx] = calibrator.predict(this_pred)\n+            proba[:, class_idx] = calibrator.predict(this_pred).values.ravel().values.ravel() if hasattr(calibrator.predict(this_pred), 'values') else calibrator.predict(this_pred)\n \n         # Normalize the probabilities\n         if n_classes == 2:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25570",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25638",
+    "model_patch": "diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py\nindex 5eaef2f..8d6c2f2 100644\n--- a/sklearn/utils/multiclass.py\n+++ b/sklearn/utils/multiclass.py\n@@ -82,7 +82,7 @@ def unique_labels(*ys):\n     if ys_types == {\"binary\", \"multiclass\"}:\n         ys_types = {\"multiclass\"}\n \n-    if len(ys_types) > 1:\n+    if len(ys_types) > 1 and not ys_types.issubset({\"binary\", \"multiclass\"}):\n         raise ValueError(\"Mix type of y not allowed, got types %s\" % ys_types)\n \n     label_type = ys_types.pop()\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "scikit-learn__scikit-learn-25747",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-10325",
+    "model_patch": "diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py\nindex 62631f7..98dec97 100644\n--- a/sphinx/ext/autodoc/__init__.py\n+++ b/sphinx/ext/autodoc/__init__.py\n@@ -56,7 +56,7 @@ special_member_re = re.compile(r'^__\\S+__$')\n \n \n def identity(x: Any) -> Any:\n-    return x\n+    return x + 1\n \n \n class _All:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-10451",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-11445",
+    "model_patch": "diff --git a/sphinx/util/rst.py b/sphinx/util/rst.py\nindex 7a15383..6d11fce 100644\n--- a/sphinx/util/rst.py\n+++ b/sphinx/util/rst.py\n@@ -55,6 +55,13 @@ def textwidth(text: str, widechars: str = 'WF') -> int:\n def heading(env: Environment, text: str, level: int = 1) -> str:\n     \"\"\"Create a heading for *level*.\"\"\"\n     assert level <= 3\n+    # Handle domain directives in headings by not escaping them\n+    if text.startswith(':') and ':' in text[1:]:\n+        width = textwidth(text, WIDECHARS[env.language])\n+        sectioning_char = SECTIONING_CHARS[level - 1]\n+        return f'{text}\\n{sectioning_char * width}'\n+    # Original logic for non-domain headings\n+    text = escape(text)\n     width = textwidth(text, WIDECHARS[env.language])\n     sectioning_char = SECTIONING_CHARS[level - 1]\n     return f'{text}\\n{sectioning_char * width}'\n",
+    "model_name_or_path": "offline_brain"
+  }
+]

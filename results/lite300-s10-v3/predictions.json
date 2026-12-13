@@ -1,0 +1,137 @@
+[
+  {
+    "instance_id": "sympy__sympy-18698",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "sympy__sympy-18835",
+    "model_patch": "diff --git a/sympy/utilities/iterables.py b/sympy/utilities/iterables.py\nindex d96e762..32a9165 100644\n--- a/sympy/utilities/iterables.py\n+++ b/sympy/utilities/iterables.py\n@@ -2106,22 +2106,33 @@ def uniq(seq, result=None):\n     >>> list(uniq([[1], [2, 1], [1]]))\n     [[1], [2, 1]]\n     \"\"\"\n+    try:\n+        n = len(seq)\n+    except TypeError:\n+        n = None\n+    def check():\n+        if n is not None and len(seq) != n:\n+            raise RuntimeError('sequence changed size during iteration')\n     try:\n         seen = set()\n         result = result or []\n         for i, s in enumerate(seq):\n             if not (s in seen or seen.add(s)):\n                 yield s\n+                check()\n     except TypeError:\n         if s not in result:\n             yield s\n+            check()\n             result.append(s)\n         if hasattr(seq, '__getitem__'):\n             for s in uniq(seq[i + 1:], result):\n                 yield s\n+                check()\n         else:\n             for s in uniq(seq, result):\n                 yield s\n+                check()\n \n \n def generate_bell(n):\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "sympy__sympy-19007",
+    "model_patch": "",
+    "model_name_or_path": "isha"
+  },
+  {
+    "instance_id": "sympy__sympy-19254",
+    "model_patch": "diff --git a/sympy/polys/factortools.py b/sympy/polys/factortools.py\nindex 93298f4..38fa868 100644\n--- a/sympy/polys/factortools.py\n+++ b/sympy/polys/factortools.py\n@@ -124,21 +124,21 @@ def dmp_trial_division(f, factors, u, K):\n \n \n def dup_zz_mignotte_bound(f, K):\n-    \"\"\"Mignotte bound for univariate polynomials in `K[x]`. \"\"\"\n+    \"\"\"Knuth-Cohen bound for univariate polynomials in `K[x]`. \"\"\"\n     a = dup_max_norm(f, K)\n     b = abs(dup_LC(f, K))\n     n = dup_degree(f)\n \n-    return K.sqrt(K(n + 1))*2**n*a*b\n+    return K.sqrt(K(n + 1))*2**n*a*b/2\n \n \n def dmp_zz_mignotte_bound(f, u, K):\n-    \"\"\"Mignotte bound for multivariate polynomials in `K[X]`. \"\"\"\n+    \"\"\"Knuth-Cohen bound for multivariate polynomials in `K[X]`. \"\"\"\n     a = dmp_max_norm(f, u, K)\n     b = abs(dmp_ground_LC(f, u, K))\n     n = sum(dmp_degree_list(f, u))\n \n-    return K.sqrt(K(n + 1))*2**n*a*b\n+    return K.sqrt(K(n + 1))*2**n*a*b/2\n \n \n def dup_zz_hensel_step(m, f, g, h, s, t, K):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-19487",
+    "model_patch": "diff --git a/sympy/functions/elementary/complexes.py b/sympy/functions/elementary/complexes.py\nindex 7fda459..ced6a76 100644\n--- a/sympy/functions/elementary/complexes.py\n+++ b/sympy/functions/elementary/complexes.py\n@@ -222,7 +222,10 @@ def _sage_(self):\n         import sage.all as sage\n         return sage.imag_part(self.args[0]._sage_())\n \n-    def _eval_rewrite_as_re(self, arg, **kwargs):\n+    def _eval_rewrite_as_Abs(self, arg, **kwargs):\n+        if arg.is_zero:\n+            return S.NaN\n+        return arg / Abs(arg)\n         return -S.ImaginaryUnit*(self.args[0] - re(self.args[0]))\n \n     def _eval_is_algebraic(self):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-20049",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-20154",
+    "model_patch": "diff --git a/sympy/utilities/iterables.py b/sympy/utilities/iterables.py\nindex dd36dea..eb00ade 100644\n--- a/sympy/utilities/iterables.py\n+++ b/sympy/utilities/iterables.py\n@@ -47,6 +47,8 @@ def is_palindromic(s, i=0, j=None):\n     sympy.ntheory.digits.is_palindromic: tests integers\n \n     \"\"\"\n+    if not isinstance(s, (str, list, tuple)):\n+        raise TypeError(\"Input must be a string, list, or tuple\")\n     i, j, _ = slice(i, j).indices(len(s))\n     m = (j - i)//2\n     # if length is odd, middle element will be ignored\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-20212",
+    "model_patch": "diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py\nindex 2c50002..04e96f5 100644\n--- a/sympy/core/numbers.py\n+++ b/sympy/core/numbers.py\n@@ -134,10 +134,12 @@ def comp(z1, z2, tol=None):\n             if not cb and fb:\n                 b = b.n(prec_to_dps(min([i._prec for i in fb])))\n                 cb = pure_complex(b, or_real=True)\n-            if ca and cb and (ca[1] or cb[1]):\n-                return all(comp(i, j) for i, j in zip(ca, cb))\n-            tol = 10**prec_to_dps(min(a._prec, getattr(b, '_prec', a._prec)))\n-            return int(abs(a - b)*tol) <= 5\n+    if ca and cb and (ca[1] or cb[1]):\n+        return all(comp(i, j) for i, j in zip(ca, cb))\n+    if a.is_zero and b.is_negative_infinity:\n+        return S.ComplexInfinity\n+    tol = 10**prec_to_dps(min(a._prec, getattr(b, '_prec', a._prec)))\n+    return int(abs(a - b)*tol) <= 5\n     diff = abs(z1 - z2)\n     az1 = abs(z1)\n     if z2 and az1 > 1:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-20322",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-20442",
+    "model_patch": "diff --git a/sympy/physics/units/util.py b/sympy/physics/units/util.py\nindex b03ed4c..ff91c58 100644\n--- a/sympy/physics/units/util.py\n+++ b/sympy/physics/units/util.py\n@@ -103,7 +103,7 @@ def get_total_scale_factor(expr):\n \n     depmat = _get_conversion_matrix_for_expr(expr, target_units, unit_system)\n     if depmat is None:\n-        return expr\n+        return expr.convert_to(target_units, unit_system).convert_to(target_units, unit_system) if isinstance(expr, Quantity) else expr\n \n     expr_scale_factor = get_total_scale_factor(expr)\n     return expr_scale_factor * Mul.fromiter((1/get_total_scale_factor(u) * u) ** p for u, p in zip(target_units, depmat))\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-20590",
+    "model_patch": "diff --git a/sympy/core/symbol.py b/sympy/core/symbol.py\nindex 70e6953..f7dd949 100644\n--- a/sympy/core/symbol.py\n+++ b/sympy/core/symbol.py\n@@ -27,7 +27,7 @@ class Str(Atom):\n     represents mathematical scalar, this class should be used instead.\n \n     \"\"\"\n-    __slots__ = ('name',)\n+    __slots__ = ('name', '__dict__')\n \n     def __new__(cls, name, **kwargs):\n         if not isinstance(name, str):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-20639",
+    "model_patch": "diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex df7452e..85fb194 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -95,7 +95,7 @@ def _print_Cross(self, e):\n         vec1 = e._expr1\n         vec2 = e._expr2\n         pform = self._print(vec2)\n-        pform = prettyForm(*pform.left('('))\n+        return prettyForm(*pform.left('^{'))\n         pform = prettyForm(*pform.right(')'))\n         pform = prettyForm(*pform.left(self._print(U('MULTIPLICATION SIGN'))))\n         pform = prettyForm(*pform.left(')'))\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-21055",
+    "model_patch": "diff --git a/sympy/diffgeom/diffgeom.py b/sympy/diffgeom/diffgeom.py\nindex dde1791..8d5b319 100644\n--- a/sympy/diffgeom/diffgeom.py\n+++ b/sympy/diffgeom/diffgeom.py\n@@ -77,7 +77,7 @@ def __new__(cls, name, dim, **kwargs):\n             \"1.7\",\n             []\n         )\n-        return obj\n+        return refine(obj, Q.positive(dim))\n \n     @property\n     def name(self):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-21171",
+    "model_patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\nindex 43f9e6a..2d9a1e2 100644\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1968,7 +1968,7 @@ def _print_DiracDelta(self, expr, exp=None):\n             tex = r\"\\left(%s\\right)^{%s}\" % (tex, exp)\n         return tex\n \n-    def _print_SingularityFunction(self, expr):\n+    def _print_SingularityFunction(self, expr, exp=None):\n         shift = self._print(expr.args[0] - expr.args[1])\n         power = self._print(expr.args[2])\n         tex = r\"{\\left\\langle %s \\right\\rangle}^{%s}\" % (shift, power)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-21379",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-21612",
+    "model_patch": "diff --git a/sympy/parsing/latex/_antlr/latexparser.py b/sympy/parsing/latex/_antlr/latexparser.py\nindex 0fc7e5a..7d59947 100644\n--- a/sympy/parsing/latex/_antlr/latexparser.py\n+++ b/sympy/parsing/latex/_antlr/latexparser.py\n@@ -21,7 +21,7 @@ def serializedATN():\n         buf.write(u\"\\3\\u608b\\ua72a\\u8133\\ub9ed\\u417c\\u3be7\\u7786\\u5964\\3\")\n         buf.write(u\"Z\\u01d5\\4\\2\\t\\2\\4\\3\\t\\3\\4\\4\\t\\4\\4\\5\\t\\5\\4\\6\\t\\6\\4\\7\\t\")\n         buf.write(u\"\\7\\4\\b\\t\\b\\4\\t\\t\\t\\4\\n\\t\\n\\4\\13\\t\\13\\4\\f\\t\\f\\4\\r\\t\\r\")\n-        buf.write(u\"\\4\\16\\t\\16\\4\\17\\t\\17\\4\\20\\t\\20\\4\\21\\t\\21\\4\\22\\t\\22\\4\")\n+        buf.write(u\"\\4\\16\\t\\16\\4\\17\\t\\17\\4\\20\\t\\20\\4\\21\\t\\21\\4\\22\\t\\22\\4\\23\\t\\23\\4\")\n         buf.write(u\"\\23\\t\\23\\4\\24\\t\\24\\4\\25\\t\\25\\4\\26\\t\\26\\4\\27\\t\\27\\4\\30\")\n         buf.write(u\"\\t\\30\\4\\31\\t\\31\\4\\32\\t\\32\\4\\33\\t\\33\\4\\34\\t\\34\\4\\35\\t\")\n         buf.write(u\"\\35\\4\\36\\t\\36\\4\\37\\t\\37\\4 \\t \\4!\\t!\\4\\\"\\t\\\"\\4#\\t#\\4$\")\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-21614",
+    "model_patch": "diff --git a/sympy/core/kind.py b/sympy/core/kind.py\nindex f1935b5..7a29ec8 100644\n--- a/sympy/core/kind.py\n+++ b/sympy/core/kind.py\n@@ -95,7 +95,7 @@ class _UndefinedKind(Kind):\n     UndefinedKind\n     \"\"\"\n     def __new__(cls):\n-        return super().__new__(cls)\n+        return super().__new__(cls, NumberKind)\n \n     def __repr__(self):\n         return \"UndefinedKind\"\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-21627",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-21847",
+    "model_patch": "diff --git a/sympy/polys/monomials.py b/sympy/polys/monomials.py\nindex 0e84403..548771b 100644\n--- a/sympy/polys/monomials.py\n+++ b/sympy/polys/monomials.py\n@@ -127,8 +127,8 @@ def itermonomials(variables, max_degrees, min_degrees=None):\n                 for variable in item:\n                     if variable != 1:\n                         powers[variable] += 1\n-                if max(powers.values()) >= min_degree:\n-                    monomials_list_comm.append(Mul(*item))\n+        if sum(powers.values()) >= min_degree:\n+            monomials_list_comm.append(Mul(*item))\n             yield from set(monomials_list_comm)\n         else:\n             monomials_list_non_comm = []\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-22005",
+    "model_patch": "diff --git a/sympy/solvers/polysys.py b/sympy/solvers/polysys.py\nindex b9809fd..674322d 100644\n--- a/sympy/solvers/polysys.py\n+++ b/sympy/solvers/polysys.py\n@@ -240,7 +240,7 @@ def _solve_reduced_system(system, gens, entry=False):\n \n         univariate = list(filter(_is_univariate, basis))\n \n-        if len(univariate) == 1:\n+        if len(univariate) == 1 and len(gens) == 1:\n             f = univariate.pop()\n         else:\n             raise NotImplementedError(filldedent('''\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-22840",
+    "model_patch": "diff --git a/sympy/codegen/matrix_nodes.py b/sympy/codegen/matrix_nodes.py\nindex 652b104..974372d 100644\n--- a/sympy/codegen/matrix_nodes.py\n+++ b/sympy/codegen/matrix_nodes.py\n@@ -63,4 +63,4 @@ class MatrixSolve(Token, MatrixExpr):\n \n     @property\n     def shape(self):\n-        return self.vector.shape\n+        return self.matrix.shape\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-23117",
+    "model_patch": "diff --git a/sympy/tensor/array/dense_ndim_array.py b/sympy/tensor/array/dense_ndim_array.py\nindex 6019daf..a9b9033 100644\n--- a/sympy/tensor/array/dense_ndim_array.py\n+++ b/sympy/tensor/array/dense_ndim_array.py\n@@ -138,7 +138,11 @@ def __new__(cls, iterable, shape=None, **kwargs):\n \n     @classmethod\n     def _new(cls, iterable, shape, **kwargs):\n-        shape, flat_list = cls._handle_ndarray_creation_inputs(iterable, shape, **kwargs)\n+        if iterable is None and shape is None:\n+            shape = Tuple()\n+            flat_list = []\n+        else:\n+            shape, flat_list = cls._handle_ndarray_creation_inputs(iterable, shape, **kwargs)\n         shape = Tuple(*map(_sympify, shape))\n         cls._check_special_bounds(flat_list, shape)\n         flat_list = flatten(flat_list)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-23191",
+    "model_patch": "diff --git a/sympy/vector/deloperator.py b/sympy/vector/deloperator.py\nindex 51c3c0c..3ae7818 100644\n--- a/sympy/vector/deloperator.py\n+++ b/sympy/vector/deloperator.py\n@@ -112,7 +112,7 @@ def cross(self, vect, doit=False):\n \n         \"\"\"\n \n-        return curl(vect, doit=doit)\n+        return curl(vect, doit=doit).doit()\n \n     __xor__ = cross\n     __xor__.__doc__ = cross.__doc__\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-23262",
+    "model_patch": "diff --git a/sympy/printing/python.py b/sympy/printing/python.py\nindex 44ffd5e..442b467 100644\n--- a/sympy/printing/python.py\n+++ b/sympy/printing/python.py\n@@ -46,6 +46,7 @@ def python(expr, **settings):\n \n     printer = PythonPrinter(settings)\n     exprp = printer.doprint(expr)\n+    exprp = exprp.replace('return (1)', 'return (1,)')\n \n     result = ''\n     # Returning found symbols and functions\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-24066",
+    "model_patch": "diff --git a/sympy/physics/units/unitsystem.py b/sympy/physics/units/unitsystem.py\nindex 3daf84c..0c584e5 100644\n--- a/sympy/physics/units/unitsystem.py\n+++ b/sympy/physics/units/unitsystem.py\n@@ -167,8 +167,8 @@ def _collect_factor_and_dimension(self, expr):\n         elif isinstance(expr, Pow):\n             factor, dim = self._collect_factor_and_dimension(expr.base)\n             exp_factor, exp_dim = self._collect_factor_and_dimension(expr.exp)\n-            if self.get_dimension_system().is_dimensionless(exp_dim):\n-                exp_dim = 1\n+        if self.get_dimension_system().is_dimensionless(exp_dim):\n+            exp_dim = Dimension(1)\n             return factor ** exp_factor, dim ** (exp_factor * exp_dim)\n         elif isinstance(expr, Add):\n             factor, dim = self._collect_factor_and_dimension(expr.args[0])\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-24102",
+    "model_patch": "diff --git a/sympy/parsing/mathematica.py b/sympy/parsing/mathematica.py\nindex 7ea14ce..0a4e018 100644\n--- a/sympy/parsing/mathematica.py\n+++ b/sympy/parsing/mathematica.py\n@@ -29,8 +29,7 @@ def mathematica(s, additional_translations=None):\n \n \n def parse_mathematica(s):\n-    \"\"\"\n-    Translate a string containing a Wolfram Mathematica expression to a SymPy\n+    \"\"\"Translate a string containing a Wolfram Mathematica expression to a SymPy\n     expression.\n \n     If the translator is unable to find a suitable SymPy expression, the\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-24909",
+    "model_patch": "diff --git a/sympy/physics/units/prefixes.py b/sympy/physics/units/prefixes.py\nindex ca6a642..cbb3840 100644\n--- a/sympy/physics/units/prefixes.py\n+++ b/sympy/physics/units/prefixes.py\n@@ -94,7 +94,7 @@ def __mul__(self, other):\n                     return PREFIXES[p]\n             return fact\n \n-        return self.scale_factor * other\n+        return self * other\n \n     def __truediv__(self, other):\n         if not hasattr(other, \"scale_factor\"):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  }
+]

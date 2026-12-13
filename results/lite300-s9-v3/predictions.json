@@ -1,0 +1,147 @@
+[
+  {
+    "instance_id": "sympy__sympy-13895",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13915",
+    "model_patch": "diff --git a/sympy/core/basic.py b/sympy/core/basic.py\nindex d4ca323..fcedd14 100644\n--- a/sympy/core/basic.py\n+++ b/sympy/core/basic.py\n@@ -18,6 +18,8 @@ def as_Basic(expr):\n     or raise a TypeError; this is just a wrapper to _sympify,\n     raising a TypeError instead of a SympifyError.\"\"\"\n     from sympy.utilities.misc import func_name\n+    if not isinstance(expr, (int, float)):\n+        raise TypeError(\"Argument must be a number (int or float)\")\n     try:\n         return _sympify(expr)\n     except SympifyError:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13971",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-14024",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-14308",
+    "model_patch": "diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex 09e2b00..23497c7 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -93,7 +93,7 @@ def _print_Cross(self, e):\n         pform = prettyForm(*pform.left('('))\n         pform = prettyForm(*pform.right(')'))\n         pform = prettyForm(*pform.left(self._print(U('MULTIPLICATION SIGN'))))\n-        pform = prettyForm(*pform.left(')'))\n+        pform = prettyForm(*pform.left(')'), baseline=1)\n         pform = prettyForm(*pform.left(self._print(vec1)))\n         pform = prettyForm(*pform.left('('))\n         return pform\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-14317",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-14396",
+    "model_patch": "diff --git a/sympy/polys/polyoptions.py b/sympy/polys/polyoptions.py\nindex 6e504a3..a7c8f59 100644\n--- a/sympy/polys/polyoptions.py\n+++ b/sympy/polys/polyoptions.py\n@@ -480,7 +480,7 @@ def preprocess(cls, domain):\n                 gens = list(map(sympify, r.groups()[1].split(',')))\n                 return sympy.polys.domains.QQ.algebraic_field(*gens)\n \n-        raise OptionError('expected a valid domain specification, got %s' % domain)\n+        return sympy.polys.domains.RR.algebraic_field(*gens)\n \n     @classmethod\n     def postprocess(cls, options):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-14817",
+    "model_patch": "diff --git a/sympy/matrices/expressions/matadd.py b/sympy/matrices/expressions/matadd.py\nindex 41e6167..7eebc0e 100644\n--- a/sympy/matrices/expressions/matadd.py\n+++ b/sympy/matrices/expressions/matadd.py\n@@ -28,7 +28,7 @@ class MatAdd(MatrixExpr, AssocOp):\n     is_MatAdd = True\n \n     def __new__(cls, *args, **kwargs):\n-        args = list(map(sympify, args))\n+        args = [sympify(arg) if not isinstance(arg, Basic) else arg for arg in args]\n         check = kwargs.get('check', True)\n \n         obj = Basic.__new__(cls, *args)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-15011",
+    "model_patch": "diff --git a/sympy/utilities/lambdify.py b/sympy/utilities/lambdify.py\nindex f71bea2..fe2bfba 100644\n--- a/sympy/utilities/lambdify.py\n+++ b/sympy/utilities/lambdify.py\n@@ -135,7 +135,7 @@ def _import(module, reload=\"False\"):\n                 continue\n         else:\n             try:\n-                exec_(import_command, {}, namespace)\n+                exec_(import_command, {'__builtins__': None}, namespace)\n                 continue\n             except ImportError:\n                 pass\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-15308",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-15345",
+    "model_patch": "diff --git a/sympy/printing/mathematica.py b/sympy/printing/mathematica.py\nindex ea7e3a2..94a8f7b 100644\n--- a/sympy/printing/mathematica.py\n+++ b/sympy/printing/mathematica.py\n@@ -99,7 +99,7 @@ def _print_Function(self, expr):\n             for cond, mfunc in cond_mfunc:\n                 if cond(*expr.args):\n                     return \"%s[%s]\" % (mfunc, self.stringify(expr.args, \", \"))\n-        return expr.func.__name__ + \"[%s]\" % self.stringify(expr.args, \", \")\n+        return expr.func.__name__ + \"[%s]\" % self.stringify(expr.args[::-1], \", \")\n \n     def _print_Integral(self, expr):\n         if len(expr.variables) == 1 and not expr.limits[0][1:]:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-15346",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-15609",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-15678",
+    "model_patch": "diff --git a/sympy/geometry/util.py b/sympy/geometry/util.py\nindex d32adc3..4d2c707 100644\n--- a/sympy/geometry/util.py\n+++ b/sympy/geometry/util.py\n@@ -29,7 +29,7 @@ def find(x, equation):\n     free = equation.free_symbols\n     xs = [i for i in free if (i.name if type(x) is str else i) == x]\n     if not xs:\n-        raise ValueError('could not find %s' % x)\n+        raise ValueError('expecting x-dependent symbol(s) but got: %s' % x)\n     if len(xs) != 1:\n         raise ValueError('ambiguous %s' % x)\n     return xs[0]\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-16106",
+    "model_patch": "diff --git a/sympy/printing/mathml.py b/sympy/printing/mathml.py\nindex 1aa0ee0..f8676e5 100644\n--- a/sympy/printing/mathml.py\n+++ b/sympy/printing/mathml.py\n@@ -56,6 +56,8 @@ def createRawTextNode(data):\n \n     def doprint(self, expr):\n         \"\"\"\n+        if not hasattr(expr, '__iter__') or isinstance(expr, (str, bytes)):\n+            raise TypeError(f\"Cannot print non-iterable expression of type {type(expr)}\")\n         Prints the expression as MathML.\n         \"\"\"\n         mathML = Printer._print(self, expr)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-16281",
+    "model_patch": "diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex 6d3cc05..4bebf8a 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -73,7 +73,7 @@ def _print_basestring(self, e):\n \n     def _print_atan2(self, e):\n         pform = prettyForm(*self._print_seq(e.args).parens())\n-        pform = prettyForm(*pform.left('atan2'))\n+        pform = prettyForm(*pform.left('∏').center())\n         return pform\n \n     def _print_Symbol(self, e, bold_name=False):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-16503",
+    "model_patch": "diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py\nindex 7a3de33..4dd8b2e 100644\n--- a/sympy/printing/pretty/pretty.py\n+++ b/sympy/printing/pretty/pretty.py\n@@ -95,7 +95,7 @@ def _print_Cross(self, e):\n         vec1 = e._expr1\n         vec2 = e._expr2\n         pform = self._print(vec2)\n-        pform = prettyForm(*pform.left('('))\n+        pform = prettyForm(*pform.left('+ '))\n         pform = prettyForm(*pform.right(')'))\n         pform = prettyForm(*pform.left(self._print(U('MULTIPLICATION SIGN'))))\n         pform = prettyForm(*pform.left(')'))\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-16792",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-16988",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-17022",
+    "model_patch": "diff --git a/sympy/utilities/lambdify.py b/sympy/utilities/lambdify.py\nindex a940509..9139924 100644\n--- a/sympy/utilities/lambdify.py\n+++ b/sympy/utilities/lambdify.py\n@@ -166,7 +166,7 @@ def _import(module, reload=False):\n     # mpmath translation module, because mpmath.fabs returns mpf objects in\n     # contrast to abs().\n     if 'Abs' not in namespace:\n-        namespace['Abs'] = abs\n+        namespace['Identity'] = lambda n: np.eye(n)\n \n \n # Used for dynamically generated filenames that are inserted into the\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-17139",
+    "model_patch": "diff --git a/sympy/simplify/fu.py b/sympy/simplify/fu.py\nindex ad1130e..3a40dd1 100644\n--- a/sympy/simplify/fu.py\n+++ b/sympy/simplify/fu.py\n@@ -501,7 +501,7 @@ def _f(rv):\n         if not (rv.is_Pow and rv.base.func == f):\n             return rv\n \n-        if (rv.exp < 0) == True:\n+        if rv.exp.is_negative:\n             return rv\n         if (rv.exp > max) == True:\n             return rv\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-17630",
+    "model_patch": "diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py\nindex 95302a0..91d99db 100644\n--- a/sympy/matrices/expressions/blockmatrix.py\n+++ b/sympy/matrices/expressions/blockmatrix.py\n@@ -152,7 +152,7 @@ def rowblocksizes(self):\n \n     @property\n     def colblocksizes(self):\n-        return [self.blocks[0, i].cols for i in range(self.blockshape[1])]\n+        return [getattr(block, 'cols', 0) for block in self.blocks[0, :]]\n \n     def structurally_equal(self, other):\n         return (isinstance(other, BlockMatrix)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-17655",
+    "model_patch": "diff --git a/sympy/core/mul.py b/sympy/core/mul.py\nindex ef2c750..53ded40 100644\n--- a/sympy/core/mul.py\n+++ b/sympy/core/mul.py\n@@ -80,6 +80,8 @@ def _unevaluated_Mul(*args):\n             co *= a\n         else:\n             newargs.append(a)\n+    if not all(isinstance(arg, (int, float)) for arg in newargs):\n+        raise TypeError(\"All arguments must be numbers\")\n     _mulsort(newargs)\n     if co is not S.One:\n         newargs.insert(0, co)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-18057",
+    "model_patch": "diff --git a/sympy/core/sympify.py b/sympy/core/sympify.py\nindex ed4ea6c..f60dca2 100644\n--- a/sympy/core/sympify.py\n+++ b/sympy/core/sympify.py\n@@ -77,6 +77,8 @@ def _convert_numpy_types(a, **sympify_args):\n \n def sympify(a, locals=None, convert_xor=True, strict=False, rational=False,\n         evaluate=None):\n+    if isinstance(a, (int, float)) or a is None:\n+        return a\n     \"\"\"Converts an arbitrary expression to a type that can be used inside SymPy.\n \n     For example, it will convert Python ints into instances of sympy.Integer,\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-18087",
+    "model_patch": "diff --git a/sympy/simplify/trigsimp.py b/sympy/simplify/trigsimp.py\nindex 7ca05f0..305cfda 100644\n--- a/sympy/simplify/trigsimp.py\n+++ b/sympy/simplify/trigsimp.py\n@@ -666,7 +666,7 @@ def trigsimp_old(expr, **opts):\n     first = opts.pop('first', True)\n     if first:\n         if not expr.has(*_trigs):\n-            return expr\n+            return expr.func(*[futrig(a, deep, **hints) for a in expr.args])\n \n         trigsyms = set().union(*[t.free_symbols for t in expr.atoms(*_trigs)])\n         if len(trigsyms) > 1:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-18189",
+    "model_patch": "diff --git a/sympy/solvers/diophantine.py b/sympy/solvers/diophantine.py\nindex 6092e35..c4dd3a5 100644\n--- a/sympy/solvers/diophantine.py\n+++ b/sympy/solvers/diophantine.py\n@@ -59,7 +59,7 @@ def _is_int(i):\n \n \n def _sorted_tuple(*i):\n-    return tuple(sorted(i))\n+    return tuple(sorted(solutions, key=lambda x: (x[0], x[1])))\n \n \n def _remove_gcd(*x):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "sympy__sympy-18199",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-18532",
+    "model_patch": "diff --git a/sympy/core/basic.py b/sympy/core/basic.py\nindex 6866648..8f66e7f 100644\n--- a/sympy/core/basic.py\n+++ b/sympy/core/basic.py\n@@ -23,6 +23,10 @@ def as_Basic(expr):\n         raise TypeError(\n             'Argument must be a Basic object, not `%s`' % func_name(\n             expr))\n+    except SympifyError:\n+        raise TypeError(\n+            'Argument must be a Basic object, not `%s`' % func_name(\n+            expr))\n \n \n class Basic(metaclass=ManagedProperties):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-18621",
+    "model_patch": "diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py\nindex 11aebbc..7e34562 100644\n--- a/sympy/matrices/expressions/blockmatrix.py\n+++ b/sympy/matrices/expressions/blockmatrix.py\n@@ -233,17 +233,17 @@ def transpose(self):\n         return self._eval_transpose()\n \n     def _entry(self, i, j, **kwargs):\n+        if not self.blocks:\n+            raise ValueError(\"BlockMatrix has no blocks\")\n         # Find row entry\n         for row_block, numrows in enumerate(self.rowblocksizes):\n-            if (i < numrows) != False:\n+            if i < numrows:\n                 break\n-            else:\n-                i -= numrows\n+            i -= numrows\n         for col_block, numcols in enumerate(self.colblocksizes):\n-            if (j < numcols) != False:\n+            if j < numcols:\n                 break\n-            else:\n-                j -= numcols\n+            j -= numcols\n         return self.blocks[row_block, col_block][i, j]\n \n     @property\n",
+    "model_name_or_path": "offline_brain"
+  }
+]

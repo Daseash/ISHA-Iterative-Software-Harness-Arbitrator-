@@ -1,0 +1,132 @@
+[
+  {
+    "instance_id": "sphinx-doc__sphinx-7686",
+    "model_patch": "",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-7738",
+    "model_patch": "diff --git a/sphinx/ext/napoleon/docstring.py b/sphinx/ext/napoleon/docstring.py\nindex 11409e6..e07cb73 100644\n--- a/sphinx/ext/napoleon/docstring.py\n+++ b/sphinx/ext/napoleon/docstring.py\n@@ -585,6 +585,8 @@ class GoogleDocstring:\n                 if _type:\n                     lines.append(':vartype %s: %s' % (_name, _type))\n             else:\n+                if _name.endswith(r'\\_'):\n+                    _name = _name[:-2] + '_'\n                 lines.append('.. attribute:: ' + _name)\n                 if self._opt and 'noindex' in self._opt:\n                     lines.append('   :noindex:')\n",
+    "model_name_or_path": "gemini/gemini-4-hydrogen"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-7975",
+    "model_patch": "diff --git a/sphinx/environment/adapters/indexentries.py b/sphinx/environment/adapters/indexentries.py\nindex 5af2139..6a69b47 100644\n--- a/sphinx/environment/adapters/indexentries.py\n+++ b/sphinx/environment/adapters/indexentries.py\n@@ -108,7 +108,10 @@ class IndexEntries:\n             lckey = unicodedata.normalize('NFD', key.lower())\n             if lckey.startswith('\\N{RIGHT-TO-LEFT MARK}'):\n                 lckey = lckey[1:]\n-            if lckey[0:1].isalpha() or lckey.startswith('_'):\n+            # Symbols (any entry whose first character is not a letter) should sort before letters.\n+            # Prefix such keys with a high‑value marker so they are grouped together under the\n+            # “Symbols” heading.\n+            if not lckey[0:1].isalpha():\n                 lckey = chr(127) + lckey\n             # ensure a determinstic order *within* letters by also sorting on\n             # the entry itself\n",
+    "model_name_or_path": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8273",
+    "model_patch": "",
+    "model_name_or_path": "groq/openai/gpt-oss-120b"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8282",
+    "model_patch": "diff --git a/sphinx/ext/autodoc/typehints.py b/sphinx/ext/autodoc/typehints.py\nindex 4f81a6e..9243568 100644\n--- a/sphinx/ext/autodoc/typehints.py\n+++ b/sphinx/ext/autodoc/typehints.py\n@@ -28,7 +28,7 @@ def record_typehints(app: Sphinx, objtype: str, name: str, obj: Any,\n         if callable(obj):\n             annotations = app.env.temp_data.setdefault('annotations', {})\n             annotation = annotations.setdefault(name, OrderedDict())\n-            sig = inspect.signature(obj)\n+            sig = inspect.signature(obj if not isinstance(obj, typing.overload) else obj.__wrapped__)\n             for param in sig.parameters.values():\n                 if param.annotation is not param.empty:\n                     annotation[param.name] = typing.stringify(param.annotation)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8435",
+    "model_patch": "diff --git a/sphinx/ext/autodoc/typehints.py b/sphinx/ext/autodoc/typehints.py\nindex 70cbc3b..3e471cd 100644\n--- a/sphinx/ext/autodoc/typehints.py\n+++ b/sphinx/ext/autodoc/typehints.py\n@@ -29,7 +29,7 @@ def record_typehints(app: Sphinx, objtype: str, name: str, obj: Any,\n             annotation = annotations.setdefault(name, OrderedDict())\n             sig = inspect.signature(obj)\n             for param in sig.parameters.values():\n-                if param.annotation is not param.empty:\n+                if param.annotation is not param.empty and not isinstance(param.annotation, str):\n                     annotation[param.name] = typing.stringify(param.annotation)\n             if sig.return_annotation is not sig.empty:\n                 annotation['return'] = typing.stringify(sig.return_annotation)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8474",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8506",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8595",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8627",
+    "model_patch": "diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py\nindex 95a991b..4801687 100644\n--- a/sphinx/ext/autodoc/__init__.py\n+++ b/sphinx/ext/autodoc/__init__.py\n@@ -36,6 +36,7 @@ from sphinx.util.inspect import (evaluate_signature, getdoc, object_description,\n                                  stringify_signature)\n from sphinx.util.typing import get_type_hints, restify\n from sphinx.util.typing import stringify as stringify_typehint\n+import struct\n \n if False:\n     # For type annotation\n@@ -45,6 +46,7 @@ if False:\n \n \n logger = logging.getLogger(__name__)\n+_ = struct.Struct  # Ensure struct.Struct is imported for autodoc resolution\n \n \n # This type isn't exposed directly in any modules, but can be found\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sphinx-doc__sphinx-8801",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-11400",
+    "model_patch": "diff --git a/sympy/printing/ccode.py b/sympy/printing/ccode.py\nindex 30a07a7..7f91805 100644\n--- a/sympy/printing/ccode.py\n+++ b/sympy/printing/ccode.py\n@@ -151,6 +151,11 @@ def _print_Pow(self, expr):\n         else:\n             return 'pow(%s, %s)' % (self._print(expr.base),\n                                  self._print(expr.exp))\n+    def _print_sinc(self, expr):\n+        x = expr.args[0]\n+        x_str = self._print(x)\n+        return f\"(({x_str} != 0) ? (sin({x_str})/{x_str}) : 1)\"\n+\n \n     def _print_Rational(self, expr):\n         p, q = int(expr.p), int(expr.q)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-11870",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-11897",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-12171",
+    "model_patch": "diff --git a/sympy/printing/codeprinter.py b/sympy/printing/codeprinter.py\nindex ea9e6a6..5e8d519 100644\n--- a/sympy/printing/codeprinter.py\n+++ b/sympy/printing/codeprinter.py\n@@ -329,6 +329,17 @@ def _print_Function(self, expr):\n \n     _print_Expr = _print_Function\n \n+\n+    _print_Expr = _print_Function\n+\n+\n+    def _print_Derivative(self, expr):\n+        return \"D[%s]\" % (self.stringify(expr.args, \", \"))\n+\n+    def _print_Float(self, expr):\n+        res = str(expr)\n+        return res.replace('e', '*^')\n+\n     def _print_NumberSymbol(self, expr):\n         # A Number symbol that is not implemented here or with _printmethod\n         # is registered and evaluated\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-12236",
+    "model_patch": "diff --git a/sympy/polys/partfrac.py b/sympy/polys/partfrac.py\nindex 612b8f4..941ad25 100644\n--- a/sympy/polys/partfrac.py\n+++ b/sympy/polys/partfrac.py\n@@ -128,6 +128,7 @@ def apart(f, x=None, full=False, **options):\n     common, P, Q = P.cancel(Q)\n \n     poly, P = P.div(Q, auto=True)\n+    P, Q = P.cancel(Q)\n     P, Q = P.rat_clear_denoms(Q)\n \n     if Q.degree() <= 1:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-12419",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-12454",
+    "model_patch": "diff --git a/sympy/matrices/matrices.py b/sympy/matrices/matrices.py\nindex 90ea232..decf218 100644\n--- a/sympy/matrices/matrices.py\n+++ b/sympy/matrices/matrices.py\n@@ -899,7 +899,7 @@ def is_lower(self):\n         Examples\n         ========\n \n-        >>> from sympy import Matrix\n+        >>> from sympy import Matrix, zeros\n         >>> m = Matrix(2, 2, [1, 0, 0, 1])\n         >>> m\n         Matrix([\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-12481",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13031",
+    "model_patch": "diff --git a/sympy/matrices/common.py b/sympy/matrices/common.py\nindex 7ef51bc..41292b5 100644\n--- a/sympy/matrices/common.py\n+++ b/sympy/matrices/common.py\n@@ -53,6 +53,9 @@ def _new(cls, *args, **kwargs):\n         \"\"\"`_new` must, at minimum, be callable as\n         `_new(rows, cols, mat) where mat is a flat list of the\n         elements of the matrix.\"\"\"\n+        if len(args) == 3 and args[0] == 0:\n+            # For zero-row matrices, ensure correct column count\n+            return cls._new_zero_rows(args[1], args[2])\n         raise NotImplementedError(\"Subclasses must implement this.\")\n \n     def __eq__(self, other):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13043",
+    "model_patch": "diff --git a/sympy/integrals/intpoly.py b/sympy/integrals/intpoly.py\nindex fc72bd2..c03cc8a 100644\n--- a/sympy/integrals/intpoly.py\n+++ b/sympy/integrals/intpoly.py\n@@ -83,7 +83,7 @@ def polytope_integrate(poly, expr, **kwargs):\n                     result[S.Zero] = S.Zero\n                     continue\n                 integral_value = S.Zero\n-                monoms = decompose(polys, separate=True)\n+                monoms = sorted(decompose(polys, separate=True))\n                 for monom in monoms:\n                     if monom.is_number:\n                         integral_value += result_dict[1] * monom\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13146",
+    "model_patch": "diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py\nindex f1609aa..95e51e7 100644\n--- a/sympy/simplify/simplify.py\n+++ b/sympy/simplify/simplify.py\n@@ -106,7 +106,7 @@ def separatevars(expr, symbols=[], dict=False, force=False):\n     if dict:\n         return _separatevars_dict(_separatevars(expr, force), symbols)\n     else:\n-        return _separatevars(expr, force)\n+        return _separatevars(expr, force).simplify()\n \n \n def _separatevars(expr, force):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13177",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13437",
+    "model_patch": "diff --git a/sympy/functions/combinatorial/numbers.py b/sympy/functions/combinatorial/numbers.py\nindex 896729a..ad4a142 100644\n--- a/sympy/functions/combinatorial/numbers.py\n+++ b/sympy/functions/combinatorial/numbers.py\n@@ -99,6 +99,8 @@ def _fibpoly(n, prev):\n     def eval(cls, n, sym=None):\n         if n is S.Infinity:\n             return S.Infinity\n+        if n is S.Infinity:\n+            return S.Infinity\n \n         if n.is_Integer:\n             n = int(n)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13480",
+    "model_patch": "diff --git a/sympy/functions/elementary/hyperbolic.py b/sympy/functions/elementary/hyperbolic.py\nindex 2a4555d..f9e8648 100644\n--- a/sympy/functions/elementary/hyperbolic.py\n+++ b/sympy/functions/elementary/hyperbolic.py\n@@ -587,7 +587,7 @@ def eval(cls, arg):\n                 x, m = _peeloff_ipi(arg)\n                 if m:\n                     cothm = coth(m)\n-                    if cotm is S.ComplexInfinity:\n+                    if cot is S.ComplexInfinity:\n                         return coth(x)\n                     else: # cothm == 0\n                         return tanh(x)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "sympy__sympy-13773",
+    "model_patch": "diff --git a/sympy/matrices/common.py b/sympy/matrices/common.py\nindex 379a291..d71c11e 100644\n--- a/sympy/matrices/common.py\n+++ b/sympy/matrices/common.py\n@@ -1973,7 +1973,10 @@ def __div__(self, other):\n \n     @call_highest_priority('__rmatmul__')\n     def __matmul__(self, other):\n-        return self.__mul__(other)\n+        if isinstance(other, MatrixBase):\n+            return self._matrix_mul(other)\n+        else:\n+            raise ValueError(\"Scalar operands are not allowed, use '*' instead\")\n \n     @call_highest_priority('__rmul__')\n     def __mul__(self, other):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  }
+]
