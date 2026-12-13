@@ -29,6 +29,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -162,6 +163,15 @@ def _rollback_git(repo: str) -> None:
     _git(repo, "clean", "-fd")
 
 
+def _repo_slug_for(case: dict) -> str:
+    repo_url = case.get("repo_url") or ""
+    return re.sub(
+        r"[^A-Za-z0-9_.-]+",
+        "_",
+        repo_url.rstrip("/").split("/")[-1].removesuffix(".git"),
+    ) or "repo"
+
+
 def run_case(case: dict, work_root: Path) -> dict:
     started = time.time()
     result: dict = {"case": case.get("name", "?"), "resolved": False,
@@ -179,11 +189,7 @@ def run_case(case: dict, work_root: Path) -> dict:
         return result
 
     if repo_url and not local:
-        repo_slug = re.sub(
-            r"[^A-Za-z0-9_.-]+",
-            "_",
-            repo_url.rstrip("/").split("/")[-1].removesuffix(".git"),
-        ) or "repo"
+        repo_slug = _repo_slug_for(case)
         clone_dir = work_root / repo_slug
         if not (clone_dir / ".git").exists():
             subprocess.run(["git", "clone", "--depth", "50", repo_url, str(clone_dir)],
@@ -320,8 +326,13 @@ def main() -> int:
     work_root = out_dir / "work"
     work_root.mkdir(parents=True, exist_ok=True)
 
+    last_idx_by_slug: dict[str, int] = {}
+    for idx, case in enumerate(cases):
+        if case.get("repo_url") and not case.get("repo_path"):
+            last_idx_by_slug[_repo_slug_for(case)] = idx
+
     rows = []
-    for case in cases:
+    for idx, case in enumerate(cases):
         case_name = case.get("name", "case")
         case_json = out_dir / f"{case_name}.json"
         if case_json.is_file() and not args.force:
@@ -338,6 +349,10 @@ def main() -> int:
         print(f"  resolved={r['resolved']}  "
               f"patch={r['stages'].get('patch_chars', 0)} chars  "
               f"verdict={r['stages'].get('critic_verdict')}")
+        if case.get("repo_url") and not case.get("repo_path"):
+            slug = _repo_slug_for(case)
+            if idx == last_idx_by_slug.get(slug) and (work_root / slug).exists():
+                shutil.rmtree(work_root / slug, ignore_errors=True)
 
     resolved = sum(1 for r in rows if r["resolved"])
     card = [

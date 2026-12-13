@@ -365,6 +365,18 @@ def replan_node(state: AgentState) -> AgentState:
     return state
 
 
+def _localized_files(state: AgentState) -> list[str]:
+    """Return deduplicated file paths from ``state.localization``."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in state.localization or []:
+        f = item.get("file", "") if isinstance(item, dict) else getattr(item, "file", "")
+        if f and f not in seen:
+            seen.add(f)
+            out.append(f)
+    return out
+
+
 def coder_node(state: AgentState) -> AgentState:
     """Generate a unified-diff patch to fix the bug."""
     state = coerce_state(state)
@@ -378,7 +390,7 @@ def coder_node(state: AgentState) -> AgentState:
     prompt = build_coder_prompt(state)
     try:
         raw = call_coder(prompt, temperature=0.20, model=assigned)
-        patch = _extract_diff(raw, repo_path=state.repo_path)
+        patch = _extract_diff(raw, repo_path=state.repo_path, hint_files=_localized_files(state))
         state.patch = patch or f"[CODER ERROR] no diff produced: {raw[:300]}"
         if assigned:
             state.assigned_model = assigned
@@ -637,7 +649,8 @@ def candidate_node(state: AgentState) -> AgentState:
                 tb_src_block = f"\n\nREFERENCED SOURCE FROM TRACEBACK:\n{tb_src}" if tb_src else ""
                 repair_prompt = (
                     f"\n\nNO CANDIDATE SURVIVED. REPAIR TURN {repair_round}/{max_repair_rounds} "
-                    f"on best candidate:\n{err_hint}{tb_src_block}{prior_ctx}\nProduce a corrected minimal diff."
+                    f"on best candidate:\n{err_hint}{tb_src_block}{prior_ctx}\n"
+                    "Produce a corrected fix using SEARCH/REPLACE blocks (File: path/to/file.py + <<<<<<< SEARCH / ======= / >>>>>>> REPLACE) or a minimal unified diff."
                 )
                 print(
                     f"[arbitrator] repair turn {repair_round}/{max_repair_rounds} on candidate #{best.index} ({turn_model or 'default'})...",
@@ -653,7 +666,7 @@ def candidate_node(state: AgentState) -> AgentState:
                     print(f"[arbitrator] repair turn {repair_round} coder error on candidate #{best.index}: {exc}", file=sys.stderr)
                     break
 
-                repaired_patch = _extract_diff(raw, repo_path=best.worktree or state.repo_path)
+                repaired_patch = _extract_diff(raw, repo_path=best.worktree or state.repo_path, hint_files=_localized_files(state))
                 if not repaired_patch:
                     last_turn_error = "Model output contained no valid unified diff."
                     prior_failures.append(f"Turn {repair_round}: empty diff")
@@ -942,11 +955,13 @@ def _verify_candidates(state: AgentState, candidates) -> None:
                 prev_tb = trimmed_tb
 
                 fail_reason = "reproduction test failed" if failed_repro else f"{cand.regression_count} regression(s) in touched modules"
+                tb_src = _extract_traceback_context(trimmed_tb, cand.worktree or state.repo_path)
+                tb_src_block = f"\n\nREFERENCED SOURCE FROM TRACEBACK:\n{tb_src}" if tb_src else ""
                 repair_prompt = (
                     f"\n\nCONTAINER TEST RUN FAILED ({fail_reason}).\n"
                     "TRIMMED REAL PYTEST TRACEBACK / FAILURE OUTPUT:\n"
-                    f"{trimmed_tb}\n\n"
-                    "Diagnose the failure from the traceback and emit a corrected unified diff patch."
+                    f"{trimmed_tb}{tb_src_block}\n\n"
+                    "Diagnose the failure from the traceback and produce a corrected fix using SEARCH/REPLACE blocks (File: path/to/file.py + <<<<<<< SEARCH / ======= / >>>>>>> REPLACE) or a minimal unified diff."
                 )
                 try:
                     preferred = cand.model or None
@@ -955,7 +970,7 @@ def _verify_candidates(state: AgentState, candidates) -> None:
                         temperature=cand.temperature,
                         model=preferred,
                     )
-                    new_patch = _extract_diff(raw, repo_path=cand.worktree or state.repo_path)
+                    new_patch = _extract_diff(raw, repo_path=cand.worktree or state.repo_path, hint_files=_localized_files(state))
                     if not new_patch:
                         break
 

@@ -99,7 +99,7 @@ def _unfence(text: str) -> str:
     return re.sub(r"^[ \t]*```[^\n]*$", "", text, flags=re.M).strip()
 
 
-def _extract_diff(text: str, repo_path: str | None = None) -> str:
+def _extract_diff(text: str, repo_path: str | None = None, hint_files: list[str] | None = None) -> str:
     """Pull a unified diff out of an LLM response (converting SEARCH/REPLACE if present)."""
     if not text:
         return ""
@@ -108,7 +108,7 @@ def _extract_diff(text: str, repo_path: str | None = None) -> str:
             from src.tools.search_replace import has_search_replace, search_replace_to_unified_diff
 
             if has_search_replace(text):
-                converted = search_replace_to_unified_diff(text, repo_path)
+                converted = search_replace_to_unified_diff(text, repo_path, hint_files=hint_files)
                 if converted:
                     return converted.strip()
         except Exception:

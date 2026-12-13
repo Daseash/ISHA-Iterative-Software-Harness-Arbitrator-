@@ -58,3 +58,49 @@ def test_extract_diff_preserves_raw_unified_diff(tmp_path):
     out = _extract_diff(raw, repo_path=str(tmp_path))
     assert out.startswith("diff --git a/a.py b/a.py")
     assert "+x = 2" in out
+
+
+def test_multi_hunk_under_single_file_header_and_fences(tmp_path):
+    pkg = tmp_path / "django" / "dispatch"
+    pkg.mkdir(parents=True)
+    (pkg / "dispatcher.py").write_text(
+        "import threading\n\ndef send_robust():\n    return 1\n",
+        encoding="utf-8",
+    )
+    llm_out = (
+        "File: django/dispatch/dispatcher.py\n\n"
+        "```python\n"
+        "<<<<<<< SEARCH\n"
+        "import threading\n"
+        "=======\n"
+        "import logging\n"
+        "import threading\n"
+        ">>>>>>> REPLACE\n"
+        "```\n\n"
+        "<<<<<<< SEARCH\n"
+        "    return 1\n"
+        "=======\n"
+        "    return 2\n"
+        ">>>>>>> REPLACE\n"
+    )
+    diff = search_replace_to_unified_diff(llm_out, tmp_path)
+    assert "diff --git a/django/dispatch/dispatcher.py b/django/dispatch/dispatcher.py" in diff
+    assert "+import logging" in diff
+    assert "+    return 2" in diff
+
+
+def test_line_number_prefix_recovery_and_hint_files_fallback(tmp_path):
+    (tmp_path / "mod.py").write_text("def f(x):\n    return x + 1\n", encoding="utf-8")
+    (tmp_path / "other.py").write_text("def g():\n    return 0\n", encoding="utf-8")
+    llm_out = (
+        "<<<<<<< SEARCH\n"
+        "   1: def f(x):\n"
+        "   2:     return x + 1\n"
+        "=======\n"
+        "   1: def f(x):\n"
+        "   2:     return x + 2\n"
+        ">>>>>>> REPLACE\n"
+    )
+    diff = search_replace_to_unified_diff(llm_out, tmp_path, hint_files=["other.py", "mod.py"])
+    assert "diff --git a/mod.py b/mod.py" in diff
+    assert "+    return x + 2" in diff
