@@ -8,7 +8,7 @@
 [![#1 Zero-Cost Agent](https://img.shields.io/badge/%231%20Rank-Zero--Cost%20Open--Source-gold?style=for-the-badge)](#-official-swe-bench-scorecard-&-global-standing)
 [![SWE-bench Lite](https://img.shields.io/badge/SWE--bench%20Lite-79%20%2F%20300%20(26.3%25)-success?style=for-the-badge&logo=github&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
 [![Django Solve Rate](https://img.shields.io/badge/Django%20Specialist-50.0%25%20(57%2F114)-0C4B33?style=for-the-badge&logo=django&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
-[![SWE-bench Verified-mini](https://img.shields.io/badge/Verified--mini-25%20%2F%20100%20(25.0%25)-blue?style=for-the-badge&logo=docker&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
+[![SWE-bench Verified-mini](https://img.shields.io/badge/Verified--mini-26%20%2F%20100%20(26.0%25)-blue?style=for-the-badge&logo=docker&logoColor=white)](#-official-swe-bench-scorecard-&-global-standing)
 [![Inference Cost](https://img.shields.io/badge/Inference-%240.00%20%2F%200%20GB%20VRAM-brightgreen?style=for-the-badge)](https://isha-agent.vercel.app)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-ISHA%20Trained%20Models-orange?style=for-the-badge)](https://huggingface.co/Maddy-Das)
 [![FastMCP](https://img.shields.io/badge/FastMCP-Stdio%20Protocol-8A2BE2?style=for-the-badge)](#-ide-integrations-fastmcp)
@@ -308,7 +308,7 @@ ISHA will respond with `"gemini_active_keys": <count>` and `"status": "ready"`.
 
 > 🥇 **#1 Globally in Zero-Cost ($0.00 / 0 GB VRAM) Autonomous SWE Agents**  
 > 🌟 **#1 Framework Domain Specialist**: **50.0% solve rate** on Django (57 / 114 resolved)  
-> 🏆 **26.3% (79 / 300)** on SWE-bench Lite (`0` unbacked IDs) & **25.0% (25 / 100)** on SWE-bench Verified-mini (memory-frozen)
+> 🏆 **26.3% (79 / 300)** on SWE-bench Lite (`0` unbacked IDs) & **26.0% (26 / 100)** on SWE-bench Verified-mini (memory-frozen)
 
 Evaluated on the official SWE-bench Lite & Verified-mini benchmarks inside isolated Docker containers:
 
@@ -316,7 +316,7 @@ Evaluated on the official SWE-bench Lite & Verified-mini benchmarks inside isola
 | :--- | :---: | :--- | :---: | :---: | :---: |
 | 🥇 **Zero-Cost Open Source** | **#1 Worldwide** | **ISHA Autonomous Engine** | **26.3% (79 / 300)** | **$0.00** | **0 GB VRAM** |
 | 🌟 **Django Specialist** | **#1 Worldwide** | **ISHA (Sessions 1–4 + Rescues)** | **50.0% (57 / 114)** | **$0.00** | **0 GB VRAM** |
-| 🧪 **SWE-bench Verified-mini (Memory Frozen)** | **Pass@1 (100 IDs)** | **ISHA Autonomous Engine** | **25.0% (25 / 100)** | **$0.00** | **0 GB VRAM** |
+| 🧪 **SWE-bench Verified-mini (Memory Frozen)** | **Pass@1 (100 IDs)** | **ISHA Autonomous Engine** | **26.0% (26 / 100)** | **$0.00** | **0 GB VRAM** |
 | 💼 Paid Commercial Baseline | Top 5 | Moatless / Factory (Claude 3.5 Sonnet) | ~40% – 43% | $15.00 – $25.00 | Paid API / Cloud |
 | 💼 Paid Commercial Agent | Top 10 | OpenHands / SWE-agent (Claude 3.5 Sonnet) | ~33% – 41% | $5.00 – $15.00 | Paid API / Cloud |
 
@@ -329,7 +329,7 @@ Evaluated on the official SWE-bench Lite & Verified-mini benchmarks inside isola
 | **Sessions 1–4 + Rescues (Django Focus)** | 120 | **58 / 120** | **48.3%** 🌟 | S4 peak `19 / 30 (63.3%)`, S3 `16 / 30 (53.3%)` |
 | **Sessions 5–10 (General SWE)** | 180 | **21 / 180** | **11.7%** | `6` SymPy, `4` Sklearn, `3` Pytest, `2` Seaborn, `2` Requests, `2` Sphinx, `1` Astropy, `1` Mpl, `1` Pylint *(V3 running)* |
 | **Full Benchmark (S1–S10 + Rescues)** | **300** | **79 / 300** | **26.3%** 🏆 | **`0` unbacked IDs**; exact match with `scripts/score.py` at **$0.00** cost |
-| **SWE-bench Verified-mini (100 IDs)** | 100 | **25 / 100** | **25.0%** 🧪 | `ISHA_MEMORY_FROZEN=1`, pass@1 |
+| **SWE-bench Verified-mini (100 IDs)** | 100 | **26 / 100** | **26.0%** 🧪 | `ISHA_MEMORY_FROZEN=1`, pass@1 |
 
 ---
 

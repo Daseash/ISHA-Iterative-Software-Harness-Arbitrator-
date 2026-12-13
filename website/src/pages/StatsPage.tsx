@@ -21,12 +21,12 @@ export const statsProjects: Project[] = [
   {
     id: "verified-mini",
     name: "SWE-bench Verified-mini",
-    description: "25 / 100 Docker-verified (ISHA_MEMORY_FROZEN=1, pass@1, $0.00).",
+    description: "26 / 100 Docker-verified (ISHA_MEMORY_FROZEN=1, pass@1, $0.00).",
     badge: "Memory-Frozen Pass@1",
     bgColor: "#0284c7",
     image: "/images/stats/swebench.svg",
-    date: "25.0% (25/100)",
-    metric: "25 / 100 Verified-mini • $0.00",
+    date: "26.0% (26/100)",
+    metric: "26 / 100 Verified-mini • $0.00",
     auditProof: "results/verified-mini/harness_report.json",
   },
   {

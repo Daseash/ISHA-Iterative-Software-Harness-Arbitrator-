@@ -41,22 +41,20 @@ _OR_PAID_CODERS = (
 )
 PLANNER_CHAIN = _parse_chain(
     "ISHA_PLANNER_MODEL", "gemini/gemini-4-hydrogen",
-    "ISHA_PLANNER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3-flash-preview,gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
+    "ISHA_PLANNER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3-flash-preview,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
 )
 CODER_CHAIN = _parse_chain(
     "ISHA_CODER_MODEL", "gemini/gemini-4-hydrogen",
-    "ISHA_CODER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3-flash-preview,gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
+    "ISHA_CODER_FALLBACKS", f"groq/openai/gpt-oss-120b,gemini/gemini-3-flash-preview,groq/qwen/qwen3.8-27b,{_OR_FREE_CODER}",
 )
-if _OR_PAID_CODERS and ISHA_MODE != "self-hosted":
-    for _m in _OR_PAID_CODERS:
+_MISTRAL_CODER = ["mistral/codestral-latest"] if (os.getenv("MISTRAL_API_KEYS") or os.getenv("MISTRAL_API_KEY")) and ISHA_MODE != "self-hosted" else []
+if ISHA_MODE != "self-hosted":
+    for _m in (*_OR_PAID_CODERS, *_MISTRAL_CODER):
         if _m not in CODER_CHAIN:
             CODER_CHAIN.append(_m)
-if (os.getenv("MISTRAL_API_KEYS") or os.getenv("MISTRAL_API_KEY")) and ISHA_MODE != "self-hosted":
-    if "mistral/codestral-latest" not in CODER_CHAIN:
-        CODER_CHAIN.append("mistral/codestral-latest")
 LOCALIZER_CHAIN = _parse_chain(
     "ISHA_LOCALIZER_MODEL", "gemini/gemini-3.5-flash-lite",
-    "ISHA_LOCALIZER_FALLBACKS", "gemini/gemini-3-flash-preview,gemini/gemini-3.6-flash,groq/qwen/qwen3.8-27b",
+    "ISHA_LOCALIZER_FALLBACKS", "gemini/gemini-3-flash-preview,groq/qwen/qwen3.8-27b",
 )
 CRITIC_CHAIN = _parse_chain(
     "ISHA_CRITIC_MODEL", "gemini/gemini-4-hydrogen",
@@ -416,13 +414,12 @@ def call_planner(prompt: str, temperature: float | None = None) -> str:
 def call_repro(prompt: str, temperature: float | None = None) -> str:
     return _call_chain(REPRO_CHAIN, "repro", prompt, temperature)
 STRATEGY_FALLBACK_MODELS: dict[str, list[str]] = {
-    "gemini/gemini-4-hydrogen": ["groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "gemini/gemini-3-flash-preview": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3.6-flash", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "gemini/gemini-3.6-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "gemini/gemini-3.5-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "gemini/gemini-3.8-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "groq/openai/gpt-oss-120b": ["gemini/gemini-4-hydrogen", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS],
-    "groq/qwen/qwen3.8-27b": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", _OR_FREE_CODER, *_OR_PAID_CODERS],
+    "gemini/gemini-4-hydrogen": ["groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS, *_MISTRAL_CODER],
+    "gemini/gemini-3-flash-preview": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS, *_MISTRAL_CODER],
+    "gemini/gemini-3.5-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS, *_MISTRAL_CODER],
+    "gemini/gemini-3.8-flash": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", _OR_FREE_CODER, *_OR_PAID_CODERS, *_MISTRAL_CODER],
+    "groq/openai/gpt-oss-120b": ["gemini/gemini-4-hydrogen", "gemini/gemini-3-flash-preview", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER, *_OR_PAID_CODERS, *_MISTRAL_CODER],
+    "groq/qwen/qwen3.8-27b": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "gemini/gemini-3-flash-preview", _OR_FREE_CODER, *_OR_PAID_CODERS, *_MISTRAL_CODER],
     "openai/isha-coder-7b-dpo": ["gemini/gemini-4-hydrogen", "groq/openai/gpt-oss-120b", "groq/qwen/qwen3.8-27b", _OR_FREE_CODER],
 }
 def call_coder(prompt: str, temperature: float | None = None, model: str | None = None) -> str:
