@@ -200,6 +200,84 @@ def code_context_section(state: AgentState, targets: list) -> str:
     return targeting
 
 
+def _relevant_test_context(
+    repo_path: str | None,
+    localization: list | None,
+    issue_text: str | None,
+    max_chars: int | None = None,
+) -> str:
+    """Extract bounded excerpts from existing repo test files matching localized symbols."""
+    if not repo_path or not localization:
+        return ""
+    budget = int(os.getenv("ISHA_TEST_CONTEXT_CHARS", "2500")) if max_chars is None else max_chars
+    if budget <= 0:
+        return ""
+
+    top_files: list[str] = []
+    symbols: list[str] = []
+    for item in localization:
+        f = item.get("file", "") if isinstance(item, dict) else getattr(item, "file", "")
+        s = item.get("symbol", "") if isinstance(item, dict) else getattr(item, "symbol", "")
+        if f and f not in top_files:
+            top_files.append(f)
+        if s:
+            sym = s.split("::")[-1].strip()
+            if sym and sym not in symbols:
+                symbols.append(sym)
+        if len(top_files) >= 2:
+            break
+    if not top_files:
+        return ""
+
+    try:
+        from src.tools.localizer import find_test_files
+
+        test_hits = find_test_files(repo_path, top_files[:2], top_k=2)
+    except Exception:
+        return ""
+    if not test_hits:
+        return ""
+
+    stop = {"self", "none", "true", "false", "this", "that", "with", "from", "when", "should", "error", "test"}
+    raw_tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", issue_text or "")
+    tokens = sorted({t for t in raw_tokens if t.lower() not in stop}, key=len, reverse=True)[:12]
+
+    root = Path(repo_path)
+    chunks: list[str] = []
+    used = 0
+    for rel_test, _why in test_hits:
+        tp = root / rel_test
+        if not tp.is_file():
+            continue
+        lines = tp.read_text(encoding="utf-8", errors="replace").splitlines()
+        if not lines:
+            continue
+        hit_idx = 0
+        for idx, ln in enumerate(lines):
+            if any(sym in ln for sym in symbols):
+                hit_idx = idx
+                break
+        else:
+            best_score = 0
+            for idx, ln in enumerate(lines):
+                if ln.lstrip().startswith("def test_"):
+                    sc = sum(1 for tok in tokens if tok in ln)
+                    if sc > best_score:
+                        best_score = sc
+                        hit_idx = idx
+        lo = max(0, hit_idx - 5)
+        hi = min(len(lines), hit_idx + 40)
+        snippet = "\n".join(f"{i + 1:4d}: {lines[i]}" for i in range(lo, hi))
+        block = f"--- {rel_test} (lines {lo + 1}-{hi}) ---\n{snippet}"
+        if used + len(block) > budget and chunks:
+            break
+        if len(block) > budget:
+            block = block[:budget] + "\n...[test context capped]"
+        chunks.append(block)
+        used += len(block)
+    return "\n\n".join(chunks)
+
+
 def _prompt_stats(label: str, **sections) -> None:
     """Emit per-section character counts so prompt bloat is measurable."""
     if os.getenv("ISHA_PROMPT_STATS", "0") != "1":
@@ -359,9 +437,16 @@ def build_coder_prompt(
         episodic_lines = "\n".join(f"- {r}" for r in episodic_rules)
         episodic_section = f"\nEPISODIC DOMAIN PLAYBOOKS (dynamically loaded from memory.db for '{org}'):\n{episodic_lines}\n"
 
+    test_ctx = _relevant_test_context(state.repo_path, state.localization, state.issue_text)
+    test_section = (
+        f"\nEXISTING REPO TESTS (preserve these contracts & exact return/repr/error behavior):\n{test_ctx}\n"
+        if test_ctx
+        else ""
+    )
+
     _prompt_stats("coder", issue=issue, plan=plan,
                   repo=_clip(state.repo_context, _CODER_CONTEXT_CHARS),
-                  code=code_block, history=history_section, style=style_section,
+                  code=code_block, tests=test_section, history=history_section, style=style_section,
                   retry=retry_hint, extra=extra_hint, loc=loc_line, fixed=260)
 
     return f"""Fix this bug by outputting ONLY exact SEARCH/REPLACE edit blocks (preferred — zero line-number errors) OR a standard unified diff (no explanation).
@@ -403,7 +488,7 @@ FIX PLAN:
 TARGET FILE CONTEXT:
 {_clip(state.repo_context, _CODER_CONTEXT_CHARS)}
 {code_block}
-{history_section}{style_section}{blast_line}
+{test_section}{history_section}{style_section}{blast_line}
 STRATEGY: {strategy or state.strategy}
 REPO PATH: {state.repo_path}
 RETRY INDEX: {state.retry_count}{retry_hint}{extra_hint_sep}{extra_hint}"""

@@ -923,7 +923,7 @@ def _verify_candidates(state: AgentState, candidates) -> None:
     max_verify = int(os.getenv("ISHA_VERIFY_MAX", "3"))
     try:
         from src.agents.candidates import _apply, _reset
-        from src.bench.gates import changed_files, compile_gate, diff_stats
+        from src.bench.gates import changed_files, compile_gate, diff_stats, format_gate_errors_with_context
 
         for cand in valid[:max(1, max_verify)]:
             try:
@@ -939,48 +939,60 @@ def _verify_candidates(state: AgentState, candidates) -> None:
             cand.regression_count = cand.repro.get("regressions", 0)
 
             # Closed loop: on failure, feed the trimmed real pytest traceback back
-            # to the Coder (max 2 rounds, stop early if the same failure repeats).
+            # to the Coder (max 3 rounds, stop early if the same failure repeats).
             prev_tb = ""
-            for repair_round in range(1, 3):
+            last_repair_err = ""
+            for repair_round in range(1, 4):
                 failed_repro = cand.repro.get("available") and cand.repro.get("before_ok") and not cand.repro.get("after_ok")
                 has_regressions = cand.regression_count > 0
-                if not (failed_repro or has_regressions):
+                if not last_repair_err and not (failed_repro or has_regressions):
                     break
 
                 raw_output = cand.repro.get("after_output", "")
                 trimmed_tb = trim_traceback(raw_output)
-                if trimmed_tb and trimmed_tb == prev_tb:
-                    print(f"[verifier] candidate #{cand.index} repair round {repair_round}: identical failure repeated, stopping early", file=sys.stderr)
-                    break
-                prev_tb = trimmed_tb
+                if not last_repair_err:
+                    if trimmed_tb and trimmed_tb == prev_tb:
+                        print(f"[verifier] candidate #{cand.index} repair round {repair_round}: identical failure repeated, stopping early", file=sys.stderr)
+                        break
+                    prev_tb = trimmed_tb
 
-                fail_reason = "reproduction test failed" if failed_repro else f"{cand.regression_count} regression(s) in touched modules"
-                tb_src = _extract_traceback_context(trimmed_tb, cand.worktree or state.repo_path)
+                fail_reason = (
+                    "previous repair attempt failed"
+                    if last_repair_err
+                    else ("reproduction test failed" if failed_repro else f"{cand.regression_count} regression(s) in touched modules")
+                )
+                diag_block = last_repair_err or trimmed_tb
+                tb_src = _extract_traceback_context(diag_block, cand.worktree or state.repo_path)
                 tb_src_block = f"\n\nREFERENCED SOURCE FROM TRACEBACK:\n{tb_src}" if tb_src else ""
                 repair_prompt = (
                     f"\n\nCONTAINER TEST RUN FAILED ({fail_reason}).\n"
                     "TRIMMED REAL PYTEST TRACEBACK / FAILURE OUTPUT:\n"
-                    f"{trimmed_tb}{tb_src_block}\n\n"
+                    f"{diag_block}{tb_src_block}\n\n"
                     "Diagnose the failure from the traceback and produce a corrected fix using SEARCH/REPLACE blocks (File: path/to/file.py + <<<<<<< SEARCH / ======= / >>>>>>> REPLACE) or a minimal unified diff."
                 )
                 try:
                     preferred = cand.model or None
                     raw = call_coder(
                         build_coder_prompt(state, strategy=cand.strategy, extra_hint=repair_prompt),
-                        temperature=cand.temperature,
+                        temperature=best.temperature if hasattr(cand, "temperature") is False else cand.temperature,
                         model=preferred,
                     )
                     new_patch = _extract_diff(raw, repo_path=cand.worktree or state.repo_path, hint_files=_localized_files(state))
                     if not new_patch:
-                        break
+                        last_repair_err = "Model output contained no valid SEARCH/REPLACE block or unified diff."
+                        continue
 
                     _reset(cand.worktree)
                     ok, msg = _apply(cand.worktree, new_patch)
                     if not ok:
-                        break
+                        last_repair_err = f"PATCH APPLY ERROR:\n{msg}"
+                        continue
                     gate = compile_gate(cand.worktree, new_patch, baseline_repo=state.repo_path)
                     if not gate.ok:
-                        break
+                        gate_ctx = format_gate_errors_with_context(cand.worktree, gate.errors)
+                        last_repair_err = "STATIC GATE ERRORS:\n" + (gate_ctx or "\n".join(gate.errors))
+                        continue
+                    last_repair_err = ""
 
                     new_touched = vfy.touched_targets(record, changed_files(new_patch), state.repo_path)
                     new_repro = vfy.verify_instance(

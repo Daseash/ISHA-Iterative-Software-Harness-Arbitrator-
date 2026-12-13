@@ -139,10 +139,28 @@ def _apply_patch(repo: str, patch: str, case_name: str = "realworld") -> tuple[b
     return True, out
 
 
+def _normalize_test_patch(repo: str, test_patch: str) -> str:
+    """Rewrite new-file test_patch headers (`--- a/path` + `@@ -0,0`) to `--- /dev/null`."""
+    if not test_patch or not test_patch.strip():
+        return test_patch
+    chunks = re.split(r"(?=^diff --git )", test_patch, flags=re.M)
+    out: list[str] = []
+    for chunk in chunks:
+        m = re.match(r"^diff --git a/(.+?) b/(.+?)\r?\n", chunk)
+        if m:
+            path_a = m.group(1)
+            if not (Path(repo) / path_a).exists() and f"--- a/{path_a}" in chunk and "@@ -0,0 " in chunk:
+                prefix = "" if "new file mode " in chunk else "new file mode 100644\n"
+                chunk = chunk.replace(f"--- a/{path_a}", f"{prefix}--- /dev/null", 1)
+        out.append(chunk)
+    return "".join(out)
+
+
 def _apply_test_patch(repo: str, test_patch: str) -> tuple[bool, str]:
     """Apply a raw unified diff test_patch directly via git apply."""
     if not test_patch.strip():
         return True, ""
+    test_patch = _normalize_test_patch(repo, test_patch)
     for extra in ([], ["--3way"]):
         proc = subprocess.run(
             ["git", "-C", repo, "apply", *extra, "-"],
