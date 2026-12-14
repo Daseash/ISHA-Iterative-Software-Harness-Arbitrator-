@@ -1,0 +1,13 @@
+diff --git a/astropy/units/format/vounit.py b/astropy/units/format/vounit.py
+index a39174a..47f0711 100644
+--- a/astropy/units/format/vounit.py
++++ b/astropy/units/format/vounit.py
+@@ -150,7 +150,7 @@ class VOUnit(Base, _GenericParserMixin):
+ 
+             if name.startswith("'"):
+                 return def_unit(
+-                    [name[1:-1], name],
++                    name,
+                     format={"vounit": name},
+                     namespace=cls._custom_units,
+                 )
