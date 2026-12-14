@@ -14,20 +14,20 @@ export const defaultItems: Skiper35Item[] = [
   {
     id: "swebench-sessions",
     title: "SWE-bench Lite (S1–S10)",
-    metric: "63.3% Peak • 26.3% Total",
+    metric: "63.3% Peak • 27.3% Total",
     detail: {
       id: "swebench-sessions",
       category: "OFFICIAL BENCHMARK LADDER",
       badgeText: "63.3% PEAK LEADER",
       title: "SWE-bench Lite: Session-Wise Breakdown (S1–S10)",
-      metric: "63.3% Peak • 26.3% Total",
+      metric: "63.3% Peak • 27.3% Total",
       summary:
-        "Official Docker container resolution across all 10 slices of SWE-bench Lite (30 tasks/slice, 300 total). Session 4 reached 63.3% (19/30), S1–S4 combined 48.3% (58/120), full Lite-300 26.3% (79/300, 0 unbacked), plus 25.0% (25/100) on memory-frozen Verified-mini.",
+        "Official Docker container resolution across all 10 slices of SWE-bench Lite (30 tasks/slice, 300 total). Session 4 reached 63.3% (19/30), S1–S4 combined 48.3% (58/120), full Lite-300 27.3% (82/300, 0 unbacked), plus 26.0% (26/100) on memory-frozen Verified-mini.",
       chartType: "sessions",
       metricCards: [
         { label: "S4 Leaderboard Peak", value: "63.3%", detail: "19 / 30 Docker Verified" },
         { label: "S1–S4 Combined", value: "48.3%", detail: "58 / 120 Slice Tasks" },
-        { label: "Full Lite-300 Total", value: "26.3%", detail: "79 / 300 Resolved (0 unbacked)" },
+        { label: "Full Lite-300 Total", value: "27.3%", detail: "82 / 300 Resolved (0 unbacked)" },
       ],
       highlights: [
         "S4 peak 63.3% (19/30) audited in official Docker containers",
@@ -40,13 +40,13 @@ export const defaultItems: Skiper35Item[] = [
   {
     id: "repo-suites",
     title: "Repo Suites: Django, SymPy, ...",
-    metric: "57 Django • 6 SymPy • 79 Total",
+    metric: "57 Django • 7 SymPy • 82 Total",
     detail: {
       id: "repo-suites",
       category: "REPOSITORY ECOSYSTEMS & TYPES",
-      badgeText: "79 TOTAL RESOLVED",
+      badgeText: "82 TOTAL RESOLVED",
       title: "Repository Suites: Django, SymPy, Sklearn, Pytest, Seaborn, Requests, Sphinx, Astropy",
-      metric: "57 Django • 6 SymPy • 79 Total",
+      metric: "57 Django • 7 SymPy • 82 Total",
       summary:
         "Official Docker container resolutions categorized by software framework and domain. Features 57 resolved Django instances (50.0% of 114), 6 SymPy, 4 Scikit-Learn, 3 Pytest, 2 Seaborn, 2 Requests, 2 Sphinx, 1 Astropy, 1 Pylint, and 1 Matplotlib instance.",
       chartType: "repos",
@@ -74,11 +74,11 @@ export const defaultItems: Skiper35Item[] = [
       title: "Baselines & Frontier Arena Comparison",
       metric: "ISHA S4 63.3% vs Devin 13.86%",
       summary:
-        "Comparative benchmark resolution and inference cost analysis against commercial and open-source agents on SWE-bench Lite. ISHA's full Lite-300 suite reaches 26.3% (79/300) and Session 4 peaks at 63.3% (19/30) at $0.00 inference cost.",
+        "Comparative benchmark resolution and inference cost analysis against commercial and open-source agents on SWE-bench Lite. ISHA's full Lite-300 suite reaches 27.3% (82/300) and Session 4 peaks at 63.3% (19/30) at $0.00 inference cost.",
       chartType: "comparison",
       metricCards: [
         { label: "ISHA S4 vs Devin", value: "+49.4%", detail: "63.3% vs 13.86% Launch" },
-        { label: "ISHA Full vs Devin", value: "+12.4%", detail: "26.3% vs 13.86% (300 tasks)" },
+        { label: "ISHA Full vs Devin", value: "+13.4%", detail: "27.3% vs 13.86% (300 tasks)" },
         { label: "Inference Cost", value: "$0.00", detail: "Devin: $30–$50 / task" },
       ],
       highlights: [

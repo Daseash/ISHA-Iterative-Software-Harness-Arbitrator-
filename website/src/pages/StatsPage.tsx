@@ -10,12 +10,12 @@ export const statsProjects: Project[] = [
   {
     id: "swebench-s4",
     name: "SWE-bench Lite S4 Peak",
-    description: "19 / 30 official resolutions in Session 4 (79 / 300 full Lite-300, 0 unbacked).",
+    description: "19 / 30 official resolutions in Session 4 (82 / 300 full Lite-300, 0 unbacked).",
     badge: "Official Docker Ladder",
     bgColor: "#38bdf8", // Sky blue matching skiper24 screenshot
     image: "/images/stats/swebench.svg",
     date: "63.3% Peak",
-    metric: "19 / 30 S4 • 79 / 300 Total",
+    metric: "19 / 30 S4 • 82 / 300 Total",
     auditProof: "python scripts/score.py (results/ & submission/.../results.json)",
   },
   {
@@ -43,23 +43,23 @@ export const statsProjects: Project[] = [
   {
     id: "sympy-algebra",
     name: "SymPy Symbolic Algebra",
-    description: "6 symbolic calculus, branch cut, and factorization fixes verified.",
+    description: "7 symbolic calculus, branch cut, and factorization fixes verified.",
     badge: "Calculus & Branches",
     bgColor: "#d97706", // Amber Orange
     image: "/images/stats/sympy.svg",
-    date: "6 Resolved",
-    metric: "SymPy 13471, 13647, 14774, 22714, 24152, 24213",
+    date: "7 Resolved",
+    metric: "SymPy 13471, 13647, 14774, 18835, 22714, 24152, 24213",
     auditProof: "results/lite300-s8/harness_report.json & s9/harness_report.json",
   },
   {
     id: "pytest-tools",
     name: "Pytest Test Framework",
-    description: "3 AST assertion rewriting and fixture introspection fixes verified.",
+    description: "4 AST assertion rewriting and fixture introspection fixes verified.",
     badge: "AST Assertion Rewriting",
     bgColor: "#2563eb", // Royal Developer Blue
     image: "/images/stats/pytest.svg",
-    date: "3 Resolved",
-    metric: "Pytest 5227, 7373, 11143",
+    date: "4 Resolved",
+    metric: "Pytest 5227, 7373, 9359, 11143",
     auditProof: "results/golden/pytest-dev__pytest-11143/report.json",
   },
   {

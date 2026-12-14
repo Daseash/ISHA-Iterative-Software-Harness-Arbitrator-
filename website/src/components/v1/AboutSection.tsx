@@ -38,7 +38,7 @@ const IMPACT_XYZ_CARDS: XyzCard[] = [
       <>
         Solved{" "}
         <ScrollHighlight variant="round" color="coral" delay={0.15} strokeWidth={2.5}>
-          79/300 (26.3%)
+          82/300 (27.3%)
         </ScrollHighlight>{" "}
         on SWE-bench Lite,{" "}
         <ScrollHighlight variant="underline" color="sun" delay={0.2}>
@@ -357,13 +357,13 @@ export const AboutSection: React.FC = () => {
                   GOLDEN SUITE VERIFIED
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/30 text-amber-900 font-black">
-                  79 RESOLVED
+                  82 RESOLVED
                 </span>
               </div>
               <p className="text-base font-extrabold leading-snug tracking-tight text-neutral-900">
-                79 / 300 official Docker resolved.
+                82 / 300 official Docker resolved.
                 <br />
-                25 / 100 Verified-mini (memory-frozen).
+                26 / 100 Verified-mini (memory-frozen).
                 <br />
                 0.0% DEV patch abort rate.
               </p>

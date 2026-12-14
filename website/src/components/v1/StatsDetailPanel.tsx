@@ -39,18 +39,18 @@ const sessionsData = [
   { session: "S4", name: "lite300-s4", evaluated: 30, resolved: 19, rate: 63.3, report: "results/lite300-s4/harness_report.json", isPeak: true },
   { session: "S5", name: "lite300-s5", evaluated: 30, resolved: 3, rate: 10.0, report: "results/lite300-s5/harness_report.json" },
   { session: "S6", name: "lite300-s6", evaluated: 30, resolved: 6, rate: 20.0, report: "results/lite300-s6/harness_report.json" },
-  { session: "S7", name: "lite300-s7", evaluated: 30, resolved: 4, rate: 13.3, report: "results/lite300-s7/harness_report.json" },
+  { session: "S7", name: "lite300-s7", evaluated: 30, resolved: 6, rate: 20.0, report: "results/lite300-s7/harness_report.json" },
   { session: "S8", name: "lite300-s8", evaluated: 30, resolved: 4, rate: 13.3, report: "results/lite300-s8/harness_report.json" },
   { session: "S9", name: "lite300-s9", evaluated: 30, resolved: 1, rate: 3.3, report: "results/lite300-s9/harness_report.json" },
-  { session: "S10", name: "lite300-s10-paced", evaluated: 30, resolved: 3, rate: 10.0, report: "results/lite300-s10-paced/harness_report.json" },
+  { session: "S10", name: "lite300-s10-paced", evaluated: 30, resolved: 4, rate: 13.3, report: "results/lite300-s10-paced/harness_report.json" },
 ];
 
 // 2. BASELINE SOTA COMPARISON DATA
 const baselinesData = [
   { name: "ISHA (S4 Peak Slice)", rate: 63.3, cost: "$0.00", highlight: true, badge: "Peak S4 (19/30)" },
   { name: "ISHA (Sessions 1–4 Combined)", rate: 48.3, cost: "$0.00", highlight: true, badge: "Audited 120 Slice (58/120)" },
-  { name: "ISHA (Full Lite-300 Suite)", rate: 26.3, cost: "$0.00", highlight: true, badge: "79 / 300 Total" },
-  { name: "ISHA (Verified-mini 100)", rate: 25.0, cost: "$0.00", highlight: true, badge: "25 / 100 Memory-Frozen" },
+  { name: "ISHA (Full Lite-300 Suite)", rate: 27.3, cost: "$0.00", highlight: true, badge: "82 / 300 Total" },
+  { name: "ISHA (Verified-mini 100)", rate: 26.0, cost: "$0.00", highlight: true, badge: "26 / 100 Memory-Frozen" },
   { name: "Aider (Claude 3.5 Sonnet)", rate: 26.3, cost: "~$1.20", highlight: false },
   { name: "AutoCodeRover", rate: 22.0, cost: "~$4.00", highlight: false },
   { name: "SWE-agent + Claude 3.5", rate: 18.0, cost: "~$2.50", highlight: false },
@@ -80,13 +80,13 @@ const astInvariants = [
   { name: "Qualname Hierarchy", desc: "__qualname__ for enclosing serialization." },
 ];
 
-// 5. REPOSITORY SUITES & ECOSYSTEM BREAKDOWN (Exact 79-ID breakdown)
+// 5. REPOSITORY SUITES & ECOSYSTEM BREAKDOWN (Exact 82-ID breakdown)
 const reposData = [
   {
     repo: "django/django",
     name: "Django Web Framework",
     resolved: 57,
-    pct: 72.2,
+    pct: 69.5,
     domains: "ORM, query compilers, migrations, form widgets, HTTP request memoryviews, URL routing",
     sampleIds: ["django-11099", "django-11133", "django-10914", "django-13660", "django-14580", "django-15388"],
     badge: "57 RESOLVED",
@@ -95,31 +95,31 @@ const reposData = [
   {
     repo: "sympy/sympy",
     name: "SymPy Computer Algebra",
-    resolved: 6,
-    pct: 7.6,
+    resolved: 7,
+    pct: 8.5,
     domains: "Symbolic calculus, hyperbolic branches, polynomial simplification, matrix equations",
-    sampleIds: ["sympy-13471", "sympy-13647", "sympy-14774", "sympy-22714", "sympy-24152", "sympy-24213"],
-    badge: "6 RESOLVED",
+    sampleIds: ["sympy-13471", "sympy-13647", "sympy-14774", "sympy-18835", "sympy-22714", "sympy-24152", "sympy-24213"],
+    badge: "7 RESOLVED",
     color: "from-amber-500 to-orange-500",
   },
   {
     repo: "scikit-learn/scikit-learn",
     name: "Scikit-Learn ML Suite",
-    resolved: 4,
-    pct: 5.1,
+    resolved: 5,
+    pct: 6.1,
     domains: "OneHotEncoder string arrays, HistGradientBoosting estimator attributes",
-    sampleIds: ["scikit-learn-12471", "scikit-learn-13142", "scikit-learn-13496", "scikit-learn-13584"],
-    badge: "4 RESOLVED",
+    sampleIds: ["scikit-learn-12471", "scikit-learn-13142", "scikit-learn-13439", "scikit-learn-13496", "scikit-learn-13584"],
+    badge: "5 RESOLVED",
     color: "from-indigo-500 to-violet-600",
   },
   {
     repo: "pytest-dev/pytest",
     name: "Pytest Test Framework",
-    resolved: 3,
-    pct: 3.8,
+    resolved: 4,
+    pct: 4.9,
     domains: "AST assertion rewriting, byte-diff reprs, terminal test runner, plugin hooks",
-    sampleIds: ["pytest-5227", "pytest-7373", "pytest-11143"],
-    badge: "3 RESOLVED",
+    sampleIds: ["pytest-5227", "pytest-7373", "pytest-9359", "pytest-11143"],
+    badge: "4 RESOLVED",
     color: "from-sky-500 to-blue-600",
   },
   {
@@ -366,8 +366,8 @@ export const StatsDetailPanel: React.FC<{ data: StatsDetailData }> = ({ data }) 
                     <p className="text-sm font-bold">Full Lite-300 Single Source of Truth</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-xl font-mono font-black text-red-600 dark:text-red-400">26.3%</span>
-                    <p className="text-[10px] font-mono text-neutral-500">79 / 300 Resolved</p>
+                    <span className="text-xl font-mono font-black text-red-600 dark:text-red-400">27.3%</span>
+                    <p className="text-[10px] font-mono text-neutral-500">82 / 300 Resolved</p>
                   </div>
                 </div>
               </div>
@@ -379,7 +379,7 @@ export const StatsDetailPanel: React.FC<{ data: StatsDetailData }> = ({ data }) 
         {data.chartType === "repos" && (
           <div className="w-full h-full flex flex-col justify-between">
             <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200 dark:border-neutral-800 text-xs font-mono font-bold text-neutral-500">
-              <span>REPOSITORY SUITES (79 TOTAL RESOLVED)</span>
+              <span>REPOSITORY SUITES (82 TOTAL RESOLVED)</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-black">OFFICIAL DOCKER</span>
             </div>
 
