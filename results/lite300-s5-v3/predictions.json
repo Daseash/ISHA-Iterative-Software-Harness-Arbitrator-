@@ -1,0 +1,132 @@
+[
+  {
+    "instance_id": "matplotlib__matplotlib-18869",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-22711",
+    "model_patch": "diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py\nindex da5b40a..114b75b 100644\n--- a/lib/matplotlib/widgets.py\n+++ b/lib/matplotlib/widgets.py\n@@ -903,7 +903,7 @@ class RangeSlider(SliderBase):\n             xy[1] = .25, val[1]\n             xy[2] = .75, val[1]\n             xy[3] = .75, val[0]\n-            xy[4] = .25, val[0]\n+            # xy[4] = .25, val[0]\n         else:\n             xy[0] = val[0], .25\n             xy[1] = val[0], .75\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-22835",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23299",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23314",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23476",
+    "model_patch": "diff --git a/lib/matplotlib/backends/backend_macosx.py b/lib/matplotlib/backends/backend_macosx.py\nindex 700d1d4..718faef 100644\n--- a/lib/matplotlib/backends/backend_macosx.py\n+++ b/lib/matplotlib/backends/backend_macosx.py\n@@ -39,6 +39,7 @@ class FigureCanvasMac(FigureCanvasAgg, _macosx.FigureCanvas, FigureCanvasBase):\n         super().__init__(figure=figure)\n         self._draw_pending = False\n         self._is_drawing = False\n+        self._original_dpi = figure.dpi\n \n     def draw(self):\n         \"\"\"Render the figure and update the macosx canvas.\"\"\"\n@@ -94,7 +95,7 @@ class FigureCanvasMac(FigureCanvasAgg, _macosx.FigureCanvas, FigureCanvasBase):\n \n     def resize(self, width, height):\n         # Size from macOS is logical pixels, dpi is physical.\n-        scale = self.figure.dpi / self.device_pixel_ratio\n+        scale = self._original_dpi / self.device_pixel_ratio\n         width /= scale\n         height /= scale\n         self.figure.set_size_inches(width, height, forward=False)\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23562",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23563",
+    "model_patch": "diff --git a/lib/mpl_toolkits/mplot3d/art3d.py b/lib/mpl_toolkits/mplot3d/art3d.py\nindex 8fe6e7a..12bc61d 100644\n--- a/lib/mpl_toolkits/mplot3d/art3d.py\n+++ b/lib/mpl_toolkits/mplot3d/art3d.py\n@@ -211,7 +211,7 @@ class Line3D(lines.Line2D):\n \n     @artist.allow_rasterization\n     def draw(self, renderer):\n-        xs3d, ys3d, zs3d = self._verts3d\n+        xs3d, ys3d, zs3d = self._verts3d if hasattr(self, '_verts3d') else (None, None, None)\n         xs, ys, zs = proj3d.proj_transform(xs3d, ys3d, zs3d, self.axes.M)\n         self.set_data(xs, ys)\n         super().draw(renderer)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23913",
+    "model_patch": "diff --git a/lib/matplotlib/legend.py b/lib/matplotlib/legend.py\nindex 9e5b903..f908f53 100644\n--- a/lib/matplotlib/legend.py\n+++ b/lib/matplotlib/legend.py\n@@ -51,7 +51,7 @@ from . import legend_handler\n \n \n class DraggableLegend(DraggableOffsetBox):\n-    def __init__(self, legend, use_blit=False, update=\"loc\"):\n+    def __init__(self, legend, use_blit=False, update=\"loc\", draggable=False):\n         \"\"\"\n         Wrapper around a `.Legend` to support mouse dragging.\n \n@@ -72,6 +72,8 @@ class DraggableLegend(DraggableOffsetBox):\n         self._update = update\n \n         super().__init__(legend, legend._legend_box, use_blit=use_blit)\n+        if draggable:\n+            self.legend.draggable()\n \n     def finalize_offset(self):\n         if self._update == \"loc\":\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23964",
+    "model_patch": "diff --git a/lib/matplotlib/backends/backend_ps.py b/lib/matplotlib/backends/backend_ps.py\nindex f209e81..0e02796 100644\n--- a/lib/matplotlib/backends/backend_ps.py\n+++ b/lib/matplotlib/backends/backend_ps.py\n@@ -670,8 +670,9 @@ grestore\n \n         self.set_color(*gc.get_rgb())\n \n-        for ps_name, xs_names in stream:\n-            self.set_font(ps_name, prop.get_size_in_points(), False)\n+        if stream:\n+            for ps_name, xs_names in stream:\n+                self.set_font(ps_name, prop.get_size_in_points(), False)\n             thetext = \"\\n\".join(f\"{x:g} 0 m /{name:s} glyphshow\"\n                                 for x, name in xs_names)\n             self._pswriter.write(f\"\"\"\\\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-23987",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24265",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-24334",
+    "model_patch": "",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25079",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25311",
+    "model_patch": "diff --git a/lib/matplotlib/legend.py b/lib/matplotlib/legend.py\nindex ff6abdb..4b6ebfc 100644\n--- a/lib/matplotlib/legend.py\n+++ b/lib/matplotlib/legend.py\n@@ -66,6 +66,8 @@ class DraggableLegend(DraggableOffsetBox):\n             If \"loc\", update the *loc* parameter of the legend upon finalizing.\n             If \"bbox\", update the *bbox_to_anchor* parameter.\n         \"\"\"\n+        if legend is None:\n+            raise TypeError(\"legend cannot be None\")\n         self.legend = legend\n \n         _api.check_in_list([\"loc\", \"bbox\"], update=update)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25332",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25433",
+    "model_patch": "diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py\nindex ebe5da4..37d1a6d 100644\n--- a/lib/matplotlib/widgets.py\n+++ b/lib/matplotlib/widgets.py\n@@ -96,7 +96,7 @@ class Widget:\n \n         This happens if `savefig` needs to save to a format the previous\n         backend did not support (e.g. saving a figure using an Agg based\n-        backend saved to a vector format).\n+        backend\n \n         Returns\n         -------\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25442",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-25498",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-26011",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "matplotlib__matplotlib-26020",
+    "model_patch": "diff --git a/lib/mpl_toolkits/axes_grid1/axes_grid.py b/lib/mpl_toolkits/axes_grid1/axes_grid.py\nindex 2b1b1d3..21ede2a 100644\n--- a/lib/mpl_toolkits/axes_grid1/axes_grid.py\n+++ b/lib/mpl_toolkits/axes_grid1/axes_grid.py\n@@ -13,8 +13,10 @@ from .mpl_axes import Axes\n def _tick_only(ax, bottom_on, left_on):\n     bottom_off = not bottom_on\n     left_off = not left_on\n-    ax.axis[\"bottom\"].toggle(ticklabels=bottom_off, label=bottom_off)\n-    ax.axis[\"left\"].toggle(ticklabels=left_off, label=left_off)\n+    if hasattr(ax.axis, \"bottom\"):\n+        ax.axis[\"bottom\"].toggle(ticklabels=bottom_off, label=bottom_off)\n+    if hasattr(ax.axis, \"left\"):\n+        ax.axis[\"left\"].toggle(ticklabels=left_off, label=left_off)\n \n \n class CbarAxesBase:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "mwaskom__seaborn-2848",
+    "model_patch": "diff --git a/seaborn/utils.py b/seaborn/utils.py\nindex e14e801..7994634 100644\n--- a/seaborn/utils.py\n+++ b/seaborn/utils.py\n@@ -21,6 +21,8 @@ __all__ = [\"desaturate\", \"saturate\", \"set_hls_values\", \"move_legend\",\n \n \n def ci_to_errsize(cis, heights):\n+    if not all(isinstance(x, (int, float)) for x in np.ravel(cis)) or not all(isinstance(x, (int, float)) for x in heights):\n+        raise TypeError(\"ci_to_errsize() only accepts numeric inputs\")\n     \"\"\"Convert intervals to error arguments relative to plot heights.\n \n     Parameters\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "mwaskom__seaborn-3407",
+    "model_patch": "diff --git a/seaborn/axisgrid.py b/seaborn/axisgrid.py\nindex 7534909..31f517d 100644\n--- a/seaborn/axisgrid.py\n+++ b/seaborn/axisgrid.py\n@@ -1487,7 +1487,7 @@ class PairGrid(Grid):\n             else:\n                 plt.sca(ax)\n \n-            vector = self.data[var]\n+            vector = self.data[var[1] if isinstance(var, tuple) else var]\n             if self._hue_var is not None:\n                 hue = self.data[self._hue_var]\n             else:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pallets__flask-4045",
+    "model_patch": "diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py\nindex 5fb84d8..95cce5a 100644\n--- a/src/flask/blueprints.py\n+++ b/src/flask/blueprints.py\n@@ -93,6 +93,8 @@ class BlueprintSetupState:\n         options.setdefault(\"subdomain\", self.subdomain)\n         if endpoint is None:\n             endpoint = _endpoint_from_view_func(view_func)  # type: ignore\n+        if '.' in endpoint:\n+            raise ValueError(f\"Blueprint name cannot contain dots: {endpoint}\")\n         defaults = self.url_defaults\n         if \"defaults\" in options:\n             defaults = dict(defaults, **options.pop(\"defaults\"))\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pallets__flask-4992",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pallets__flask-5063",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  }
+]

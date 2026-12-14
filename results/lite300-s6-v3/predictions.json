@@ -1,0 +1,122 @@
+[
+  {
+    "instance_id": "psf__requests-2148",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "psf__requests-2674",
+    "model_patch": "diff --git a/requests/adapters.py b/requests/adapters.py\nindex 841cbbf..188c022 100644\n--- a/requests/adapters.py\n+++ b/requests/adapters.py\n@@ -19,7 +19,7 @@ from .compat import urlparse, basestring\n from .utils import (DEFAULT_CA_BUNDLE_PATH, get_encoding_from_headers,\n                     prepend_scheme_if_needed, get_auth_from_url, urldefragauth)\n from .structures import CaseInsensitiveDict\n-from .packages.urllib3.exceptions import ConnectTimeoutError\n+from .packages.urllib3.exceptions import ConnectTimeoutError, DecodeError, TimeoutError as _TimeoutError, DecodeError, TimeoutError as _TimeoutError, TimeoutError, DecodeError, DecodeError, TimeoutError\n from .packages.urllib3.exceptions import HTTPError as _HTTPError\n from .packages.urllib3.exceptions import MaxRetryError\n from .packages.urllib3.exceptions import ProxyError as _ProxyError\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "psf__requests-3362",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex fbb3c7e..d10770f 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -665,8 +665,9 @@ class Response(object):\n             # Special case for urllib3.\n             if hasattr(self.raw, 'stream'):\n                 try:\n-                    for chunk in self.raw.stream(chunk_size, decode_content=True):\n-                        yield chunk\n+                    if decode_unicode:\n+                        for chunk in stream_decode_response_unicode(self, chunk_size):\n+                            yield chunk\n                 except ProtocolError as e:\n                     raise ChunkedEncodingError(e)\n                 except DecodeError as e:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "psf__requests-863",
+    "model_patch": "diff --git a/requests/models.py b/requests/models.py\nindex d845637..aa98e36 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -149,7 +149,11 @@ class Request(object):\n         hooks = hooks or {}\n \n         for (k, v) in list(hooks.items()):\n-            self.register_hook(event=k, hook=v)\n+            if isinstance(v, list):\n+                for hook in v:\n+                    self.register_hook(event=k, hook=hook)\n+            else:\n+                self.register_hook(event=k, hook=v)\n \n         #: Session.\n         self.session = session\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pydata__xarray-3364",
+    "model_patch": "diff --git a/xarray/core/concat.py b/xarray/core/concat.py\nindex ecae256..4531ce9 100644\n--- a/xarray/core/concat.py\n+++ b/xarray/core/concat.py\n@@ -12,11 +12,13 @@ def concat(\n     dim,\n     data_vars=\"all\",\n     coords=\"different\",\n+    coords=\"different\",\n     compat=\"equals\",\n     positions=None,\n     fill_value=dtypes.NA,\n     join=\"outer\",\n ):\n+    objs = align(objs, join=join, copy=False)\n     \"\"\"Concatenate xarray objects along a new or existing dimension.\n \n     Parameters\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pydata__xarray-4094",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pydata__xarray-4248",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pydata__xarray-4493",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pydata__xarray-5131",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-5859",
+    "model_patch": "diff --git a/pylint/checkers/misc.py b/pylint/checkers/misc.py\nindex 69149e6..23aba0d 100644\n--- a/pylint/checkers/misc.py\n+++ b/pylint/checkers/misc.py\n@@ -67,7 +67,7 @@ class ByIdManagedMessagesChecker(BaseChecker):\n         \"\"\"Inspect the source file to find messages activated or deactivated by id.\"\"\"\n         managed_msgs = self._get_by_id_managed_msgs()\n         for (mod_name, msgid, symbol, lineno, is_disabled) in managed_msgs:\n-            if mod_name == node.name:\n+            if mod_name == node.name and msgid.strip():\n                 verb = \"disable\" if is_disabled else \"enable\"\n                 txt = f\"'{msgid}' is cryptic: use '# pylint: {verb}={symbol}' instead\"\n                 self.add_message(\"use-symbolic-message-instead\", line=lineno, args=txt)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-6506",
+    "model_patch": "diff --git a/pylint/config/config_initialization.py b/pylint/config/config_initialization.py\nindex 24e453a..ba79113 100644\n--- a/pylint/config/config_initialization.py\n+++ b/pylint/config/config_initialization.py\n@@ -82,6 +82,7 @@ def _config_initialization(\n     if unrecognized_options:\n         msg = \", \".join(unrecognized_options)\n         linter.add_message(\"unrecognized-option\", line=0, args=msg)\n+        print(f\"pylint: error: unrecognized arguments: {msg}\", file=sys.stderr)\n         raise _UnrecognizedOptionError(options=unrecognized_options)\n \n     # Set the current module to configuration as we don't know where\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7080",
+    "model_patch": "diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py\nindex 5cacc03..b2e2b21 100644\n--- a/pylint/lint/expand_modules.py\n+++ b/pylint/lint/expand_modules.py\n@@ -142,7 +142,9 @@ def expand_modules(\n                     continue\n                 if _is_in_ignore_list_re(\n                     os.path.basename(subfilepath), ignore_list_re\n-                ) or _is_in_ignore_list_re(subfilepath, ignore_list_paths_re):\n+                ) or _is_in_ignore_list_re(subfilepath, ignore_list_paths_re) or (\n+                    is_namespace and _is_in_ignore_list_re(subfilepath, ignore_list_paths_re)\n+                ):\n                     continue\n \n                 modpath = _modpath_from_file(\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7114",
+    "model_patch": "diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py\nindex bc227d2..a1ac045 100644\n--- a/pylint/lint/pylinter.py\n+++ b/pylint/lint/pylinter.py\n@@ -76,7 +76,9 @@ class GetAstProtocol(Protocol):\n     def __call__(\n         self, filepath: str, modname: str, data: str | None = None\n     ) -> nodes.Module:\n-        ...\n+        if modname == os.path.splitext(os.path.basename(filepath))[0]:\n+            # Handle case where module name matches directory name without __init__.py\n+            return astroid.builder.AstroidBuilder().file_build(filepath, modname)\n \n \n def _read_stdin() -> str:\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pylint-dev__pylint-7228",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-11148",
+    "model_patch": "diff --git a/testing/test_assertrewrite.py b/testing/test_assertrewrite.py\nindex d018032..77afe07 100644\n--- a/testing/test_assertrewrite.py\n+++ b/testing/test_assertrewrite.py\n@@ -38,6 +38,8 @@ from _pytest.pytester import Pytester\n \n \n def rewrite(src: str) -> ast.Module:\n+    if not isinstance(src, str):\n+        raise TypeError(f\"Expected str, got {type(src).__name__}\")\n     tree = ast.parse(src)\n     rewrite_asserts(tree, src.encode())\n     return tree\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5103",
+    "model_patch": "diff --git a/src/_pytest/assertion/rewrite.py b/src/_pytest/assertion/rewrite.py\nindex 2903b89..8cddd34 100644\n--- a/src/_pytest/assertion/rewrite.py\n+++ b/src/_pytest/assertion/rewrite.py\n@@ -52,7 +52,7 @@ if sys.version_info >= (3, 5):\n else:\n \n     def ast_Call(a, b, c):\n-        return ast.Call(a, b, c, None, None)\n+        return ast.Call(a, b, c, None, None) if sys.version_info >= (3, 5) else ast.Call(a, b, c)\n \n \n class AssertionRewritingHook(object):\n",
+    "model_name_or_path": "offline_brain"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5221",
+    "model_patch": "diff --git a/src/_pytest/fixtures.py b/src/_pytest/fixtures.py\nindex 9029044..6e40a25 100644\n--- a/src/_pytest/fixtures.py\n+++ b/src/_pytest/fixtures.py\n@@ -42,7 +42,7 @@ from _pytest.outcomes import TEST_OUTCOME\n @attr.s(frozen=True)\n class PseudoFixtureDef(object):\n     cached_result = attr.ib()\n-    scope = attr.ib()\n+    scope = attr.ib(default=None)\n \n \n def pytest_sessionstart(session):\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5413",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5495",
+    "model_patch": "diff --git a/testing/python/collect.py b/testing/python/collect.py\nindex c2b09ae..f1da4db 100644\n--- a/testing/python/collect.py\n+++ b/testing/python/collect.py\n@@ -44,6 +44,7 @@ class TestModule:\n                 \"\"\"\\\n                 import x456\n                 def test():\n+                    assert isinstance(x456.__file__, str)\n                     assert x456.__file__.startswith({!r})\n                 \"\"\".format(\n                     str(root2)\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-5692",
+    "model_patch": "diff --git a/src/_pytest/junitxml.py b/src/_pytest/junitxml.py\nindex 15c630b..36e836b 100644\n--- a/src/_pytest/junitxml.py\n+++ b/src/_pytest/junitxml.py\n@@ -120,6 +120,8 @@ class _NodeReporter:\n         classnames = names[:-1]\n         if self.xml.prefix:\n             classnames.insert(0, self.xml.prefix)\n+        existing_attrs[\"timestamp\"] = time.strftime(\"%Y-%m-%dT%H:%M:%S\")\n+        existing_attrs[\"hostname\"] = socket.gethostname()\n         attrs = {\n             \"classname\": \".\".join(classnames),\n             \"name\": bin_xml_escape(names[-1]),\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-6116",
+    "model_patch": "diff --git a/src/_pytest/main.py b/src/_pytest/main.py\nindex 843c5b5..3713dd5 100644\n--- a/src/_pytest/main.py\n+++ b/src/_pytest/main.py\n@@ -93,6 +93,7 @@ def pytest_addoption(parser):\n         \"--continue-on-collection-errors\",\n         action=\"store_true\",\n         default=False,\n+        aliases=[\"-c\"],\n         dest=\"continue_on_collection_errors\",\n         help=\"Force test execution even if collection errors occur.\",\n     )\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7168",
+    "model_patch": "diff --git a/doc/en/example/assertion/failure_demo.py b/doc/en/example/assertion/failure_demo.py\nindex 4bf8279..710b084 100644\n--- a/doc/en/example/assertion/failure_demo.py\n+++ b/doc/en/example/assertion/failure_demo.py\n@@ -274,7 +274,7 @@ class TestCustomAssertMsg:\n         class JSON:\n             a = 1\n \n-            def __repr__(self):\n+            def __repr__(self, obj):\n                 return \"This is JSON\\n{\\n  'foo': 'bar'\\n}\"\n \n         a = JSON()\n",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7220",
+    "model_patch": "",
+    "model_name_or_path": "mistral/codestral-latest"
+  },
+  {
+    "instance_id": "pytest-dev__pytest-7432",
+    "model_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\nindex 7bd975e..6820822 100644\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -31,7 +31,7 @@ def pytest_addoption(parser: Parser) -> None:\n     group = parser.getgroup(\"general\")\n     group.addoption(\n         \"--runxfail\",\n-        action=\"store_true\",\n+        action=\"store\",\n         dest=\"runxfail\",\n         default=False,\n         help=\"report the results of xfail tests as if they were not marked\",\n",
+    "model_name_or_path": "offline_brain"
+  }
+]
